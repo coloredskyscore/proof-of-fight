@@ -140,6 +140,15 @@ footer.site a { color: var(--ink); }
 .cab-doge .best { font-weight: 700; }
 .cab-doge .play { font: 400 18px 'Bungee', sans-serif; background: #ffc93c; color: #1b1200; box-shadow: 0 4px 0 var(--line); }
 /* Cabinet: Sui Swell, a sunset surf contest */
+.cab-shor { background: #0a0c0c; box-shadow: 0 0 0 1px #234a2a inset, 0 10px 0 var(--line); }
+.cab-shor .screen { background: #071111; }
+.cab-shor .sh-hud { position: absolute; left: 10px; right: 10px; top: 8px; display: flex; justify-content: space-between; font: 400 11px 'Bungee', sans-serif; color: #ff5a66; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+.cab-shor .sh-hud span:last-child { color: #7dff5a; }
+.cab-shor .kicker { color: #7dff5a; font-family: var(--mono); }
+.cab-shor h2 { margin: 0; gap: .25em; font: 400 38px/1 'Creepster', 'Bungee', cursive; white-space: nowrap; letter-spacing: .03em; }
+.cab-shor h2 span, .cab-shor h2 em { font-style: normal; color: #7dff5a; text-shadow: 0 2px 0 #1c5a10, 2px 4px 0 #000; }
+.cab-shor .facts li { background: #13251a; color: #d8ffd0; font-family: var(--mono); font-size: 11px; }
+.cab-shor .play { font: 400 18px 'Bungee', sans-serif; background: #7dff5a; color: #0d2a06; box-shadow: 0 4px 0 var(--line); }
 .cab-sui { background: #04163a; box-shadow: 0 0 0 1px #1c4a9c inset, 0 10px 0 var(--line); font-family: var(--grotesk); }
 .cab-sui .screen { background: #0b3a9a; }
 .cab-sui .sw-hud { position: absolute; left: 10px; right: 10px; top: 8px; display: flex; justify-content: space-between; font: 400 11px 'Bungee', sans-serif; color: #fff; text-shadow: 1px 1px 0 #1b0b4a; pointer-events: none; }

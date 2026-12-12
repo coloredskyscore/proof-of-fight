@@ -11,6 +11,21 @@ This is the document to build from. If a feature is not in **v1**, it does not g
 
 ## 0. Changes
 
+### Dec 12, 2026: Shor Thing (proofoffight.com/shor)
+
+Brian's idea: a quantum monster you have to outrun or get "exposed", silly-looking with googly eyes and funny sounds, in a campy horror style. The name is a pun on Shor's algorithm (the math that breaks today's keys) and on creature-feature titles; it nods at the whole B-movie genre and copies no one film's look, setting or music. Its own page and look (`shor/index.html`, `css/st.css`), and a cabinet on the arcade. Tagline: "It came from the future. It wants your keys."
+
+- **Brian's calls:** no real chain data in the game (it would need updating whenever a chain ships something, and too much data confuses people), so you don't pick a chain. The hero is a generic, cute key named **Keybee** (KEY-BEE) that talks: "Oh no!", "I'm scared!", "I'm so fat!", "This is so silly!". The monster is just **the Shor Thing**. The FUD-simulator idea is parked; if it comes back, attackers get made-up names, never real companies.
+- **One button:** tap to jump, hold to jump higher. Keybee runs on its own; the Thing chases from the left. Running clean gains ground, stumbles give it back. Caught with no armor = EXPOSED (a fake private key is printed, a random loss line, a sad trombone, "THE END...?").
+- **Obstacles that are true:** REUSED ADDRESS puddles (slow you down; spending from an address shows its public key), OLD SIG barrels, WEAK RNG banana peels.
+- **Armor:** lattice crystals add one step (classic key, hybrid, post-quantum). Armor soaks one hit per step, and full post-quantum armor walks through puddles and makes the Thing bounce off once. But each step makes Keybee chunkier and slower (post-quantum keys really are bigger), so the Thing creeps closer: "I need to lose weight!". Taking or skipping a crystal is the choice.
+- **Superposition:** every so often two see-through copies of the Thing float ahead, one low and one high. After about a second it collapses and only one is real: jump the low one, stay down under the high one.
+- **Campy touches:** VHS grain, scanlines and a flickering title, closed captions for the Thing ("[WET GURGLING]", "[SLURPING INTENSIFIES]"), chapter cards ("PART II: THE PARKING LOT"). Three settings in turn every 500 blocks: the lab (QUANTUM BREACH alarm), a foggy parking lot, an expo hall after hours (made-up banners only).
+- **Modes:** Daily Chase (the same course for everyone that day, seeded by the UTC date; #1 = Dec 12, 2026, launch day; `EPOCH` in `js/st.js`) and Endless. Score = blocks run. Share line copies "Outran the Shor Thing for N blocks". Bests in localStorage `pof-st`; no server leaderboard yet.
+- **Music:** Brian's two Suno songs, `audio/st/title.mp3` (title screen) and `audio/st/chase.mp3` (the run), both already near -16 LUFS, re-encoded at 112 kbps. They loop with no gap through Web Audio (`SONGS` at the top of `js/st.js`), and the chase song speeds up 2% per chapter (up to 8%). If a song can't load, a code-made stand-in plays. Both are also on the boombox (SHRED). No game-over song: the sting is a code-made organ chord and sad trombone.
+- **Sound effects** are all code-made: Keybee's squeaky gibberish voice, the Thing's kazoo wah-wahs, hiccup, slurp, boing, the title scream.
+- `/shor/?debug` exposes `window.POF_ST`; `?auto` lets a bot run (`?auto=endless` for endless).
+
 ### Nov 15, 2026: the Boombox (on the hub)
 
 Brian's idea: a boombox on proofoffight.com that plays the songs from every game. His calls: genre radio stations, nonstop play, a randomizer, and the game's name where a radio shows the artist.

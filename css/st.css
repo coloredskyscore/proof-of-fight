@@ -1,0 +1,33 @@
+/* Shor Thing (proofoffight.com/shor/): a campy B-movie horror look. Dripping green title, VHS grain (drawn in the canvas). */
+html, body { margin: 0; height: 100%; background: #050407; overflow: hidden; color: #f3f0e8; font-family: 'Comic Neue', 'Comic Sans MS', system-ui, sans-serif; }
+body { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#st-cv { position: fixed; inset: 0; display: block; }
+.st-back { position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 3; font: 400 11px 'Bungee', sans-serif; color: #cfc8b8; text-decoration: none; background: rgba(0,0,0,.5); padding: 6px 10px; border-radius: 6px; }
+.st-mute { position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 3; font-size: 18px; background: rgba(0,0,0,.5); border: 0; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+body.playing .st-back { opacity: .45; }
+.st-panel { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 10px; background: radial-gradient(ellipse at center, rgba(5,4,7,.55) 0%, rgba(5,4,7,.82) 70%); }
+.st-panel[hidden] { display: none; }
+.st-pre { margin: 0; font: 400 11px 'Bungee', sans-serif; letter-spacing: .14em; color: #bdb5a2; }
+.st-title h1 { margin: 0; }
+.st-logo { font: 400 clamp(54px, 13vw, 112px)/.95 'Creepster', 'Bungee', cursive; color: #7dff5a; background: none; border: 0; cursor: pointer; padding: 0; letter-spacing: .04em;
+  text-shadow: 0 3px 0 #1c5a10, 0 0 24px rgba(125,255,90,.45), 3px 6px 0 #000; animation: st-flicker 5s infinite; }
+@keyframes st-flicker { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .55; } 94% { opacity: 1; } 96% { opacity: .7; } }
+.st-tag { margin: 0 0 6px; font-size: clamp(15px, 3.6vw, 20px); color: #ffe9a0; font-style: italic; }
+.st-go { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.st-btn { font: 400 15px 'Bungee', sans-serif; color: #f3f0e8; background: #241a2e; border: 2px solid #5a3f78; border-radius: 10px; padding: 10px 18px; cursor: pointer; box-shadow: 0 4px 0 #000; }
+.st-btn small { font-size: 11px; opacity: .75; }
+.st-btn.primary { background: #7dff5a; color: #0d2a06; border-color: #b9ff9f; }
+.st-btn.ghost { background: transparent; border-color: #3a3346; }
+.st-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
+@media (hover: hover) { .st-btn:hover { filter: brightness(1.12); } }
+.st-how { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #d9d2c2; }
+.st-best { margin: 0; font: 700 12px 'JetBrains Mono', monospace; color: #ffe14a; min-height: 1em; }
+.st-stamp { font: 400 clamp(46px, 12vw, 92px)/1 'Bungee', sans-serif; color: #ff2a3a; border: 6px solid #ff2a3a; border-radius: 10px; padding: 4px 16px 8px; transform: rotate(-8deg); text-shadow: 0 0 12px rgba(255,42,58,.4); animation: st-stamp .35s cubic-bezier(.2,1.8,.4,1) both; margin: 6px 0 10px; }
+@keyframes st-stamp { from { transform: rotate(-8deg) scale(2.4); opacity: 0; } to { transform: rotate(-8deg) scale(1); opacity: 1; } }
+.st-key { margin: 0; font-size: 13px; color: #bdb5a2; max-width: 92vw; overflow-wrap: anywhere; }
+.st-key code { font: 700 12px 'JetBrains Mono', monospace; color: #ff9ba4; }
+.st-line { margin: 0; font-size: 18px; color: #ffe9a0; }
+.st-score { margin: 2px 0 0; font: 400 16px 'Bungee', sans-serif; }
+.st-score b { font-size: 38px; color: #fff; font-weight: 400; }
+.st-end { margin: 8px 0 0; font: 400 22px 'Creepster', cursive; color: #7dff5a; letter-spacing: .1em; opacity: .85; }
+@media (max-height: 520px) { .st-how { display: none; } .st-stamp { margin: 0; } .st-panel { gap: 6px; } }

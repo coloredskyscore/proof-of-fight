@@ -35,7 +35,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Comic+Neue:wght@700&family=Pacifico&family=Monoton&family=Chakra+Petch:wght@700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Comic+Neue:wght@700&family=Pacifico&family=Monoton&family=Creepster&family=Chakra+Petch:wght@700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/arcade.css">
   <link rel="stylesheet" href="css/boombox.css">
   <link rel="stylesheet" href="css/tiers-cab.css">
@@ -113,6 +113,23 @@
           <div class="row">
             <div class="best" id="best-hol">&#x1F7E9;&#x1F7E9;&#x1F7E9;&#x1F7E5;&#x2B1B; Can you go 5 for 5?</div>
             <a class="play" href="higher-or-lower/">PLAY</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="cab cab-shor">
+        <a class="screen" href="shor/" tabindex="-1" aria-hidden="true">
+          <canvas id="shor"></canvas>
+          <div class="sh-hud"><span>QUANTUM BREACH</span><span>RUN!</span></div>
+        </a>
+        <div class="info">
+          <div class="kicker">New · Monster chase</div>
+          <h2 aria-label="Shor Thing"><span>SHOR</span><em>THING</em></h2>
+          <p>It came from the future. It wants your keys. Help Keybee outrun a wobbly quantum monster.</p>
+          <ul class="facts"><li>Daily Chase</li><li>Endless</li><li>One button</li></ul>
+          <div class="row">
+            <div class="best" id="best-shor">Tap to jump. Don't get exposed.</div>
+            <a class="play" href="shor/">RUN</a>
           </div>
         </div>
       </article>
@@ -281,6 +298,7 @@
   <script src="js/dip-data.js"></script>
   <script src="js/dip-core.js"></script>
   <script src="js/dm-art.js"></script>
+  <script src="js/st-art.js"></script>
   <script src="js/arcade.js"></script>
   <script>
     // Tier List cabinet: refresh the mini board from the same data the tier list page uses.

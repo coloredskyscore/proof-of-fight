@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Shor Thing lives at proofoffight.com/shor/, but its files (css/, js/) stay at the site root. -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shor Thing: Outrun the Quantum Monster · Proof of Fight</title>
+  <meta name="description" content="A campy B-movie monster chase. You're Keybee, a little private key. The Shor Thing wants to expose you. Tap to jump, grab post-quantum armor, don't get slurped.">
+  <meta name="theme-color" content="#050407">
+  <link rel="canonical" href="https://proofoffight.com/shor/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Shor Thing">
+  <meta property="og:description" content="It came from the future. It wants your keys. Outrun the quantum monster.">
+  <meta property="og:url" content="https://proofoffight.com/shor/">
+  <meta property="og:image" content="https://proofoffight.com/art/social/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@ProofOfFight">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Creepster&family=Bungee&family=Comic+Neue:wght@700&family=JetBrains+Mono:wght@700&display=swap">
+  <link rel="stylesheet" href="css/st.css">
+</head>
+<body>
+  <!-- The chase is drawn by js/st.js into this canvas; the menus sit on top of it. -->
+  <canvas id="st-cv" aria-label="Shor Thing. Tap, click or press space to jump. Hold to jump higher."></canvas>
+  <a class="st-back" href="./">&larr; Arcade</a>
+  <button id="st-mute" class="st-mute" aria-label="Sound on">&#x1F50A;</button>
+
+  <section id="st-title" class="st-panel st-title">
+    <p class="st-pre">PROOF OF FIGHT PICTURES PRESENTS</p>
+    <h1><button id="t-scream" class="st-logo" aria-label="Shor Thing">SHOR THING</button></h1>
+    <p class="st-tag">It came from the future. It wants your keys.</p>
+    <div class="st-go">
+      <button id="b-daily" class="st-btn primary">Daily Chase <small id="t-day"></small></button>
+      <button id="b-endless" class="st-btn">Endless</button>
+    </div>
+    <p class="st-how">Tap, click or press space to jump. Hold to jump higher.<br>Crystals add post-quantum armor: safer, but heavier.<br>When the Thing splits in two, only one is real.</p>
+    <p id="t-best" class="st-best"></p>
+    <noscript><p>Shor Thing needs JavaScript.</p></noscript>
+  </section>
+
+  <section id="st-over" class="st-panel st-over" hidden>
+    <p id="o-mode" class="st-pre"></p>
+    <div class="st-stamp">EXPOSED</div>
+    <p class="st-key">Your private key: <code id="o-key"></code></p>
+    <p id="o-line" class="st-line"></p>
+    <p class="st-score"><b id="o-blocks">0</b> blocks</p>
+    <p id="o-best" class="st-best"></p>
+    <div class="st-go">
+      <button id="o-again" class="st-btn primary">Run again</button>
+      <button id="o-share" class="st-btn">Share</button>
+      <button id="o-endless" class="st-btn">Endless</button>
+      <button id="o-menu" class="st-btn ghost">Menu</button>
+    </div>
+    <p class="st-end">THE END...?</p>
+  </section>
+
+  <script src="js/st-art.js"></script>
+  <script src="js/st.js"></script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "18725511f80d4503841c5fb7c4b7895b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

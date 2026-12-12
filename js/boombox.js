@@ -17,7 +17,8 @@
     a51: { name: '51% Attack', href: '51/' },
     lambo: { name: 'Wen Lambo', href: 'lambo/' },
     doge: { name: 'Doge Moon Crash', href: 'doge/' },
-    sui: { name: 'Sui Swell', href: 'sui/' }
+    sui: { name: 'Sui Swell', href: 'sui/' },
+    shor: { name: 'Shor Thing', href: 'shor/' }
   };
   // Songs: [title, game, file, seconds]. Stations are in dial order (by frequency).
   var STATIONS = [
@@ -42,6 +43,8 @@
       ['Encore', null, 'audio/box/shred-encore.mp3', 210],
       ['Wide Open', null, 'audio/box/shred-wide-open.mp3', 92],
       ['Sui Swell', 'sui', 'audio/sw/sui-swell.mp3', 75],
+      ['Shor Thing Chase', 'shor', 'audio/st/chase.mp3', 102],
+      ['Shor Thing (Title Theme)', 'shor', 'audio/st/title.mp3', 134],
       ['Lighters Up', null, 'audio/box/shred-lighters-up.mp3', 220]] },
     { id: 'boss', name: 'BOSS FM', freq: '101.5', tag: 'Fight-game dubstep', color: '#ffd23f', ink: '#2a1d00', songs: [
       ['Title Theme', 'fight', 'audio/box/pof-menu.mp3', 131],

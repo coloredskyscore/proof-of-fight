@@ -209,6 +209,7 @@ SITE = 'https://proofoffight.com/'
 # Every page worth finding in search, with the line an AI crawler reads in llms.txt. Add a game here when it ships.
 GAMES = [
     ('higher-or-lower/', 'Higher or Lower', 'Daily crypto quiz: guess whether a blockchain ranks higher or lower than another, five matchups a day.'),
+    ('shor/', 'Shor Thing', 'Campy monster chase: help Keybee, a little private key, outrun a wobbly quantum monster. Daily chase and endless mode.'),
     ('fight/', 'Proof of Fight', 'Turn-based crypto founder brawl with a daily fight and a five-boss story mode.'),
     ('ride/', 'Ride the Chart', 'One-button ride over real Bitcoin and Solana price history.'),
     ('51/', '51% Attack', 'Network-defense game: hold your nodes and stop a 51% attack.'),
