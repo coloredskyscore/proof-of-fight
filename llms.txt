@@ -1,0 +1,43 @@
+# Proof of Fight
+
+> Free crypto games in the browser (no wallet, no sign-up), plus a crypto tier list that ranks every major blockchain S to F on fundamentals, not price.
+
+## Crypto tier list
+
+- [Crypto Tier List](https://proofoffight.com/tiers/): 21 blockchains ranked S to F on two lists. TradFi: how ready a chain is for banks, funds and institutional money. AI agents: how well an autonomous AI agent can use it. Tiers are 10-point bands of a 0-100 rating (S 80+, A 70s, B 60s, C 50s, D 40s, F under 40). Updated December 11, 2026.
+
+- [Bitcoin (BTC)](https://proofoffight.com/tiers/btc/): S tier for TradFi, C tier for AI agents. Quantum readiness: Partly ready. A hard 21 million cap and about $76B sitting in US spot ETFs. No fast, guaranteed final settlement, which AI agents need.
+- [Ethereum (ETH)](https://proofoffight.com/tiers/eth/): S tier for TradFi, A tier for AI agents. Quantum readiness: Partly ready. Deep developer base, spot ETFs and heavy institutional use. Full finality takes 13 to 15 minutes, slow for an AI agent.
+- [Solana (SOL)](https://proofoffight.com/tiers/sol/): A tier for TradFi, A tier for AI agents. Quantum readiness: Partly ready. Visa and Western Union settle on it, and transactions are final in under a second. Privacy is middling: amounts can be hidden, but most activity is public.
+- [Sui (SUI)](https://proofoffight.com/tiers/sui/): A tier for TradFi, A tier for AI agents. Quantum readiness: Ready. Quantum-safe keys are live, and the tech underneath scores high for AI agents. A May 2026 network outage still holds its AI rating down while it earns trust back.
+- [XRP Ledger (XRP)](https://proofoffight.com/tiers/xrp/): A tier for TradFi, B tier for AI agents. Quantum readiness: Partly ready. Real payment use, spot ETFs and a national trust bank charter. Most of the supply was created at launch, and programmability is limited.
+- [Canton (CC)](https://proofoffight.com/tiers/cc/): A tier for TradFi, A tier for AI agents. Quantum readiness: Partly ready. Built for banks: private by design, with about $344B in assets moving across it. Its core consensus software has no published independent audit yet.
+- [BNB Chain (BNB)](https://proofoffight.com/tiers/bnb/): B tier for TradFi, B tier for AI agents. Quantum readiness: Partly ready. Millions of daily users and blocks every half second. A small validator set, and a 2022 bridge hack still on the record.
+- [Stellar (XLM)](https://proofoffight.com/tiers/xlm/): B tier for TradFi, B tier for AI agents. Quantum readiness: Partly ready. Never sued by regulators, with over $5B in tokenized real-world assets. No US spot ETF yet, which holds its TradFi rating down.
+- [TRON (TRON)](https://proofoffight.com/tiers/tron/): B tier for TradFi, B tier for AI agents. Quantum readiness: Partly ready. Moves about $2 trillion in USDT a quarter. Its privacy feature doesn't cover USDT, and settlement isn't fully guaranteed.
+- [Avalanche (AVAX)](https://proofoffight.com/tiers/avax/): B tier for TradFi, B tier for AI agents. Quantum readiness: Partly ready. A spot ETF, sub-cent fees and about one block a second. Big-name fund money on the chain has thinned since the summer.
+- [Hyperliquid (HYPE)](https://proofoffight.com/tiers/hype/): C tier for TradFi, B tier for AI agents. Quantum readiness: Not ready. A trading machine: about $493B in volume in a single quarter. Every position and liquidation price is public, and there's no quantum plan.
+- [Cardano (ADA)](https://proofoffight.com/tiers/ada/): C tier for TradFi, C tier for AI agents. Quantum readiness: Partly ready. Highly decentralized, and fees an app can know before it sends. Thin real-world use: about $580K a year in fees on a multi-billion-dollar network.
+- [NEAR Protocol (NEAR)](https://proofoffight.com/tiers/near/): C tier for TradFi, B tier for AI agents. Quantum readiness: Ready. Any account can switch to a quantum-safe key in one transaction. Contract calls don't roll back if a later step fails, so apps must clean up.
+- [Zcash (ZEC)](https://proofoffight.com/tiers/zec/): C tier for TradFi, D tier for AI agents. Quantum readiness: Partly ready. Strong privacy through zero-knowledge shielding with no trusted setup. Slow, probabilistic settlement, and agents can't easily read shielded balances.
+- [Monad (MON)](https://proofoffight.com/tiers/mon/): C tier for TradFi, A tier for AI agents. Quantum readiness: Partly ready. Fast: transactions are final in about 600 milliseconds. Insiders hold about half the supply, and their lockup ended in November 2026.
+- [Litecoin (LTC)](https://proofoffight.com/tiers/ltc/): D tier for TradFi, F tier for AI agents. Quantum readiness: Not ready. A spot ETF, a capped supply and a fair launch back in 2011. A 2026 exploit in its privacy layer forged real coins.
+- [Bitcoin Cash (BCH)](https://proofoffight.com/tiers/bch/): D tier for TradFi, D tier for AI agents. Quantum readiness: Partly ready. A hard 21 million coin cap with about 96% already mined. Light on-chain activity and slow, probabilistic settlement.
+- [Midnight (NIGHT)](https://proofoffight.com/tiers/night/): D tier for TradFi, D tier for AI agents. Quantum readiness: Partly ready. Privacy built into the protocol, with selective disclosure for compliance. Every transaction needs a zero-knowledge proof, so sending can take 15 to 80 seconds.
+- [Dogecoin (DOGE)](https://proofoffight.com/tiers/doge/): F tier for TradFi, F tier for AI agents. Quantum readiness: Partly ready. No company behind it, so there's nobody for regulators to sue. No funded dev team, and two mining pools control over 60% of the hashpower.
+- [Monero (XMR)](https://proofoffight.com/tiers/xmr/): F tier for TradFi, F tier for AI agents. Quantum readiness: Partly ready. Private by default: sender, receiver and amount are all hidden. No smart contracts, no ETF, and an 18-block rollback in 2025.
+- [Arc (ARC)](https://proofoffight.com/tiers/arc/): F tier for TradFi, D tier for AI agents. Quantum readiness: Partly ready. Secured by BlackRock, DTCC, Visa and Mastercard as validators, with USDC as gas. Brand new, with most of its USDC in a handful of wallets and no core audit yet.
+
+## Games
+
+- [Proof of Fight](https://proofoffight.com/fight/): Turn-based crypto founder brawl with a daily fight and a five-boss story mode.
+- [Ride the Chart](https://proofoffight.com/ride/): One-button ride over real Bitcoin and Solana price history.
+- [51% Attack](https://proofoffight.com/51/): Network-defense game: hold your nodes and stop a 51% attack.
+- [Wen Lambo](https://proofoffight.com/lambo/): Synthwave road-trip racer from Miami to Tokyo, with a garage.
+- [Doge Moon Crash](https://proofoffight.com/doge/): Jetpack race to the moon with a daily map and leaderboard.
+- [Sui Swell](https://proofoffight.com/sui/): One-button surf contest with a daily heat and leaderboard.
+- [Whale Cannonball](https://proofoffight.com/cannonball/): Dust Bin game: a whale cannonballs into a pool of traders.
+- [Rap Battle](https://proofoffight.com/rap/): Dust Bin game: Toly vs Vitalik, three rounds.
+- [Guitar Battle](https://proofoffight.com/guitar/): Dust Bin game: shred against a founder over a real rock song.
+
+Not financial advice. Parody art of public figures, not affiliated with or endorsed by any of them.

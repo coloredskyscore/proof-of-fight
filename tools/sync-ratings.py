@@ -9,6 +9,7 @@ Writes:
   data/ratings.json   every chain's tiers, letters and category scores (for the tier list and future games)
   tiers/index.html    the tier list page, rebuilt from tools/tiers-template.html so crawlers see every row
   tiers/<slug>/       one fighter card per chain, from tools/card-template.html and data/why-lines.json
+  sitemap.xml, robots.txt, llms.txt   for search engines and AI crawlers (games list: GAMES below)
 
 Runs every day from .github/workflows/sync-ratings.yml. If nothing changed, nothing is written.
 Only published numbers are read (scores, unrounded scores, category scores, gate results). No weights.
@@ -198,6 +199,44 @@ def card(c, why, updated):
     return page
 
 
+SITE = 'https://proofoffight.com/'
+# Every page worth finding in search, with the line an AI crawler reads in llms.txt. Add a game here when it ships.
+GAMES = [
+    ('fight/', 'Proof of Fight', 'Turn-based crypto founder brawl with a daily fight and a five-boss story mode.'),
+    ('ride/', 'Ride the Chart', 'One-button ride over real Bitcoin and Solana price history.'),
+    ('51/', '51% Attack', 'Network-defense game: hold your nodes and stop a 51% attack.'),
+    ('lambo/', 'Wen Lambo', 'Synthwave road-trip racer from Miami to Tokyo, with a garage.'),
+    ('doge/', 'Doge Moon Crash', 'Jetpack race to the moon with a daily map and leaderboard.'),
+    ('sui/', 'Sui Swell', 'One-button surf contest with a daily heat and leaderboard.'),
+    ('cannonball/', 'Whale Cannonball', 'Dust Bin game: a whale cannonballs into a pool of traders.'),
+    ('rap/', 'Rap Battle', 'Dust Bin game: Toly vs Vitalik, three rounds.'),
+    ('guitar/', 'Guitar Battle', 'Dust Bin game: shred against a founder over a real rock song.'),
+]
+
+
+def seo_files(data, why):
+    day = data.get('source_updated') or ''
+    lm = ('<lastmod>%s</lastmod>' % day) if day else ''
+    urls = ['  <url><loc>%s</loc></url>' % SITE, '  <url><loc>%stiers/</loc>%s</url>' % (SITE, lm)]
+    urls += ['  <url><loc>%stiers/%s/</loc>%s</url>' % (SITE, c['slug'], lm) for c in data['chains']]
+    urls += ['  <url><loc>%s%s</loc></url>' % (SITE, g[0]) for g in GAMES]
+    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+               + '\n'.join(urls) + '\n</urlset>\n')
+    robots = 'User-agent: *\nAllow: /\nDisallow: /worker/\nDisallow: /tools/\n\nSitemap: %ssitemap.xml\n' % SITE
+    lines = ['# Proof of Fight', '',
+             '> Free crypto games in the browser (no wallet, no sign-up), plus a crypto tier list that ranks every major blockchain S to F on fundamentals, not price.', '',
+             '## Crypto tier list', '',
+             '- [Crypto Tier List](%stiers/): %d blockchains ranked S to F on two lists. TradFi: how ready a chain is for banks, funds and institutional money. AI agents: how well an autonomous AI agent can use it. Tiers are 10-point bands of a 0-100 rating (S 80+, A 70s, B 60s, C 50s, D 40s, F under 40). Updated %s.' % (SITE, len(data['chains']), pretty_date(day)), '']
+    for c in sorted(data['chains'], key=lambda c: (-c['tradfi']['score'], -c['tradfi']['rank'])):
+        w = why.get(c['slug']) or []
+        lines.append('- [%s (%s)](%stiers/%s/): %s tier for TradFi, %s tier for AI agents. Quantum readiness: %s. %s'
+                     % (c['name'], c['ticker'], SITE, c['slug'], c['tradfi']['tier'], c['ai']['tier'], c['quantum'], ' '.join(w)))
+    lines += ['', '## Games', '']
+    lines += ['- [%s](%s%s): %s' % (n, SITE, u, d) for u, n, d in GAMES]
+    lines += ['', 'Not financial advice. Parody art of public figures, not affiliated with or endorsed by any of them.', '']
+    return sitemap, robots, '\n'.join(lines)
+
+
 def write_if_changed(path, text):
     full = os.path.join(ROOT, path)
     old = None
@@ -223,6 +262,10 @@ def main():
         if c['slug'] not in why:
             print('note: no why lines for %s yet (data/why-lines.json)' % c['slug'])
         changed = write_if_changed('tiers/%s/index.html' % c['slug'], card(c, why, updated)) or changed
+    sitemap, robots, llms = seo_files(data, why)
+    changed = write_if_changed('sitemap.xml', sitemap) or changed
+    changed = write_if_changed('robots.txt', robots) or changed
+    changed = write_if_changed('llms.txt', llms) or changed
     print('updated' if changed else 'no change')
 
 
