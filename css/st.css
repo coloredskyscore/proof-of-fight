@@ -27,7 +27,10 @@ body.playing .st-back { opacity: .45; }
 .st-key { margin: 0; font-size: 13px; color: #bdb5a2; max-width: 92vw; overflow-wrap: anywhere; }
 .st-key code { font: 700 12px 'JetBrains Mono', monospace; color: #ff9ba4; }
 .st-line { margin: 0; font-size: 18px; color: #ffe9a0; }
+.st-part { margin: 0; font: 400 12px 'Bungee', sans-serif; color: #bdb5a2; letter-spacing: .06em; }
+.st-lesson { margin: 2px 0 0; max-width: 520px; font-size: 14px; line-height: 1.4; color: #9fe6ff; background: rgba(20,40,60,.55); border: 1px solid rgba(159,230,255,.25); border-radius: 8px; padding: 6px 12px; }
+.st-lesson:empty { display: none; }
 .st-score { margin: 2px 0 0; font: 400 16px 'Bungee', sans-serif; }
 .st-score b { font-size: 38px; color: #fff; font-weight: 400; }
 .st-end { margin: 8px 0 0; font: 400 22px 'Creepster', cursive; color: #7dff5a; letter-spacing: .1em; opacity: .85; }
-@media (max-height: 520px) { .st-how { display: none; } .st-stamp { margin: 0; } .st-panel { gap: 6px; } }
+@media (max-height: 520px) { .st-how, .st-lesson { display: none; } .st-stamp { margin: 0; } .st-panel { gap: 6px; } }
