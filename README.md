@@ -12,6 +12,7 @@ Proof of Fight is an arcade of crypto games at **https://proofoffight.com**. The
 | `/doge/` | **Doge Moon Crash**, the jetpack race to the moon with a daily map and leaderboard |
 | `/sui/` | **Sui Swell**, the one-button surf contest: ride the wave, then the tube in first person, with a daily heat and leaderboard |
 | `/tiers/` | **Crypto Tier List**: every rated chain S to F, one list for TradFi and one for AI agents. Built by `python3 tools/sync-ratings.py` from `tools/tiers-template.html` (edit the template, not the page); a daily GitHub Action (`.github/workflows/sync-ratings.yml`) pulls the latest ratings and commits only when something changed. The data also lands in `data/ratings.json` for future games. Each chain also gets a fighter card at `/tiers/<slug>/` (tier letters, quantum badge, a bar per category, two hand-written lines from `data/why-lines.json`, and a Fight button that opens `/fight/?as=<fighter>` with that fighter picked) |
+| `/higher-or-lower/` | **Higher or Lower**, the daily crypto quiz: one chain's tier is showing, guess if the other is higher or lower (TradFi, AI agents, quantum readiness or a category). Five matchups a day, stops at the first miss, emoji share grid; endless mode keeps going. Same-tier pairs never meet. A miss offers the arena (`/fight/?as=<fighter>`). Rules in `js/hol.js` (run in Node too: `node tools/hol-check.js`), look in `css/hol.css` on top of `css/tiers.css`. Reads `data/ratings.json`; no leaderboard yet, results stay in this browser (`pof-hol`) |
 | `/cannonball/` | **Whale Cannonball**, a Dust Bin game: one self-contained page, all drawn in code |
 | `/rap/`, `/guitar/` | The Dust Bin games, Rap Battle and Guitar Battle, each opening straight into its game. They run on the fight's page: both are built from `fight/index.html` by `python3 tools/solo-pages.py` (run it again after editing that file) |
 
@@ -50,6 +51,7 @@ node tools/dip-sim.js        # Ride the Chart (?ride): bots ride each chain's ch
 node tools/wl-sim.js         # Wen Lambo (/lambo/): two bots drive every car down every stage; also checks that runs replay
 node tools/dm-sim.js         # Doge Moon Crash (/doge/): two bots fly six daily maps; also checks that runs replay
 node tools/sw-sim.js         # Sui Swell (/sui/): two bots surf six daily heats; also checks that heats replay
+node tools/hol-check.js      # Higher or Lower (/higher-or-lower/): a year of dailies, no same-tier pairs, same matchups for everyone
 ```
 
 Add `?speed=0.3` to the URL to play animations faster while testing.

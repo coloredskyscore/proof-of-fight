@@ -314,6 +314,14 @@
     g.fillStyle = '#dff4ff'; g.fillRect(0, yt - 12 * u, w * 0.045, h);
     if (swJ) swJ.textContent = (9 + 0.4 * (0.5 + 0.5 * Math.sin(sec * 0.7))).toFixed(1);
   }
+  try {
+    var hol = JSON.parse(get('pof-hol') || 'null'), today = new Date().toISOString().slice(0, 10);
+    if (hol && hol.daily && hol.daily.date === today && hol.daily.done) {
+      var hr = hol.daily.results, hg = '';
+      for (var hi = 0; hi < 5; hi++) hg += hr[hi] === true ? '\uD83D\uDFE9' : hr[hi] === false ? '\uD83D\uDFE5' : '\u2B1B';
+      $('best-hol').innerHTML = 'Today: ' + hg + ' <b>' + hr.filter(Boolean).length + '/5</b>';
+    } else if (hol && hol.endlessBest) $('best-hol').innerHTML = 'Best endless streak: <b>' + hol.endlessBest + '</b>';
+  } catch (e) { /* nothing saved */ }
   try { var swv = JSON.parse(get('pof-sw') || 'null'); if (swv && swv.best) $('best-sui').innerHTML = 'Your best heat: <b>' + (swv.best / 1000).toFixed(2) + '</b> / 30'; } catch (e) { /* nothing saved */ }
 
   function redraw() { drawStage(); R = null; N = null; LB = null; DG = null; SU = null; if (reduce) { drawRide(t0 + 300000); drawNet(t0 + 8000); drawLambo(t0 + 3000); drawDoge(t0 + 9000); drawSui(t0 + 2000); } }

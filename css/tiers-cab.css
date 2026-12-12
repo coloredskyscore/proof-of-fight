@@ -12,3 +12,23 @@
 .cab-tiers h2 em { font-style: normal; color: #ff6b6b; text-shadow: 0 3px 0 var(--line); }
 .cab-tiers .facts li { background: #241d36; color: #ece6ff; font-family: var(--mono); font-size: 11px; }
 .cab-tiers .play { font: 400 18px var(--display); background: #ff6b6b; color: #1a0606; box-shadow: 0 4px 0 var(--line); text-decoration: none; }
+
+/* Arcade cabinet for Higher or Lower (proofoffight.com/higher-or-lower/): a frozen matchup on the screen. */
+.cab-hol { background: #101a16; box-shadow: 0 0 0 1px #2c4a3c inset, 0 10px 0 var(--line); font-family: var(--grotesk); }
+.cab-hol .screen { background: #0b1410; display: grid; place-items: center; padding: 6%; text-decoration: none; }
+.mini-hol { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; width: 100%; }
+.mh { display: grid; justify-items: center; gap: 3px; background: #1a2a23; border: 2px solid var(--line); border-radius: 8px; padding: 8px 4px; }
+.mh img { width: 48px; height: 48px; image-rendering: pixelated; }
+.mh span { font: 400 12px var(--display); color: #fff; }
+.mh i { font: normal 400 20px var(--display); width: 34px; height: 34px; display: grid; place-items: center; border-radius: 6px; border: 2px solid var(--line); color: #16101f; }
+.mh i.t-a { background: #ff9f43; } .mh i.q { background: #2a3a33; color: #9fb8ad; }
+.mh-vs { font: 400 14px var(--display); color: #ff6b6b; }
+.mh-btns { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: center; }
+.mh-btns b { font: 400 10px var(--display); padding: 5px 8px; border-radius: 6px; border: 2px solid var(--line); }
+.mh-btns .up { background: #7bed6f; color: #062a1c; } .mh-btns .dn { background: #ff6b6b; color: #1a0606; }
+.cab-hol .kicker { color: #7bed6f; font-family: var(--mono); }
+.cab-hol h2 { margin: 0; gap: .25em; font: 400 26px/1 var(--display); white-space: nowrap; transform: rotate(-2deg); transform-origin: left center; }
+.cab-hol h2 span { color: #fff; text-shadow: 0 3px 0 var(--line); }
+.cab-hol h2 em { font-style: normal; color: #7bed6f; text-shadow: 0 3px 0 var(--line); }
+.cab-hol .facts li { background: #1d2e27; color: #e6fff2; font-family: var(--mono); font-size: 11px; }
+.cab-hol .play { font: 400 18px var(--display); background: #7bed6f; color: #062a1c; box-shadow: 0 4px 0 var(--line); text-decoration: none; }
