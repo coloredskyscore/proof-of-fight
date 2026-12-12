@@ -128,6 +128,7 @@
     drawLambo(now);
     drawDoge(now);
     drawSui(now);
+    drawShor(now);
     if (!ter.length) return;
     if (!R) R = fit(rideCv);
     var g = R.g, w = R.w, h = R.h, sec = (now - t0) / 1000;
@@ -324,7 +325,32 @@
   } catch (e) { /* nothing saved */ }
   try { var swv = JSON.parse(get('pof-sw') || 'null'); if (swv && swv.best) $('best-sui').innerHTML = 'Your best heat: <b>' + (swv.best / 1000).toFixed(2) + '</b> / 30'; } catch (e) { /* nothing saved */ }
 
-  function redraw() { drawStage(); R = null; N = null; LB = null; DG = null; SU = null; if (reduce) { drawRide(t0 + 300000); drawNet(t0 + 8000); drawLambo(t0 + 3000); drawDoge(t0 + 9000); drawSui(t0 + 2000); } }
+  // Shor Thing: the wobbly quantum monster chases Keybee through a server lab. Keybee hops a puddle now and then.
+  var shorCv = $('shor'), SH = null, STA = window.STArt, shEyes = STA ? STA.googly() : null, shLast = 0;
+  function drawShor(now) {
+    if (!shorCv || !STA) return;
+    if (!SH) SH = fit(shorCv);
+    var g = SH.g, w = SH.w, h = SH.h, sec = (now - t0) / 1000, u = h / 200, gy = h * 0.84, i, x;
+    var dt = Math.min(0.05, Math.max(0, sec - shLast)); shLast = sec; shEyes.step(dt, Math.sin(sec * 11) * 500, Math.abs(Math.sin(sec * 9)) * -300);
+    var bg = g.createLinearGradient(0, 0, 0, gy); bg.addColorStop(0, '#071111'); bg.addColorStop(1, '#132424'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    var off = (sec * 40 * u) % (60 * u);
+    for (i = -1; i < w / (60 * u) + 2; i++) {
+      x = i * 60 * u - off; g.fillStyle = '#102020'; g.fillRect(x, h * 0.2, 44 * u, gy - h * 0.2);
+      for (var j = 0; j < 8; j++) { g.fillStyle = ((i * 7 + j * 3 + Math.floor(sec * 3)) % 5) < 2 ? '#3dff9b' : '#163030'; g.fillRect(x + 6 * u, h * 0.24 + j * 16 * u, 3 * u, 3 * u); }
+    }
+    var al = 0.18 + 0.1 * Math.sin(sec * 6), rg = g.createRadialGradient(w / 2, 0, 2, w / 2, 0, w * 0.6); rg.addColorStop(0, 'rgba(255,30,40,' + al + ')'); rg.addColorStop(1, 'rgba(255,30,40,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1a2424'; g.fillRect(0, gy, w, h - gy); g.fillStyle = '#2c3c3c'; g.fillRect(0, gy, w, 2);
+    var cyc = sec % 2.4, hop = cyc < 0.55 ? Math.sin(cyc / 0.55 * Math.PI) * 34 * u : 0;
+    var pd = w * 0.66 - ((((cyc - 0.275 + 1.2) % 2.4) + 2.4) % 2.4 - 1.2) * 260 * u;
+    g.fillStyle = '#2f8fb0'; g.beginPath(); g.ellipse(pd, gy + 2 * u, 22 * u, 5 * u, 0, 0, 7); g.fill();
+    var gap = 0.5 + 0.5 * Math.sin(sec * 0.8);
+    STA.thing(g, w * 0.2 + gap * 18 * u, gy - Math.abs(Math.sin(sec * 7)) * 4 * u, 0.95 * u, { t: sec, eyes: shEyes, reach: 1 - gap });
+    STA.keybee(g, w * 0.66, gy - hop, 0.95 * u, { t: sec, run: sec * 14, scared: 0.5 + (1 - gap) * 0.5, air: hop > 0, look: -1, armor: Math.floor(sec / 6) % 3 });
+    for (i = 0; i < 90; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.15)'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+  }
+  try { var stv = JSON.parse(get('pof-st') || 'null'); if (stv && stv.best) $('best-shor').innerHTML = 'Your best escape: <b>' + stv.best.toLocaleString('en-US') + '</b> blocks'; } catch (e) { /* nothing saved */ }
+
+  function redraw() { drawStage(); R = null; N = null; LB = null; DG = null; SU = null; SH = null; if (reduce) { drawRide(t0 + 300000); drawNet(t0 + 8000); drawLambo(t0 + 3000); drawDoge(t0 + 9000); drawSui(t0 + 2000); drawShor(t0 + 2500); } }
   redraw();
   run();
   document.addEventListener('visibilitychange', function () { if (!document.hidden) run(); });
