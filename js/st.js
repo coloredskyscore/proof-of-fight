@@ -10,7 +10,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var Q = new URLSearchParams(location.search);
   var DEBUG = Q.has('debug'), AUTO = Q.has('auto');
-  var EPOCH = Date.UTC(2026, 11, 14); // Daily Chase #1 = Dec 14, 2026 (UTC)
+  var EPOCH = Date.UTC(2026, 11, 12); // Daily Chase #1 = Dec 12, 2026 (UTC), launch day
   var STORE = 'pof-st';
   // Brian's Suno songs (leveled near -16 LUFS, 112 kbps). They loop with no gap through Web Audio. A song that can't load
   // falls back to the code-made stand-in loop. The chase song speeds up 2% per chapter (up to 8%).
