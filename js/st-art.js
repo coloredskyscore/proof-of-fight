@@ -1,10 +1,12 @@
 /* Shor Thing: the two characters, drawn in code. Used by the game (js/st.js) and the arcade cabinet (js/arcade.js).
-   Keybee: a small round brass key with big eyes and stubby legs. Post-quantum armor makes it chunkier.
+   Keybee: a little brass house key (round bow with a face, cut teeth down the blade) with stubby legs. Post-quantum armor makes it chunkier.
    The Shor Thing: a wobbly purple blob with mismatched googly eyes, a qubit antenna and flailing arms. */
 (function () {
   var TAU = Math.PI * 2;
 
-  // Keybee, standing on (x, y) = the point between its feet. s = scale (1 = 60 px tall).
+  // Keybee, standing on (x, y) = the point between its feet. s = scale (1 = about 74 px tall).
+  // A classic brass house key standing on its tip: a round bow on top (with the keyring hole and the face),
+  // a collar, then a long blade with cut teeth down one side, and two stubby legs at the tip. Two little arms wave.
   // o: { t: seconds, run: leg phase in radians, armor: 0-2, scared: 0-1, air: bool, look: -1 (back) to 1 (ahead), squash: 0-1, mouth: 'o'|'smile'|'yell' }
   function keybee(g, x, y, s, o) {
     o = o || {};
@@ -16,80 +18,100 @@
     var bob = o.air ? 0 : Math.abs(Math.sin(o.run || 0)) * 2.2;
     var shake = scared > 0.6 ? Math.sin(t * 60) * 0.8 : 0;
     g.translate(shake, -bob);
+    g.lineCap = 'round'; g.lineJoin = 'round';
 
-    var r = 16 * fat, cy = -43;
-    // Armor shell sits behind the key so the face stays readable; a thin rim is drawn again on top
+    var INK = '#3a2608';
+    var bcy = -60, brx = 15 * fat, bry = 14 * fat;   // bow
+    var top = -46, tip = -10, bw = 5 * fat;           // blade from the collar down to the tip, half-width bw
+
+    // Armor shell behind the key so the face stays readable; a thin rim is drawn again on top
+    var ary = 36 * (1 + armor * 0.08), acy = -40;
     if (armor === 1) {
       g.fillStyle = 'rgba(110,200,255,.22)';
-      g.beginPath(); g.arc(0, cy, r + 5, 0, TAU); g.fill();
-      hexes(g, 0, cy, r + 5, 7, 'rgba(150,220,255,.6)');
+      g.beginPath(); g.ellipse(0, bcy, brx + 6, bry + 6, 0, 0, TAU); g.fill();
+      hexes(g, 0, bcy, brx + 6, 7, 'rgba(150,220,255,.6)', bry + 6);
     } else if (armor >= 2) {
-      var pulse = 0.5 + 0.5 * Math.sin(t * 5), ry = 34 * fat * 0.75 + 7;
+      var pulse = 0.5 + 0.5 * Math.sin(t * 5);
       g.save(); g.shadowColor = '#4dfcff'; g.shadowBlur = 12 + pulse * 8;
       g.fillStyle = 'rgba(77,252,255,.28)';
-      g.beginPath(); g.ellipse(0, -31, r + 8, ry, 0, 0, TAU); g.fill(); g.restore();
-      hexes(g, 0, -31, r + 8, 6, 'rgba(160,255,255,.6)', ry);
+      g.beginPath(); g.ellipse(0, acy, brx + 9, ary, 0, 0, TAU); g.fill(); g.restore();
+      hexes(g, 0, acy, brx + 9, 6, 'rgba(160,255,255,.6)', ary);
     }
 
-    // Legs (two stubby lines with round shoes)
+    // Legs: two stubby lines with round shoes, out of the tip of the blade
     var ph = o.run || 0;
-    g.lineCap = 'round';
     for (var k = 0; k < 2; k++) {
       var a = o.air ? (k ? 0.5 : -0.4) : Math.sin(ph + k * Math.PI) * 0.7;
-      var lx = (k ? 4 : -4) * fat, hx = lx + Math.sin(a) * 8, hy = -Math.cos(a) * 8 + bob;
-      g.strokeStyle = '#3a2608'; g.lineWidth = 4.2;
-      g.beginPath(); g.moveTo(lx, -10); g.lineTo(hx, hy - 1); g.stroke();
-      g.fillStyle = '#ff5a6e'; g.strokeStyle = '#3a2608'; g.lineWidth = 1.6;
+      var lx = (k ? 2.5 : -2.5), hx = lx + Math.sin(a) * 8, hy = -Math.cos(a) * 8 + bob;
+      g.strokeStyle = INK; g.lineWidth = 3.6;
+      g.beginPath(); g.moveTo(lx, tip + 1); g.lineTo(hx, hy - 1); g.stroke();
+      g.fillStyle = '#ff5a6e'; g.lineWidth = 1.6;
       g.beginPath(); g.ellipse(hx + 2, hy, 4.2, 2.8, 0, 0, TAU); g.fill(); g.stroke();
     }
 
-    // Shaft with teeth
-    var sw = 11 * fat;
-    var grad = g.createLinearGradient(-sw / 2, 0, sw / 2, 0);
-    grad.addColorStop(0, '#f6cf63'); grad.addColorStop(1, '#b67d1d');
-    g.fillStyle = grad; g.strokeStyle = '#3a2608'; g.lineWidth = 2;
-    rrect(g, -sw / 2, -30, sw, 22, 4); g.fill(); g.stroke();
-    g.beginPath(); g.rect(sw / 2 - 1, -20, 5, 4); g.rect(sw / 2 - 1, -14, 3.5, 4); g.fill(); g.stroke();
+    // Arms: thin lines from the blade, flailing when scared
+    var wave = Math.sin(t * (scared > 0.5 ? 22 : 8)) * (scared > 0.5 ? 0.9 : 0.4);
+    g.strokeStyle = INK; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(-bw, -36); g.quadraticCurveTo(-bw - 8, -34 + wave * 6, -bw - 11, -42 - wave * 8); g.stroke();
+    g.beginPath(); g.moveTo(bw + 4, -36); g.quadraticCurveTo(bw + 12, -34 - wave * 6, bw + 15, -42 + wave * 8); g.stroke();
+    g.fillStyle = '#fff'; g.lineWidth = 1.4;
+    g.beginPath(); g.arc(-bw - 11, -42 - wave * 8, 2.6, 0, TAU); g.fill(); g.stroke();
+    g.beginPath(); g.arc(bw + 15, -42 + wave * 8, 2.6, 0, TAU); g.fill(); g.stroke();
 
-    // Bow (the round head)
-    var hg = g.createRadialGradient(-5, cy - 6, 2, 0, cy, r);
+    // Blade: straight back on the left, cut teeth down the right, a rounded tip
+    var grad = g.createLinearGradient(-bw, 0, bw + 5, 0);
+    grad.addColorStop(0, '#f6cf63'); grad.addColorStop(1, '#b67d1d');
+    g.fillStyle = grad; g.strokeStyle = INK; g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-bw, top);
+    g.lineTo(bw, top);
+    var cuts = [[top + 4, 5], [top + 9, 1], [top + 13, 6], [top + 18, 2], [top + 22, 5.5], [top + 27, 1.5], [top + 31, 3]];
+    cuts.forEach(function (c) { g.lineTo(bw + c[1] * fat, c[0]); });
+    g.lineTo(bw, tip - 3);
+    g.quadraticCurveTo(bw * 0.2, tip + 1, -bw, tip - 2);
+    g.closePath(); g.fill(); g.stroke();
+    // the groove down the blade
+    g.strokeStyle = 'rgba(90,55,8,.55)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(-bw * 0.25, top + 3); g.lineTo(-bw * 0.25, tip - 4); g.stroke();
+
+    // Collar (the shoulder between bow and blade)
+    g.fillStyle = '#d9a338'; g.strokeStyle = INK; g.lineWidth = 2;
+    rrect(g, -bw - 4, top - 4, (bw + 4) * 2, 5, 2); g.fill(); g.stroke();
+
+    // Bow: a round head with the keyring hole near the top
+    var hg = g.createRadialGradient(-5, bcy - 6, 2, 0, bcy, brx);
     hg.addColorStop(0, '#ffe9a0'); hg.addColorStop(0.55, '#e9b443'); hg.addColorStop(1, '#a96e15');
     g.fillStyle = hg; g.lineWidth = 2.2;
-    g.beginPath(); g.arc(0, cy, r, 0, TAU); g.fill(); g.stroke();
-    // keyring hole
+    g.beginPath(); g.ellipse(0, bcy, brx, bry, 0, 0, TAU); g.fill(); g.stroke();
     g.fillStyle = '#0b0a12';
-    g.beginPath(); g.arc(0, cy - r + 4.5, 2.6, 0, TAU); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(0, bcy - bry + 5, 4.2, 3, 0, 0, TAU); g.fill(); g.stroke();
 
-    // Armor rim on top
-    if (armor === 1) { g.strokeStyle = 'rgba(140,215,255,.9)'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, cy, r + 5, 0, TAU); g.stroke(); }
-    else if (armor >= 2) { g.strokeStyle = 'rgba(125,252,255,.95)'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(0, -31, r + 8, 34 * fat * 0.75 + 7, 0, 0, TAU); g.stroke(); }
+    if (armor === 1) { g.strokeStyle = 'rgba(140,215,255,.9)'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, bcy, brx + 6, bry + 6, 0, 0, TAU); g.stroke(); }
+    else if (armor >= 2) { g.strokeStyle = 'rgba(125,252,255,.95)'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(0, acy, brx + 9, ary, 0, 0, TAU); g.stroke(); }
 
-    // Face. Eyes look back at the monster when scared.
+    // Face on the bow. Eyes look back at the monster when scared.
     var look = o.look == null ? (scared > 0.3 ? -1 : 0.4) : o.look;
-    var ex = 6.2 * fat, ey = cy - 1, er = 5.6 + scared * 1.4;
+    var ex = 5.6 * fat, ey = bcy + 1, er = 4.6 + scared * 1.2;
     for (var e = -1; e <= 1; e += 2) {
-      g.fillStyle = '#fff'; g.strokeStyle = '#3a2608'; g.lineWidth = 1.6;
+      g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 1.5;
       g.beginPath(); g.ellipse(e * ex, ey, er, er * 1.15, 0, 0, TAU); g.fill(); g.stroke();
       g.fillStyle = '#16101f';
-      var pr = scared > 0.6 ? 1.8 : 2.8;
-      g.beginPath(); g.arc(e * ex + look * 2.2, ey + 0.6, pr, 0, TAU); g.fill();
+      var pr = scared > 0.6 ? 1.6 : 2.4;
+      g.beginPath(); g.arc(e * ex + look * 1.8, ey + 0.6, pr, 0, TAU); g.fill();
       g.fillStyle = '#fff';
-      g.beginPath(); g.arc(e * ex + look * 2.2 + 0.9, ey - 0.6, 0.9, 0, TAU); g.fill();
+      g.beginPath(); g.arc(e * ex + look * 1.8 + 0.8, ey - 0.5, 0.8, 0, TAU); g.fill();
     }
-    // cheeks
     g.fillStyle = 'rgba(255,110,120,.45)';
-    g.beginPath(); g.ellipse(-ex - 3.5, ey + 7, 3, 1.8, 0, 0, TAU); g.ellipse(ex + 3.5, ey + 7, 3, 1.8, 0, 0, TAU); g.fill();
-    // mouth
+    g.beginPath(); g.ellipse(-ex - 3.5, ey + 6, 2.6, 1.6, 0, 0, TAU); g.ellipse(ex + 3.5, ey + 6, 2.6, 1.6, 0, 0, TAU); g.fill();
     var m = o.mouth || (scared > 0.5 ? 'o' : 'smile');
-    g.strokeStyle = '#3a2608'; g.fillStyle = '#5a1020'; g.lineWidth = 1.6;
-    if (m === 'smile') { g.beginPath(); g.arc(0, ey + 6, 3.2, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
-    else if (m === 'yell') { g.beginPath(); g.ellipse(0, ey + 9, 3.6, 4.6, 0, 0, TAU); g.fill(); g.stroke(); }
-    else { g.beginPath(); g.ellipse(0, ey + 8.5, 2.2, 2.8, 0, 0, TAU); g.fill(); g.stroke(); }
-    // sweat drop
+    g.strokeStyle = INK; g.fillStyle = '#5a1020'; g.lineWidth = 1.5;
+    if (m === 'smile') { g.beginPath(); g.arc(0, ey + 5, 2.8, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
+    else if (m === 'yell') { g.beginPath(); g.ellipse(0, ey + 7.5, 3, 3.6, 0, 0, TAU); g.fill(); g.stroke(); }
+    else { g.beginPath(); g.ellipse(0, ey + 7, 1.9, 2.4, 0, 0, TAU); g.fill(); g.stroke(); }
     if (scared > 0.4) {
-      var dy = (t * 40) % 14;
+      var dy = (t * 40) % 12, sx = brx * 0.85;
       g.fillStyle = 'rgba(140,210,255,.9)';
-      g.beginPath(); g.moveTo(r * 0.8, cy - 10 + dy); g.quadraticCurveTo(r * 0.8 + 3, cy - 4 + dy, r * 0.8, cy - 3 + dy); g.quadraticCurveTo(r * 0.8 - 3, cy - 4 + dy, r * 0.8, cy - 10 + dy); g.fill();
+      g.beginPath(); g.moveTo(sx, bcy - 9 + dy); g.quadraticCurveTo(sx + 3, bcy - 3 + dy, sx, bcy - 2 + dy); g.quadraticCurveTo(sx - 3, bcy - 3 + dy, sx, bcy - 9 + dy); g.fill();
     }
     g.restore();
   }

@@ -264,7 +264,7 @@
       G.nextTunnel = i + 9 + Math.floor(r() * 6);
       gapMul += 2.2; // room for the hover
     } else if (i % 5 === 2 && r() < 0.75) {
-      G.ents.push({ type: 'crystal', x: x, y: r() < 0.5 ? 22 : 80 });
+      G.ents.push({ type: 'crystal', x: x, y: r() < 0.5 ? 22 : 94 });
     } else {
       var k = r(), type = i < 3 ? (k < 0.6 ? 'puddle' : 'peel') : (k < 0.38 ? 'puddle' : k < 0.75 ? 'barrel' : 'peel');
       G.ents.push({ type: type, x: x });
@@ -284,7 +284,7 @@
   }
   function release() { if (G) G.hold = false; }
 
-  function hitBox() { var f = 1 + G.armor * 0.2; return { x0: G.dist - 10 * f, x1: G.dist + 10 * f, y0: G.h, y1: G.h + 58 + G.armor * 6 }; }
+  function hitBox() { var f = 1 + G.armor * 0.2; return { x0: G.dist - 10 * f, x1: G.dist + 10 * f, y0: G.h, y1: G.h + 72 + G.armor * 6 }; }
   function overlap(b, x0, x1, y0, y1) { return b.x0 < x1 && b.x1 > x0 && b.y0 < y1 && b.y1 > y0; }
 
   function damage(kind) {
@@ -345,7 +345,7 @@
         }
         if (e.collapsed) {
           e.pt += dt;
-          var y0 = e.real === 'low' ? 0 : 70, y1 = e.real === 'low' ? 44 : 118;
+          var y0 = e.real === 'low' ? 0 : 82, y1 = e.real === 'low' ? 44 : 130;
           if (overlap(b, e.x - 22, e.x + 22, y0, y1)) { e.done = true; damage('tunnel'); caption('[QUANTUM GIGGLE]'); }
         }
       } else if (e.type === 'crystal') {
@@ -568,7 +568,7 @@
       g.restore();
       g.strokeStyle = 'rgba(0,80,90,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 9, cy - 3); g.lineTo(x + 9, cy - 3); g.moveTo(x, cy - 12); g.lineTo(x - 5, cy + 10); g.moveTo(x, cy - 12); g.lineTo(x + 5, cy + 10); g.stroke();
     } else if (e.type === 'tunnel') {
-      var opts = { low: [y, 0.72], high: [y - 70, 0.72] };
+      var opts = { low: [y, 0.72], high: [y - 82, 0.72] };
       ['low', 'high'].forEach(function (k) {
         var o = opts[k], swap = !e.collapsed ? Math.sin(t * 9 + (k === 'low' ? 0 : 3)) * 4 : 0;
         if (e.collapsed && k !== e.real) {
@@ -577,7 +577,7 @@
         }
         A.thing(g, x + swap, o[0], o[1], { t: t + (k === 'low' ? 0 : 1.7), ghost: !e.collapsed, alpha: e.collapsed ? 1 : 0.75 });
       });
-      if (!e.collapsed) { g.font = '400 11px Bungee, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e6d6ff'; g.fillText('?', x, y - 120 + Math.sin(t * 6) * 3); }
+      if (!e.collapsed) { g.font = '400 11px Bungee, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e6d6ff'; g.fillText('?', x, y - 132 + Math.sin(t * 6) * 3); }
     }
   }
 
@@ -607,7 +607,7 @@
       A.thing(g, tx, GROUND, 1.25, { t: T, eyes: eyes, reach: (Math.sin(T * 2) + 1) / 2 });
       var kx = Math.max(W * 0.8, W / 2 + 190);
       A.keybee(g, kx, GROUND, 1.25, { t: T, scared: 1, look: -1, run: 0 });
-      if (idleLine && idleLine.t > 0) bubble(kx, GROUND - 100, idleLine.text);
+      if (idleLine && idleLine.t > 0) bubble(kx, GROUND - 118, idleLine.text);
     } else {
       G.ents.forEach(drawEnt);
       var caughtT = phase === 'caught' || phase === 'over' ? (G.catchT || 1.6) : 0;
@@ -625,7 +625,7 @@
       }
       A.thing(g, thx, GROUND - (caughtT ? 0 : hop), 1.15, { t: T, eyes: eyes, dazed: G.daze > 0, reach: caughtT ? 1 : G.danger || 0, chomp: caughtT ? Math.abs(Math.sin(caughtT * 12)) : 0 });
       if (swallow && phase === 'caught') { g.font = '400 16px Bungee, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffe14a'; g.fillText('GULP!', thx + 10, GROUND - 100 - caughtT * 10); }
-      if (G.bubble && phase !== 'over') bubble(kx2, ky - 92 - G.armor * 6, G.bubble.text);
+      if (G.bubble && phase !== 'over') bubble(kx2, ky - 100 - G.armor * 6, G.bubble.text);
 
       // HUD
       g.textAlign = 'left'; g.font = '400 11px Bungee, sans-serif'; g.fillStyle = 'rgba(255,255,255,.7)';
