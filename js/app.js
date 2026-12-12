@@ -2113,6 +2113,19 @@
       document.addEventListener('keydown', key);
       return;
     }
+    // ?as=<fighter> (from a tier list fighter card): skip the intro and open Free Play with that fighter picked.
+    var as = (new URLSearchParams(location.search).get('as') || '').toLowerCase();
+    if (D.ROSTER.indexOf(as) >= 0) {
+      var pickAs = function () { title.classList.remove('boot'); S.pickPlayer = as; renderPick('cpu'); };
+      if (quiet) { pickAs(); return; }
+      title.classList.add('boot');
+      gate.hidden = false;
+      var goAs = function (ev) { if (ev) ev.preventDefault(); gate.removeEventListener('click', goAs); document.removeEventListener('keydown', keyAs); AU.unlock(); gate.hidden = true; pickAs(); };
+      var keyAs = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') goAs(ev); };
+      gate.addEventListener('click', goAs);
+      document.addEventListener('keydown', keyAs);
+      return;
+    }
     if (AU.settings.music && AU.supported()) AU.load('menu').catch(function () {});
     if (quiet) { intro(); return; }
     title.classList.add('boot');

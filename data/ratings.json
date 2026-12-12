@@ -100,7 +100,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "arc",
@@ -193,7 +193,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "avax",
@@ -286,7 +286,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "bch",
@@ -379,7 +379,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "bnb",
@@ -472,7 +472,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "btc",
@@ -565,7 +565,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "cc",
@@ -658,7 +658,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "doge",
@@ -751,7 +751,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "eth",
@@ -844,7 +844,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "hype",
@@ -937,7 +937,7 @@
      }
     }
    },
-   "quantum": "Exposed"
+   "quantum": "Not ready"
   },
   {
    "slug": "ltc",
@@ -1030,7 +1030,7 @@
      }
     }
    },
-   "quantum": "Exposed"
+   "quantum": "Not ready"
   },
   {
    "slug": "mon",
@@ -1123,7 +1123,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "near",
@@ -1309,7 +1309,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "sol",
@@ -1402,7 +1402,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "sui",
@@ -1588,7 +1588,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "xlm",
@@ -1681,7 +1681,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "xmr",
@@ -1774,7 +1774,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "xrp",
@@ -1867,7 +1867,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   },
   {
    "slug": "zec",
@@ -1960,7 +1960,7 @@
      }
     }
    },
-   "quantum": "Migrating"
+   "quantum": "Partly ready"
   }
  ]
 }

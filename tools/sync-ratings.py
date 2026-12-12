@@ -8,6 +8,7 @@ Usage:
 Writes:
   data/ratings.json   every chain's tiers, letters and category scores (for the tier list and future games)
   tiers/index.html    the tier list page, rebuilt from tools/tiers-template.html so crawlers see every row
+  tiers/<slug>/       one fighter card per chain, from tools/card-template.html and data/why-lines.json
 
 Runs every day from .github/workflows/sync-ratings.yml. If nothing changed, nothing is written.
 Only published numbers are read (scores, unrounded scores, category scores, gate results). No weights.
@@ -59,7 +60,10 @@ CATEGORY_NAMES = {
     },
 }
 AXES = [('tradfi', 'TradFi'), ('ai', 'AI agents')]
-QUANTUM = {'pass': 'Ready', 'partial': 'Migrating', 'fail': 'Exposed'}
+QUANTUM = {'pass': 'Ready', 'partial': 'Partly ready', 'fail': 'Not ready'}
+QUANTUM_CLASS = {'Ready': 'q-ready', 'Partly ready': 'q-partly', 'Not ready': 'q-not'}
+FIGHTER_NAMES = {'saylor': 'Saylor', 'vitalik': 'Vitalik', 'toly': 'Toly', 'charles': 'Charles',
+                 'cz': 'CZ', 'garlinghouse': 'Garlinghouse', 'adeniyi': 'Adeniyi'}
 
 
 def letter(score):
@@ -112,16 +116,19 @@ def esc(s):
     return (str(s).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;'))
 
 
-def tile(c, ax):
-    a = c[ax]
+def face_html(c):
     if c['fighter']:
         face = '<img src="art/%s-head.webp" alt="" loading="lazy" width="64" height="64">' % c['fighter']
     else:
         bg, fg, ch = COINS.get(c['slug']) or (PALETTE[sum(map(ord, c['slug'])) % len(PALETTE)], '#16101f', c['ticker'][0])
         face = '<i class="coin" style="--c:%s;--k:%s" aria-hidden="true">%s</i>' % (bg, fg, esc(ch))
-    cls = 'tile has-face'
-    return ('<li class="%s" data-slug="%s" title="%s (%s)">%s<b>%s</b><span>%s</span></li>'
-            % (cls, esc(c['slug']), esc(c['name']), esc(c['ticker']), face, esc(c['ticker']), esc(c['name'])))
+    return face
+
+
+def tile(c, ax):
+    face = face_html(c)
+    return ('<li class="tile has-face" data-slug="%s"><a href="tiers/%s/" title="%s (%s)">%s<b>%s</b><span>%s</span></a></li>'
+            % (esc(c['slug']), esc(c['slug']), esc(c['name']), esc(c['ticker']), face, esc(c['ticker']), esc(c['name'])))
 
 
 def board_html(data, ax):
@@ -153,6 +160,44 @@ def render(data):
     return page
 
 
+def load_why():
+    with open(os.path.join(ROOT, 'data', 'why-lines.json'), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def stats_html(c, ax):
+    out = []
+    for name, v in c[ax]['categories'].items():
+        out.append('          <div class="stat"><span title="%s">%s</span><span class="track"><i class="bar t-%s" style="--w:%d%%"></i></span><em>%s</em></div>'
+                   % (esc(name), esc(name), v['tier'].lower(), max(3, min(100, int(v['score']))), v['tier']))
+    return '\n'.join(out)
+
+
+def card(c, why, updated):
+    with open(os.path.join(ROOT, 'tools', 'card-template.html'), encoding='utf-8') as f:
+        page = f.read()
+    lines = why.get(c['slug']) or []
+    why_html = ''.join('        <li class="%s">%s</li>\n' % ('up' if i == 0 else 'down', esc(t)) for i, t in enumerate(lines)).rstrip('\n')
+    portrait = face_html(c).replace('-head.webp" alt=""', '-head.webp" alt="%s"' % esc(FIGHTER_NAMES.get(c['fighter'], '')))
+    q = c['quantum']
+    quantum = '<span class="quantum %s">Quantum: %s</span>' % (QUANTUM_CLASS.get(q, 'q-partly'), esc(q)) if q in QUANTUM_CLASS else ''
+    actions = []
+    if c['fighter']:
+        actions.append('        <a class="btn fight" href="fight/?as=%s">Fight as %s</a>' % (c['fighter'], esc(FIGHTER_NAMES[c['fighter']])))
+    actions.append('        <a class="btn list" href="tiers/">See the full tier list</a>')
+    rep = {
+        '{{NAME}}': esc(c['name']), '{{TICKER}}': esc(c['ticker']), '{{SLUG}}': esc(c['slug']),
+        '{{T_TRADFI}}': c['tradfi']['tier'], '{{T_AI}}': c['ai']['tier'],
+        '{{t_tradfi}}': c['tradfi']['tier'].lower(), '{{t_ai}}': c['ai']['tier'].lower(),
+        '{{WHY_PLAIN}}': esc(' '.join(lines)), '{{WHY}}': why_html, '{{PORTRAIT}}': portrait, '{{QUANTUM}}': quantum,
+        '{{STATS_TRADFI}}': stats_html(c, 'tradfi'), '{{STATS_AI}}': stats_html(c, 'ai'),
+        '{{ACTIONS}}': '\n'.join(actions), '{{UPDATED}}': esc(updated),
+    }
+    for k, v in rep.items():
+        page = page.replace(k, v)
+    return page
+
+
 def write_if_changed(path, text):
     full = os.path.join(ROOT, path)
     old = None
@@ -172,6 +217,12 @@ def main():
     data = build(src)
     changed = write_if_changed('data/ratings.json', json.dumps(data, indent=1, ensure_ascii=False) + '\n')
     changed = write_if_changed('tiers/index.html', render(data)) or changed
+    why = load_why()
+    updated = pretty_date(data.get('source_updated'))
+    for c in data['chains']:
+        if c['slug'] not in why:
+            print('note: no why lines for %s yet (data/why-lines.json)' % c['slug'])
+        changed = write_if_changed('tiers/%s/index.html' % c['slug'], card(c, why, updated)) or changed
     print('updated' if changed else 'no change')
 
 

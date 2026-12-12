@@ -1,0 +1,54 @@
+/* proofoffight.com/tiers/<chain>/: one chain's fighter card. Loads after tiers.css and reuses its colors and tiles. */
+.card { background: var(--panel); border: 3px solid var(--line); border-radius: 18px; box-shadow: 0 0 0 1px #3a3152 inset, 0 10px 0 var(--line); padding: 18px; display: grid; gap: 18px; }
+.card-top { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
+.portrait { width: 108px; height: 108px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #3a2f58, #17121f 70%); border: 2px solid var(--line); display: grid; place-items: center; overflow: hidden; }
+.portrait img { width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0,0,0,.5)); }
+.portrait .coin { width: 70px; height: 70px; font-size: 34px; margin: 0; box-shadow: inset 0 -7px 0 rgba(0,0,0,.28), inset 0 7px 0 rgba(255,255,255,.35); }
+.who h1 { margin: 0; font: 400 clamp(26px, 5vw, 40px)/1.05 var(--display); color: #fff; text-shadow: 0 3px 0 var(--line); }
+.tick { margin: 4px 0 8px; font: 800 14px var(--mono); color: var(--muted); letter-spacing: .06em; }
+.quantum { display: inline-flex; gap: 6px; align-items: center; font: 800 11px var(--mono); letter-spacing: .05em; text-transform: uppercase; padding: 5px 9px; border-radius: 7px; border: 2px solid var(--line); }
+.quantum.q-ready { background: #1d3b2a; color: #7bed6f; }
+.quantum.q-partly { background: #3b331a; color: #ffd23f; }
+.quantum.q-not { background: #3e1a22; color: #ff6b6b; }
+.badges { display: flex; gap: 10px; }
+.badge { width: 86px; border-radius: 12px; border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line); text-align: center; padding: 6px 4px 4px; color: #16101f; }
+.badge small { display: block; font: 800 10px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.badge b { display: block; font: 400 50px/1 var(--display); text-shadow: 0 2px 0 rgba(255,255,255,.35); }
+.badge.t-s, .bar.t-s { background: var(--t-s); } .badge.t-a, .bar.t-a { background: var(--t-a); } .badge.t-b, .bar.t-b { background: var(--t-b); }
+.badge.t-c, .bar.t-c { background: var(--t-c); } .badge.t-d, .bar.t-d { background: var(--t-d); } .badge.t-f, .bar.t-f { background: var(--t-f); }
+
+.why { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.why li { padding: 10px 12px 10px 40px; border-radius: 10px; background: var(--panel-2); position: relative; font-size: 15px; }
+.why li::before { position: absolute; left: 12px; top: 9px; font: 400 16px var(--display); }
+.why .up::before { content: '+'; color: #7bed6f; }
+.why .down::before { content: '\2212'; color: #ff6b6b; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.stats h2 { margin: 0 0 10px; font: 400 15px var(--display); color: var(--gold); }
+.stat { display: grid; grid-template-columns: minmax(0, 13em) 1fr 20px; gap: 10px; align-items: center; margin-bottom: 7px; font-size: 13px; }
+.stat > span { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track { height: 14px; background: #0f0c17; border: 2px solid var(--line); border-radius: 4px; overflow: hidden; }
+.bar { display: block; height: 100%; width: var(--w); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.stat em { font: normal 400 13px var(--display); color: var(--muted); text-align: right; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { flex: 1 1 200px; display: inline-grid; place-items: center; height: 50px; border-radius: 12px; border: 2px solid var(--line); font: 400 17px var(--display); text-decoration: none; box-shadow: 0 4px 0 var(--line); }
+.btn.fight { background: linear-gradient(#ff5a4a, #c8402b); color: #fff; }
+.btn.list { background: var(--panel-2); color: var(--ink); }
+@media (hover: hover) { .btn:hover { filter: brightness(1.1); } }
+
+@media (max-width: 720px) {
+  .card { padding: 14px; }
+  .card-top { grid-template-columns: auto 1fr; }
+  .badges { grid-column: 1 / -1; }
+  .badge { flex: 1; }
+  .portrait { width: 84px; height: 84px; }
+  .portrait img { width: 76px; height: 76px; }
+  .portrait .coin { width: 56px; height: 56px; font-size: 28px; }
+  .stats { grid-template-columns: 1fr; }
+  .stat { grid-template-columns: minmax(0, 11em) 1fr 18px; font-size: 12.5px; }
+}
+@media (max-width: 480px) {
+  .stat { grid-template-columns: 1fr 18px; gap: 3px 10px; margin-bottom: 9px; }
+  .stat > span:first-child { grid-column: 1 / -1; white-space: normal; }
+}
