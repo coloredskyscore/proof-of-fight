@@ -12,8 +12,9 @@
   var DEBUG = Q.has('debug'), AUTO = Q.has('auto');
   var EPOCH = Date.UTC(2026, 11, 14); // Daily Chase #1 = Dec 14, 2026 (UTC)
   var STORE = 'pof-st';
-  // Brian's songs go here when they exist (e.g. 'audio/st/chase.mp3'). Empty = the code-made stand-in music plays.
-  var SONGS = { title: '', chase: '', over: '' };
+  // Brian's Suno songs (leveled near -16 LUFS, 112 kbps). They loop with no gap through Web Audio. A song that can't load
+  // falls back to the code-made stand-in loop. The chase song speeds up 2% per chapter (up to 8%).
+  var SONGS = { title: 'audio/st/title.mp3', chase: 'audio/st/chase.mp3' };
 
   // ---------- storage ----------
   function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
@@ -55,7 +56,7 @@
   var ARMOR = ['CLASSIC KEY', 'HYBRID', 'POST-QUANTUM'];
 
   // ---------- audio (all code-made) ----------
-  var AC = null, master, musicG, sfxG, noiseBuf, songEl = null;
+  var AC = null, master, musicG, sfxG, noiseBuf;
   function audio() {
     if (AC) { if (AC.state === 'suspended') AC.resume(); return AC; }
     var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
@@ -63,6 +64,7 @@
     master = AC.createGain(); master.gain.value = S.mute ? 0 : 0.9; master.connect(AC.destination);
     musicG = AC.createGain(); musicG.gain.value = 0.32; musicG.connect(master);
     sfxG = AC.createGain(); sfxG.gain.value = 0.7; sfxG.connect(master);
+    setTimeout(function () { Object.keys(SONGS).forEach(function (k) { loadSong(k).catch(function () {}); }); }, 0); // fetch the songs early
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return AC;
@@ -144,10 +146,30 @@
     title: { bpm: 84, bass: [45, 41, 38, 40], chords: [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], mel: [[76, 72], [69, 72], [77, 74], [76, 68]], drums: false },
     chase: { bpm: 156, bass: [45, 41, 38, 40], chords: [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], mel: [[76, 72, 74, 72], [69, 72, 77, 76], [77, 74, 72, 69], [76, 74, 71, 68]], drums: true }
   };
+  var BUFS = {}, song = null, musicWant = 0;
+  function loadSong(name) {
+    if (!BUFS[name]) BUFS[name] = fetch(SONGS[name]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(function (ab) { return new Promise(function (ok, no) { AC.decodeAudioData(ab, ok, no); }); });
+    return BUFS[name];
+  }
   function musicStart(name) {
     musicStop();
-    if (SONGS[name]) { songEl = new Audio(SONGS[name]); songEl.loop = name !== 'over'; songEl.volume = S.mute ? 0 : 0.55; songEl.play().catch(function () {}); return; }
     if (!AC || name === 'over') return;
+    var want = ++musicWant;
+    if (SONGS[name]) {
+      loadSong(name).then(function (buf) {
+        if (want !== musicWant) return;
+        var src = AC.createBufferSource(), gn = AC.createGain();
+        src.buffer = buf; src.loop = true;
+        if (name === 'chase' && G) src.playbackRate.value = 1 + Math.min(0.08, G.chapter * 0.02);
+        gn.gain.value = 0.8; src.connect(gn); gn.connect(master); src.start();
+        song = { name: name, src: src, gn: gn };
+      }, function () { if (want === musicWant) synthStart(name); });
+      return;
+    }
+    synthStart(name);
+  }
+  function synthStart(name) {
     var tr = TRACKS[name], th = AC.createOscillator(), thg = AC.createGain(), vib = AC.createOscillator(), vg = AC.createGain();
     th.type = 'sine'; vib.frequency.value = 5.5; vg.gain.value = 7; vib.connect(vg); vg.connect(th.frequency);
     thg.gain.value = 0; th.connect(thg); thg.connect(musicG); th.start(); vib.start();
@@ -155,7 +177,8 @@
     MUS.timer = setInterval(schedule, 30);
   }
   function musicStop() {
-    if (songEl) { songEl.pause(); songEl = null; }
+    musicWant++;
+    if (song) { var sg = song; song = null; try { sg.gn.gain.setTargetAtTime(0, AC.currentTime, 0.08); sg.src.stop(AC.currentTime + 0.4); } catch (e) {} }
     if (!MUS) return; clearInterval(MUS.timer);
     try { MUS.thg.gain.setTargetAtTime(0, AC.currentTime, 0.05); MUS.th.stop(AC.currentTime + 0.3); MUS.vib.stop(AC.currentTime + 0.3); } catch (e) {}
     MUS = null;
@@ -185,7 +208,6 @@
   function setMute(on) {
     S.mute = on; save();
     if (master) master.gain.setTargetAtTime(on ? 0 : 0.9, AC.currentTime, 0.02);
-    if (songEl) songEl.volume = on ? 0 : 0.55;
     $('st-mute').textContent = on ? '\u{1F507}' : '\u{1F50A}';
     $('st-mute').setAttribute('aria-label', on ? 'Sound off' : 'Sound on');
   }
@@ -370,7 +392,7 @@
     G.capT -= dt; if (G.capT <= 0) { G.capT = 10 + Math.random() * 8; caption(pick(CAPTIONS)); if (Math.random() < 0.7) sfx('kazoo', danger < 0.4); }
 
     var ch = Math.floor(blocks() / 500);
-    if (ch !== G.chapter) { G.chapter = ch; G.chapT = 2.4; sfx('staticBurst'); }
+    if (ch !== G.chapter) { G.chapter = ch; G.chapT = 2.4; sfx('staticBurst'); if (song && song.name === 'chase') song.src.playbackRate.setTargetAtTime(1 + Math.min(0.08, ch * 0.02), AC.currentTime, 0.5); }
 
     eyes.step(dt, Math.sin(G.t * 11) * 500 + (G.ground ? 0 : 0), Math.abs(Math.sin(G.t * 9)) * -300);
 
@@ -687,10 +709,10 @@
     else window.prompt('Copy this:', text);
   }
 
-  var ignoreUntilUp = false;
+  var ignoreUntilUp = false, titleAsked = false;
   function onDown(e) {
     if (e.target.closest && e.target.closest('button, a')) return;
-    if (phase === 'title') { audio(); if (!MUS && !songEl) { musicStart('title'); sfx('scream'); } return; }
+    if (phase === 'title') { audio(); if (!MUS && !song && !titleAsked) { titleAsked = true; musicStart('title'); sfx('scream'); } return; }
     if (phase !== 'run') return;
     if (e.cancelable) e.preventDefault();
     press();
@@ -715,12 +737,12 @@
   $('o-menu').onclick = toTitle;
   $('o-share').onclick = share;
   $('st-mute').onclick = function () { audio(); setMute(!S.mute); };
-  $('t-scream').onclick = function () { audio(); sfx('scream'); if (!MUS && !songEl) musicStart('title'); };
+  $('t-scream').onclick = function () { audio(); sfx('scream'); if (!MUS && !song && !titleAsked) { titleAsked = true; musicStart('title'); } };
   window.addEventListener('resize', fit);
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { musicStop(); } else if (phase === 'title') musicStart('title'); else if (phase === 'run') musicStart('chase'); });
+  document.addEventListener('visibilitychange', function () { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
 
   fit(); setMute(!!S.mute); refreshTitle(); show('st-title');
   requestAnimationFrame(frame);
-  if (DEBUG) window.POF_ST = { get G() { return G; }, get phase() { return phase; }, start: start, step: step, speedAt: speedAt };
+  if (DEBUG) window.POF_ST = { get G() { return G; }, get phase() { return phase; }, get song() { return song && song.name; }, get synth() { return !!MUS; }, start: start, step: step, speedAt: speedAt };
   if (AUTO) setTimeout(function () { start(Q.get('auto') === 'endless' ? 'endless' : 'daily'); }, 300);
 })();
