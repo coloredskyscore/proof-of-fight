@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Higher or Lower lives at proofoffight.com/higher-or-lower/, but its files (css/, js/, art/, data/) stay at the site root. -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Higher or Lower: Daily Crypto Tier Quiz · Proof of Fight</title>
+  <meta name="description" content="A daily crypto quiz: one blockchain's tier is showing, guess if the other ranks higher or lower. Five matchups a day, plus an endless mode. Free, no sign-up.">
+  <meta name="theme-color" content="#0b0a12">
+  <link rel="canonical" href="https://proofoffight.com/higher-or-lower/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Higher or Lower: Crypto Edition">
+  <meta property="og:description" content="Is Solana higher or lower than Bitcoin? Five matchups a day. Share your streak.">
+  <meta property="og:url" content="https://proofoffight.com/higher-or-lower/">
+  <meta property="og:image" content="https://proofoffight.com/art/social/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@ProofOfFight">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tiers.css">
+  <link rel="stylesheet" href="css/hol.css">
+</head>
+<body>
+  <div class="wrap hol">
+    <a class="back" href="./">&larr; Arcade</a>
+    <header class="head">
+      <h1><span>HIGHER</span> <em>OR LOWER</em></h1>
+    </header>
+
+    <section id="start" class="panel">
+      <p class="lead">One chain's tier is showing. Is the other one <b>higher</b> or <b>lower</b>?</p>
+      <p class="sub">Five matchups a day, the same for everyone. One miss and you're out. Tiers come from the <a href="tiers/">Crypto Tier List</a> (<span id="n">21</span> chains, S to F).</p>
+      <div class="go">
+        <button id="go-daily" class="btn primary">Daily</button>
+        <button id="go-endless" class="btn">Endless</button>
+      </div>
+      <p id="best" class="best"></p>
+      <noscript><p class="err">Higher or Lower needs JavaScript. The <a href="tiers/">tier list</a> works without it.</p></noscript>
+    </section>
+
+    <section id="play" class="panel" hidden>
+      <div id="count" class="count"></div>
+      <div id="stat" class="stat"></div>
+      <p id="q" class="q"></p>
+      <div id="pair" class="pair"></div>
+      <div id="choices" class="choices">
+        <button id="hi" class="btn hi">&#9650; Higher</button>
+        <button id="lo" class="btn lo">&#9660; Lower</button>
+      </div>
+      <div id="verdict" class="verdict" hidden></div>
+      <button id="next" class="btn primary next">Next</button>
+    </section>
+
+    <section id="over" class="panel" hidden>
+      <h2 id="o-title"></h2>
+      <div id="o-score" class="oscore"></div>
+      <p id="o-sub" class="sub"></p>
+      <div class="go">
+        <button id="share" class="btn primary">Share</button>
+        <a id="arena" class="btn arena" href="fight/" hidden>Settle it in the arena</a>
+        <button id="again" class="btn">Play endless</button>
+        <button id="home" class="btn ghost">Menu</button>
+      </div>
+    </section>
+
+    <section class="how">
+      <h2>How it works</h2>
+      <p>Each matchup asks about one list: TradFi (how ready a chain is for banks, funds and big money), AI agents (how well an AI agent can use it), quantum readiness, or one of the categories behind them. Two chains in the same tier never meet, so there's always a right answer. Tiers move only when a chain ships something real on its live network, never on price.</p>
+    </section>
+
+    <footer class="site">
+      <p>Not financial advice. Parody art of public figures, not affiliated with or endorsed by any of them.</p>
+      <p><a href="./">More games at Proof of Fight</a> · <a href="tiers/">Crypto Tier List</a> · <a href="https://x.com/ProofOfFight" target="_blank" rel="noopener">@ProofOfFight</a> on X</p>
+    </footer>
+  </div>
+  <script src="js/hol.js"></script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "18725511f80d4503841c5fb7c4b7895b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -30,6 +30,7 @@
 
 ## Games
 
+- [Higher or Lower](https://proofoffight.com/higher-or-lower/): Daily crypto quiz: guess whether a blockchain ranks higher or lower than another, five matchups a day.
 - [Proof of Fight](https://proofoffight.com/fight/): Turn-based crypto founder brawl with a daily fight and a five-boss story mode.
 - [Ride the Chart](https://proofoffight.com/ride/): One-button ride over real Bitcoin and Solana price history.
 - [51% Attack](https://proofoffight.com/51/): Network-defense game: hold your nodes and stop a 51% attack.

@@ -193,7 +193,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#2f6fed",
+    "#fff",
+    "A"
+   ]
   },
   {
    "slug": "avax",
@@ -286,7 +291,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#e84142",
+    "#fff",
+    "A"
+   ]
   },
   {
    "slug": "bch",
@@ -379,7 +389,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#0ac18e",
+    "#032b20",
+    "B"
+   ]
   },
   {
    "slug": "bnb",
@@ -658,7 +673,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#f5c542",
+    "#1a1200",
+    "C"
+   ]
   },
   {
    "slug": "doge",
@@ -751,7 +771,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#c2a633",
+    "#1a1200",
+    "Ð"
+   ]
   },
   {
    "slug": "eth",
@@ -937,7 +962,12 @@
      }
     }
    },
-   "quantum": "Not ready"
+   "quantum": "Not ready",
+   "coin": [
+    "#97fce4",
+    "#062a22",
+    "H"
+   ]
   },
   {
    "slug": "ltc",
@@ -1030,7 +1060,12 @@
      }
     }
    },
-   "quantum": "Not ready"
+   "quantum": "Not ready",
+   "coin": [
+    "#345d9d",
+    "#fff",
+    "Ł"
+   ]
   },
   {
    "slug": "mon",
@@ -1123,7 +1158,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#836ef9",
+    "#fff",
+    "M"
+   ]
   },
   {
    "slug": "near",
@@ -1216,7 +1256,12 @@
      }
     }
    },
-   "quantum": "Ready"
+   "quantum": "Ready",
+   "coin": [
+    "#00ec97",
+    "#062a1c",
+    "N"
+   ]
   },
   {
    "slug": "night",
@@ -1309,7 +1354,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#3b2f8f",
+    "#fff",
+    "N"
+   ]
   },
   {
    "slug": "sol",
@@ -1588,7 +1638,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#ff2d3a",
+    "#fff",
+    "T"
+   ]
   },
   {
    "slug": "xlm",
@@ -1681,7 +1736,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#e8e8ee",
+    "#0b0a12",
+    "X"
+   ]
   },
   {
    "slug": "xmr",
@@ -1774,7 +1834,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#ff6600",
+    "#fff",
+    "M"
+   ]
   },
   {
    "slug": "xrp",
@@ -1960,7 +2025,12 @@
      }
     }
    },
-   "quantum": "Partly ready"
+   "quantum": "Partly ready",
+   "coin": [
+    "#f4b728",
+    "#1a1200",
+    "Z"
+   ]
   }
  ]
 }

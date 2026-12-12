@@ -104,6 +104,8 @@ def build(src):
             }
         q = (d['tradfi'].get('gates') or {}).get('quantum_resistance')
         c['quantum'] = QUANTUM.get(q, 'Unknown')
+        if not c['fighter']:
+            c['coin'] = list(coin_of(c))  # [background, letter color, letter] for games that draw the pixel coin
         chains.append(c)
     chains.sort(key=lambda c: c['slug'])
     return {
@@ -117,11 +119,15 @@ def esc(s):
     return (str(s).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;'))
 
 
+def coin_of(c):
+    return COINS.get(c['slug']) or (PALETTE[sum(map(ord, c['slug'])) % len(PALETTE)], '#16101f', c['ticker'][0])
+
+
 def face_html(c):
     if c['fighter']:
         face = '<img src="art/%s-head.webp" alt="" loading="lazy" width="64" height="64">' % c['fighter']
     else:
-        bg, fg, ch = COINS.get(c['slug']) or (PALETTE[sum(map(ord, c['slug'])) % len(PALETTE)], '#16101f', c['ticker'][0])
+        bg, fg, ch = coin_of(c)
         face = '<i class="coin" style="--c:%s;--k:%s" aria-hidden="true">%s</i>' % (bg, fg, esc(ch))
     return face
 
@@ -202,6 +208,7 @@ def card(c, why, updated):
 SITE = 'https://proofoffight.com/'
 # Every page worth finding in search, with the line an AI crawler reads in llms.txt. Add a game here when it ships.
 GAMES = [
+    ('higher-or-lower/', 'Higher or Lower', 'Daily crypto quiz: guess whether a blockchain ranks higher or lower than another, five matchups a day.'),
     ('fight/', 'Proof of Fight', 'Turn-based crypto founder brawl with a daily fight and a five-boss story mode.'),
     ('ride/', 'Ride the Chart', 'One-button ride over real Bitcoin and Solana price history.'),
     ('51/', '51% Attack', 'Network-defense game: hold your nodes and stop a 51% attack.'),
