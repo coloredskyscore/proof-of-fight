@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Built by tools/sync-ratings.py from tools/card-template.html. Edit the template (or data/why-lines.json), not this page. -->
+  <base href="../../">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{NAME}} ({{TICKER}}) Tier: {{T_TRADFI}} for TradFi, {{T_AI}} for AI agents · Proof of Fight</title>
+  <meta name="description" content="{{NAME}} ranks {{T_TRADFI}} tier for TradFi and {{T_AI}} tier for AI agents. {{WHY_PLAIN}}">
+  <meta name="theme-color" content="#0b0a12">
+  <link rel="canonical" href="https://proofoffight.com/tiers/{{SLUG}}/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{NAME}}: {{T_TRADFI}} tier TradFi, {{T_AI}} tier AI agents">
+  <meta property="og:description" content="{{WHY_PLAIN}}">
+  <meta property="og:url" content="https://proofoffight.com/tiers/{{SLUG}}/">
+  <meta property="og:image" content="https://proofoffight.com/art/social/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@ProofOfFight">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tiers.css">
+  <link rel="stylesheet" href="css/card.css">
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="tiers/">&larr; Tier list</a>
+    <article class="card">
+      <header class="card-top">
+        <div class="portrait">{{PORTRAIT}}</div>
+        <div class="who">
+          <h1>{{NAME}}</h1>
+          <p class="tick">{{TICKER}}</p>
+          {{QUANTUM}}
+        </div>
+        <div class="badges">
+          <div class="badge t-{{t_tradfi}}"><small>TradFi</small><b>{{T_TRADFI}}</b></div>
+          <div class="badge t-{{t_ai}}"><small>AI agents</small><b>{{T_AI}}</b></div>
+        </div>
+      </header>
+
+      <ul class="why">
+{{WHY}}
+      </ul>
+
+      <div class="stats">
+        <section>
+          <h2>TradFi stats</h2>
+{{STATS_TRADFI}}
+        </section>
+        <section>
+          <h2>AI agents stats</h2>
+{{STATS_AI}}
+        </section>
+      </div>
+
+      <div class="actions">
+{{ACTIONS}}
+      </div>
+    </article>
+
+    <p class="note">Tiers grade fundamentals, not price, and move only when something real changes on the live network. Updated {{UPDATED}}.</p>
+    <footer class="site">
+      <p>Not financial advice. Parody art of public figures, not affiliated with or endorsed by any of them.</p>
+      <p><a href="./">More games at Proof of Fight</a> · <a href="https://x.com/ProofOfFight" target="_blank" rel="noopener">@ProofOfFight</a> on X</p>
+    </footer>
+  </div>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "18725511f80d4503841c5fb7c4b7895b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
