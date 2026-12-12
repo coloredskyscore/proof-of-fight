@@ -51,7 +51,31 @@
   };
   var CAPTIONS = ['[WET GURGLING]', '[HUNGRY WOBBLING]', '[KAZOO NOISES]', '[FACTORING LOUDLY]', '[OMINOUS SQUELCH]', '[GOOGLY EYES ROLLING]'];
   var OVER_LINES = ['Your keys are now everyone\'s keys.', 'Shor Thing 1, Keybee 0.', 'It factored you in 0.3 seconds.', 'Not your keys. Literally.', 'Should have gone post-quantum.', 'Your private key is now a public key.', 'Slurped, factored, exposed.'];
-  var CHAPTERS = ['THE LAB', 'THE PARKING LOT', 'THE EXPO HALL'];
+  // The run is a six-part B-movie. Each part is a place with its own hazards, and the Thing learns a new trick as it goes:
+  // it splits in two from Part II and grabs along the floor from Part IV. After Part VI the film "ends" and starts over, faster.
+  var CHAPLEN = 16000; // 400 blocks a part
+  var PARTS = [
+    { name: 'THE LAB', line: '3:07 AM. The quantum computer finished its first job. Something crawled out of it.', pool: ['puddle', 'barrel'] },
+    { name: 'THE PARKING LOT', line: 'Keybee made it outside. The fog rolled in. So did the wiggling.', pool: ['puddle', 'barrel', 'peel'] },
+    { name: 'THE EXPO HALL', line: 'The conference ended hours ago. The free lanyards are still hanging around.', pool: ['puddle', 'peel', 'hook'] },
+    { name: 'THE SUBWAY', line: 'Last train of the night. Hot wallets roll down the aisle. And now it can GRAB.', pool: ['barrel', 'hook', 'wallet'] },
+    { name: 'THE GRAVEYARD', line: 'Here lie the old keys that got exposed. Some of them are still restless.', pool: ['puddle', 'hands', 'barrel'] },
+    { name: 'THE VAULT', line: 'Cold storage. If Keybee can just reach the big round door...', pool: ['laser', 'puddle', 'hook'] }
+  ];
+  var AGAIN_LINES = ['It came back. They always come back.', 'Keybee thought it was over. It was not over.', 'Same lab. Same night. Bigger Thing.'];
+  // What the thing that got you was really about (shown on the game-over screen)
+  var LESSONS = {
+    puddle: 'Reused address: once you spend from an address, its public key is out in the open. That is what a quantum computer would go after.',
+    barrel: 'Old signature: the signatures most wallets use today (ECDSA, Ed25519) are the kind Shor\'s algorithm can break.',
+    peel: 'Weak randomness: a key made from bad random numbers can be guessed. No quantum computer needed.',
+    hook: 'Phishing: the easiest key to steal is the one you hand over yourself.',
+    wallet: 'Hot wallet: a key that is always online is always a target.',
+    hands: 'Dormant coins: old coins whose public keys are already exposed would be first in line.',
+    laser: 'Cold storage only stays safe if the key was never exposed.',
+    tunnel: 'Superposition: a quantum computer explores many answers at once. Only one was real.',
+    grab: 'Shor\'s algorithm doesn\'t need you to slip up. It only needs your public key.',
+    none: 'Post-quantum keys are bigger and slower, but they are the ones Shor\'s algorithm can\'t crack.'
+  };
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
   var ARMOR = ['CLASSIC KEY', 'HYBRID', 'POST-QUANTUM'];
 
@@ -239,8 +263,8 @@
     var seed = mode === 'daily' ? hashString('shor-' + dayKey()) : (Math.random() * 4294967296) >>> 0;
     G = {
       mode: mode, rng: makeRng(seed), t: 0, dist: 0, gap: 150, armor: 0, h: 0, vy: 0, ground: true, hold: false, holdT: 0,
-      stumble: 0, slow: 0, spin: 0, ents: [], nextX: 520, idx: 0, nextTunnel: 9, bonus: 0, intro: 1.4,
-      bubble: null, cap: null, lineCd: 0, randT: 6, capT: 4, nearCd: 0, heavyT: 5, heartT: 0, chapter: 0, chapT: 0,
+      stumble: 0, slow: 0, spin: 0, ents: [], nextX: 560, idx: 0, nextTunnel: 0, nextGrab: 0, spawnCh: 0, bonus: 0, intro: 1.0, card: { c: 0, t: 3.2 }, lastHit: null,
+      bubble: null, cap: null, lineCd: 0, randT: 12, capT: 9, nearCd: 0, heavyT: 5, heartT: 0, chapter: 0,
       daze: 0, catchT: 0, flash: 0, pq: 0, run: 0, squash: 0, autoHold: 0
     };
     G.ents.length = 0;
@@ -258,27 +282,41 @@
 
   function spawn() {
     var r = G.rng, x = G.nextX, sp = speedAt(x), d = Math.min(1, x / 40 / 900), i = G.idx++;
-    var gapMul = 0.95 + r() * 0.9;
-    if (i >= G.nextTunnel) {
+    var c = Math.floor(x / CHAPLEN);
+    if (c !== G.spawnCh) { G.spawnCh = c; G.nextX = Math.max(x, c * CHAPLEN + sp * 1.6); return; } // breathing room after a title card
+    var part = PARTS[c % PARTS.length], gapMul = 0.95 + r() * 0.9;
+    if (c >= 1 && i >= G.nextTunnel) {
+      if (!G.nextTunnel) G.nextTunnel = i;
       G.ents.push({ type: 'tunnel', x: x, real: r() < 0.5 ? 'low' : 'high', state: 'wait', collapsed: false });
-      G.nextTunnel = i + 9 + Math.floor(r() * 6);
+      G.nextTunnel = i + (c >= 3 ? 7 : 9) + Math.floor(r() * 6);
       gapMul += 2.2; // room for the hover
+    } else if (c >= 3 && i >= G.nextGrab) {
+      if (!G.nextGrab) G.nextGrab = i;
+      G.ents.push({ type: 'grab', x: x });
+      G.nextGrab = i + 6 + Math.floor(r() * 5);
+      gapMul += 0.8;
     } else if (i % 5 === 2 && r() < 0.75) {
       G.ents.push({ type: 'crystal', x: x, y: r() < 0.5 ? 22 : 94 });
     } else {
-      var k = r(), type = i < 3 ? (k < 0.6 ? 'puddle' : 'peel') : (k < 0.38 ? 'puddle' : k < 0.75 ? 'barrel' : 'peel');
-      G.ents.push({ type: type, x: x });
-      if (i > 6 && r() < 0.15 + d * 0.35) {
+      var pool = i < 3 ? ['puddle', 'barrel'] : part.pool, type = pool[Math.floor(r() * pool.length)];
+      var e = { type: type, x: x };
+      if (type === 'laser') e.high = r() < 0.45;
+      if (type === 'hook' || e.high) { e.x += sp * 0.5; G.nextX += sp * 0.5; } // things you must NOT jump into get extra room before them
+      G.ents.push(e);
+      if (i > 6 && type !== 'laser' && type !== 'hook' && r() < 0.15 + d * 0.35) {
         if (r() < 0.5) G.ents.push({ type: 'barrel', x: x + 38 });            // two close together: one long jump
         else { G.ents.push({ type: r() < 0.5 ? 'puddle' : 'peel', x: x + sp * 0.92 }); gapMul += 0.9; } // land, then jump again
       }
     }
     G.nextX += Math.max(sp * 0.85, sp * gapMul * (1 - 0.25 * d));
   }
-  var BOX = { puddle: [48, 5], barrel: [26, 34], peel: [20, 10] };
+  // [width, from height, to height] of each hazard's danger zone
+  var BOX = { puddle: [48, 0, 5], barrel: [26, 0, 34], peel: [20, 0, 10], wallet: [24, 0, 24], hands: [22, 0, 30], hook: [14, 82, 124], laserLow: [56, 4, 14], laserHigh: [56, 84, 94] };
 
   function press() {
-    if (phase !== 'run' || !G || G.intro > 0.6) return;
+    if (phase !== 'run' || !G) return;
+    if (G.card) { if (G.card.age > 0.6) G.card.t = Math.min(G.card.t, 0.25); return; } // a tap skips the title card
+    if (G.intro > 0.6) return;
     G.hold = true;
     if (G.ground && G.stumble <= 0) { G.vy = 620 * (1 - 0.04 * G.armor); G.ground = false; G.holdT = 0; G.squash = -0.6; sfx('jump'); }
   }
@@ -288,6 +326,7 @@
   function overlap(b, x0, x1, y0, y1) { return b.x0 < x1 && b.x1 > x0 && b.y0 < y1 && b.y1 > y0; }
 
   function damage(kind) {
+    G.lastHit = kind;
     if (G.armor > 0) { G.armor--; G.gap -= 12; G.flash = 0.25; sfx('clang'); say('armorHit', true); return; }
     G.stumble = 0.55; G.gap -= kind === 'tunnel' ? 50 : 38; sfx('thud'); say(kind === 'peel' ? 'slip' : 'hurt', true);
   }
@@ -299,7 +338,6 @@
     G.t += dt; G.lineCd -= dt; G.flash = Math.max(0, G.flash - dt);
     if (G.bubble && (G.bubble.t -= dt) <= 0) G.bubble = null;
     if (G.cap && (G.cap.t -= dt) <= 0) G.cap = null;
-    if (G.chapT > 0) G.chapT -= dt;
 
     if (phase === 'caught') {
       G.catchT += dt;
@@ -308,9 +346,15 @@
       return;
     }
     if (phase !== 'run') return;
+    if (G.card) {   // title card: the film pauses
+      G.card.t -= dt; G.card.age = (G.card.age || 0) + dt;
+      eyes.step(dt, Math.sin(G.t * 3) * 150, 0);
+      if (G.card.t <= 0) { G.card = null; G.bubble = null; }
+      return;
+    }
 
     var sp = speedAt(G.dist), ramp = 1;
-    if (G.intro > 0) { G.intro -= dt; ramp = Math.max(0, 1 - G.intro / 1.4); if (G.intro <= 0.9 && !G.started) { G.started = true; say('start', true); caption('[A WOBBLY THING APPROACHES]'); sfx('kazoo'); } }
+    if (G.intro > 0) { G.intro -= dt; ramp = Math.max(0, 1 - G.intro / 1.0); if (G.intro <= 0.9 && !G.started) { G.started = true; say('start', true); caption('[A WOBBLY THING APPROACHES]'); sfx('kazoo'); } }
     var moved = sp * ramp * dt * (G.stumble > 0 ? 0.55 : 1);
     G.dist += moved;
     G.run += moved * 0.09;
@@ -333,6 +377,7 @@
     var b = hitBox();
     for (var i = 0; i < G.ents.length; i++) {
       var e = G.ents[i];
+      if (e.type === 'grab' && e.fired && e.ft < 1) e.ft += e.done ? dt : 0;
       if (e.done) continue;
       if (e.type === 'tunnel') {
         // it floats in front of Keybee, undecided, for a moment; then it collapses and only the real copy stays
@@ -348,6 +393,17 @@
           var y0 = e.real === 'low' ? 0 : 82, y1 = e.real === 'low' ? 44 : 130;
           if (overlap(b, e.x - 22, e.x + 22, y0, y1)) { e.done = true; damage('tunnel'); caption('[QUANTUM GIGGLE]'); }
         }
+      } else if (e.type === 'grab') {
+        // the Thing winds up, then shoots a long arm along the floor: be in the air when it arrives
+        var ahead = e.x - G.dist;
+        if (!e.warn && ahead < sp * 0.8) { e.warn = true; e.wt = 0; sfx('kazoo', true); }
+        if (e.warn) e.wt += dt;
+        if (!e.fired && ahead <= 0) { e.fired = true; e.ft = 0; sfx('slip'); }
+        if (e.fired) {
+          e.ft += dt;
+          if (e.ft < 0.3 && G.h < 14) { e.done = true; damage('grab'); caption('[GRABBY NOISES]'); }
+          if (e.ft >= 0.3) e.done = true;
+        }
       } else if (e.type === 'crystal') {
         if (overlap(b, e.x - 10, e.x + 10, e.y - 10, e.y + 10)) {
           e.done = true; sfx('chime');
@@ -355,14 +411,18 @@
           else { G.bonus += 25; say('bonus', true); }
         }
       } else {
-        var bx = BOX[e.type];
-        if (overlap(b, e.x - bx[0] / 2, e.x + bx[0] / 2, 0, bx[1])) {
+        if (e.type === 'wallet' && e.x - G.dist < W - PX + 60) { e.x -= 140 * dt; e.roll = (e.roll || 0) + dt * 9; }
+        if (e.type === 'hands') { if (e.x - G.dist < 170) e.rise = Math.min(1, (e.rise || 0) + dt * 5); if (e.rise > 0 && !e.popped) { e.popped = true; tone('sine', 200, 90, 0.15, 0.2); } if (!(e.rise > 0.5)) continue; }
+        var bx = BOX[e.type === 'laser' ? (e.high ? 'laserHigh' : 'laserLow') : e.type];
+        if (overlap(b, e.x - bx[0] / 2, e.x + bx[0] / 2, bx[1], bx[2])) {
           e.done = true;
           if (e.type === 'puddle') {
+            G.lastHit = 'puddle';
             if (G.armor >= 2) { say('pqPuddle', true); noise(0.12, 0.25, 'lowpass', 1200, 400); }
-            else { G.gap -= 24; G.slow = 0.4; sfx('splat'); if (G.lineCd <= 0 || Math.random() < 0.6) say('puddle', true); }
+            else { G.gap -= 24; G.slow = 0.4; sfx('splat'); if (G.lineCd <= 0 && Math.random() < 0.5) say('puddle', true); }
           } else {
             if (e.type === 'peel') { G.spin = 0.6; sfx('slip'); }
+            if (e.type === 'laser') sfx('zap');
             damage(e.type);
           }
         }
@@ -386,13 +446,13 @@
     var danger = Math.max(0, Math.min(1, 1 - (G.gap - 24) / 80));
     G.danger = danger;
     G.nearCd -= dt;
-    if (danger > 0.55 && G.nearCd <= 0) { G.nearCd = 4; say('near', true); }
+    if (danger > 0.55 && G.nearCd <= 0) { G.nearCd = 6; say('near', true); }
     if (danger > 0.5) { G.heartT -= dt; if (G.heartT <= 0) { G.heartT = 0.9 - danger * 0.4; sfx('heart'); } }
-    G.randT -= dt; if (G.randT <= 0) { G.randT = 9 + Math.random() * 7; say('random'); }
-    G.capT -= dt; if (G.capT <= 0) { G.capT = 10 + Math.random() * 8; caption(pick(CAPTIONS)); if (Math.random() < 0.7) sfx('kazoo', danger < 0.4); }
+    G.randT -= dt; if (G.randT <= 0) { G.randT = 14 + Math.random() * 9; say('random'); }
+    G.capT -= dt; if (G.capT <= 0) { G.capT = 16 + Math.random() * 10; caption(pick(CAPTIONS)); if (Math.random() < 0.7) sfx('kazoo', danger < 0.4); }
 
-    var ch = Math.floor(blocks() / 500);
-    if (ch !== G.chapter) { G.chapter = ch; G.chapT = 2.4; sfx('staticBurst'); if (song && song.name === 'chase') song.src.playbackRate.setTargetAtTime(1 + Math.min(0.08, ch * 0.02), AC.currentTime, 0.5); }
+    var ch = Math.floor(G.dist / CHAPLEN);
+    if (ch !== G.chapter) { G.chapter = ch; G.card = { c: ch, t: ch % PARTS.length === 0 ? 4.2 : 3.2, again: pick(AGAIN_LINES) }; G.bubble = null; G.cap = null; sfx('staticBurst'); if (song && song.name === 'chase') song.src.playbackRate.setTargetAtTime(1 + Math.min(0.08, ch * 0.02), AC.currentTime, 0.5); }
 
     eyes.step(dt, Math.sin(G.t * 11) * 500 + (G.ground ? 0 : 0), Math.abs(Math.sin(G.t * 9)) * -300);
 
@@ -400,15 +460,22 @@
   }
 
   function autopilot(sp) {
-    var near = null;
-    for (var i = 0; i < G.ents.length; i++) { var e = G.ents[i]; if (!e.done && e.x > G.dist - 5) { near = e; break; } }
     if (G.autoHold > 0) { G.autoHold -= 1 / 60; if (G.autoHold <= 0) release(); }
-    if (!near || !G.ground) return;
-    var dx = near.x - G.dist, lead = sp * 0.17;
-    if (near.type === 'tunnel') { if (near.collapsed && near.real === 'low' && dx < lead + 10) { press(); G.autoHold = 0.2; } return; }
-    if (near.type === 'crystal') { if (near.y > 40 && G.armor < 2 && dx < lead) { press(); G.autoHold = 0.02; } return; }
-    var far = near.type === 'barrel' && G.ents.some(function (o) { return o !== near && o.type === 'barrel' && o.x - near.x < 50 && o.x > near.x; });
-    if (dx < lead + (far ? 10 : 0)) { press(); G.autoHold = far ? 0.25 : 0.06; }
+    if (G.card || !G.ground) return;
+    for (var i = 0; i < G.ents.length; i++) {
+      var e = G.ents[i];
+      if (e.done || e.x < G.dist - 8) continue;
+      var dx = e.x - G.dist, lead = sp * 0.17;
+      if (dx > sp * 0.6) return;
+      var stay = e.type === 'hook' || (e.type === 'laser' && e.high) || (e.type === 'tunnel' && (!e.collapsed || e.real === 'high'));
+      if (stay) { if (dx < 60) return; continue; }       // don't jump into it, but look past it if it's still far
+      if (e.type === 'crystal') { if (e.y > 40 && G.armor < 2 && dx < lead) { press(); G.autoHold = 0.02; } return; }
+      if (e.type === 'grab') { if (dx < sp * 0.12) { press(); G.autoHold = 0.1; } return; }
+      if (e.type === 'wallet') lead += 140 * 0.17;
+      var far = e.type === 'barrel' && G.ents.some(function (o) { return o !== e && o.type === 'barrel' && o.x - e.x < 50 && o.x > e.x; });
+      if (dx < lead + (far ? 10 : 0) + (e.type === 'laser' ? 16 : 0)) { press(); G.autoHold = far || e.type === 'tunnel' ? 0.22 : 0.06; }
+      return;
+    }
   }
 
   function caught() {
@@ -427,10 +494,13 @@
     $('o-blocks').textContent = n.toLocaleString('en-US');
     $('o-key').textContent = fakeKey();
     $('o-line').textContent = pick(OVER_LINES);
+    $('o-lesson').textContent = LESSONS[G.lastHit || 'none'];
+    $('o-part').textContent = 'Made it to Part ' + (ROMAN[G.chapter] || G.chapter + 1) + ': ' + titleCase(PARTS[G.chapter % PARTS.length].name) + (G.chapter >= PARTS.length ? ', again' : '');
     $('o-best').textContent = (newBest && S.runs > 1 ? 'New best! ' : '') + 'Best: ' + (S.best || 0).toLocaleString('en-US') + ' blocks' + (daily ? ' · Today: ' + S.dayBest.toLocaleString('en-US') : '');
     $('o-mode').textContent = daily ? 'DAILY CHASE #' + dayNumber() : 'ENDLESS';
     show('st-over');
   }
+  function titleCase(n) { return n.toLowerCase().replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }); }
   function fakeKey() { var a = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz', s = '5K'; for (var i = 0; i < 30; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 
   // ---------- drawing ----------
@@ -469,8 +539,6 @@
     var rg = g.createRadialGradient(W * 0.5, 0, 4, W * 0.5, 0, W * 0.55); rg.addColorStop(0, 'rgba(255,30,40,' + (a + 0.1) + ')'); rg.addColorStop(1, 'rgba(255,30,40,0)');
     g.fillStyle = rg; g.fillRect(0, 0, W, GROUND);
     g.fillStyle = '#ff2a3a'; g.fillRect(W * 0.5 - 7, 0, 14, 6);
-    g.font = '400 10px Bungee, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,80,90,' + (0.5 + a * 2) + ')';
-    g.fillText('QUANTUM BREACH', W * 0.5, 22);
     // floor
     g.fillStyle = '#1a2424'; g.fillRect(0, GROUND, W, H - GROUND);
     g.strokeStyle = '#0d1515'; g.lineWidth = 1;
@@ -523,7 +591,7 @@
       var bx = i * bs - bp, txt = BANNERS[((i % BANNERS.length) + BANNERS.length) % BANNERS.length];
       g.strokeStyle = '#3b2448'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx + 20, 0); g.lineTo(bx + 20, 30); g.moveTo(bx + 150, 0); g.lineTo(bx + 150, 30); g.stroke();
       g.fillStyle = i % 2 ? '#3a1550' : '#4a1636'; g.fillRect(bx + 10, 30, 150, 34);
-      g.fillStyle = i % 2 ? '#ff9bd0' : '#ffd36b'; g.font = '400 12px Bungee, sans-serif'; g.fillText(txt, bx + 85, 52);
+      g.fillStyle = i % 2 ? 'rgba(255,155,208,.5)' : 'rgba(255,211,107,.5)'; g.fillRect(bx + 30, 44, 110 * (0.4 + (txt.length % 5) / 8), 5);
     }
     var kp = d * 0.7, ks = 210, kf = Math.floor(kp / ks) - 1;
     for (var k = kf; k < kf + W / ks + 3; k++) {
@@ -531,7 +599,7 @@
       g.fillStyle = '#1a0c22'; g.fillRect(kx, 150, 130, GROUND - 150);
       var on = h2(k, Math.floor(t * 4)) > 0.12;
       g.fillStyle = on ? '#2be0c0' : '#123a36'; g.fillRect(kx + 20, 165, 90, 50);
-      g.fillStyle = '#0b2622'; g.font = '400 13px Bungee, sans-serif'; if (on) g.fillText(k % 2 ? 'Q-DAY?' : 'BOOTH ' + (((k % 90) + 90) % 90 + 10), kx + 65, 196);
+
       g.fillStyle = '#2e1438'; g.fillRect(kx - 6, GROUND - 46, 142, 46);
       g.fillStyle = '#41204e'; g.fillRect(kx - 6, GROUND - 46, 142, 5);
     }
@@ -540,32 +608,154 @@
     for (var c = -(d % 30); c < W; c += 30) for (var r = 0; r < 3; r++) g.fillRect(c + (r % 2) * 15, GROUND + 12 + r * 18, 4, 4);
     g.fillStyle = '#5a2030'; g.fillRect(0, GROUND, W, 2);
   }
-  var BGS = [bgLab, bgLot, bgExpo];
+  function bgSubway(d, t) {
+    g.fillStyle = '#0a0f1c'; g.fillRect(0, 0, W, GROUND);
+    // windows with tunnel lights streaking past
+    var wp = d * 0.5, ws = 150, wf = Math.floor(wp / ws) - 1;
+    for (var i = wf; i < wf + W / ws + 3; i++) {
+      var wx = i * ws - wp;
+      g.fillStyle = '#04060c'; A.rrect(g, wx + 14, 70, 110, 80, 10); g.fill();
+      g.save(); A.rrect(g, wx + 14, 70, 110, 80, 10); g.clip();
+      for (var l = 0; l < 3; l++) { var lx = ((-T * 900 + l * 260 + i * 97) % 520 + 520) % 520 - 140 + wx; g.fillStyle = 'rgba(255,220,140,.5)'; g.fillRect(lx, 96 + l * 14, 90, 3); }
+      g.restore();
+      g.strokeStyle = '#2a3550'; g.lineWidth = 3; A.rrect(g, wx + 14, 70, 110, 80, 10); g.stroke();
+    }
+    // poles and seats
+    var pp = d * 0.8, ps = 210, pf = Math.floor(pp / ps) - 1;
+    for (var k = pf; k < pf + W / ps + 3; k++) {
+      var px = k * ps - pp + 40;
+      g.fillStyle = '#7d8aa6'; g.fillRect(px, 30, 4, GROUND - 30);
+      g.fillStyle = '#23304d'; g.fillRect(px + 30, GROUND - 40, 120, 16); g.fillRect(px + 30, GROUND - 24, 8, 24); g.fillRect(px + 142, GROUND - 24, 8, 24);
+    }
+    g.fillStyle = 'rgba(255,240,200,.08)'; g.fillRect(0, 18, W, 6);
+    var sway = Math.sin(T * 2.2) * 0.04;
+    g.fillStyle = 'rgba(0,0,0,' + (0.1 + sway) + ')'; g.fillRect(0, 0, W, GROUND);
+    g.fillStyle = '#1b1f2a'; g.fillRect(0, GROUND, W, H - GROUND);
+    g.fillStyle = '#ffd23f'; g.fillRect(0, GROUND, W, 3);
+    g.fillStyle = 'rgba(255,255,255,.04)'; for (var f = -(d % 24); f < W; f += 24) g.fillRect(f, GROUND + 10, 12, H);
+  }
+  function bgGrave(d, t) {
+    var gr = g.createLinearGradient(0, 0, 0, GROUND); gr.addColorStop(0, '#0c0618'); gr.addColorStop(1, '#2a1640');
+    g.fillStyle = gr; g.fillRect(0, 0, W, GROUND);
+    g.fillStyle = '#e8f0c8'; g.beginPath(); g.arc(W * 0.2, 64, 26, 0, 7); g.fill();
+    g.fillStyle = '#0c0618'; g.beginPath(); g.arc(W * 0.2 + 12, 58, 24, 0, 7); g.fill();
+    // dead trees far, tombstones near
+    var tp = d * 0.2, ts = 320, tf = Math.floor(tp / ts) - 1;
+    g.strokeStyle = '#150a22'; g.lineCap = 'round';
+    for (var i = tf; i < tf + W / ts + 3; i++) {
+      var tx = i * ts - tp + 80; g.lineWidth = 8; g.beginPath(); g.moveTo(tx, GROUND); g.lineTo(tx + 6, GROUND - 130); g.stroke();
+      g.lineWidth = 4; g.beginPath(); g.moveTo(tx + 4, GROUND - 90); g.lineTo(tx - 30, GROUND - 130); g.moveTo(tx + 5, GROUND - 110); g.lineTo(tx + 40, GROUND - 150); g.moveTo(tx + 26, GROUND - 136); g.lineTo(tx + 34, GROUND - 160); g.stroke();
+    }
+    var sp = d * 0.6, ss = 110, sf = Math.floor(sp / ss) - 1;
+    for (var k = sf; k < sf + W / ss + 3; k++) {
+      if (h2(k, 5) < 0.3) continue;
+      var sx = k * ss - sp, sh = 30 + h2(k, 2) * 26, tilt = (h2(k, 8) - 0.5) * 0.2;
+      g.save(); g.translate(sx, GROUND); g.rotate(tilt);
+      g.fillStyle = '#3a3050'; g.beginPath(); g.moveTo(-14, 0); g.lineTo(-14, -sh + 12); g.arc(0, -sh + 12, 14, Math.PI, 0); g.lineTo(14, 0); g.closePath(); g.fill();
+      g.fillStyle = '#2b2340'; g.fillRect(-2, -sh + 8, 4, 14); g.fillRect(-7, -sh + 12, 14, 4);
+      g.restore();
+    }
+    for (var f = 0; f < 4; f++) {
+      var fx = ((T * (10 + f * 5) + f * 260) % (W + 400)) - 200;
+      g.fillStyle = 'rgba(190,170,255,.07)'; g.beginPath(); g.ellipse(fx, GROUND - 8 - f * 9, 240, 18, 0, 0, 7); g.fill();
+    }
+    g.fillStyle = '#1a1424'; g.fillRect(0, GROUND, W, H - GROUND);
+    g.fillStyle = '#2c2240'; g.fillRect(0, GROUND, W, 3);
+  }
+  function bgVault(d, t) {
+    g.fillStyle = '#10161c'; g.fillRect(0, 0, W, GROUND);
+    // safe-deposit wall
+    var bp = d * 0.4, bs = 44, bf = Math.floor(bp / bs) - 1;
+    for (var i = bf; i < bf + W / bs + 3; i++) {
+      var bx = i * bs - bp;
+      for (var j = 0; j < 5; j++) { g.fillStyle = (i + j) % 3 ? '#1c252e' : '#202b35'; g.fillRect(bx + 2, 40 + j * 44, 40, 40); g.fillStyle = '#56636f'; g.fillRect(bx + 34, 56 + j * 44, 4, 8); }
+    }
+    // red light pulsing
+    var a = 0.08 + 0.06 * Math.sin(T * 3);
+    g.fillStyle = 'rgba(255,40,50,' + a + ')'; g.fillRect(0, 0, W, GROUND);
+    // the big round door at the end of the part
+    var c = G ? G.chapter : 0, doorX = (c + 1) * CHAPLEN - d + PX + 60;
+    if (doorX < W + 150 && doorX > -150) {
+      g.fillStyle = '#3c4854'; g.beginPath(); g.arc(doorX, GROUND - 110, 105, 0, 7); g.fill();
+      g.strokeStyle = '#8b98a6'; g.lineWidth = 8; g.stroke();
+      g.fillStyle = '#566472'; g.beginPath(); g.arc(doorX, GROUND - 110, 70, 0, 7); g.fill();
+      g.strokeStyle = '#c9d2da'; g.lineWidth = 6;
+      for (var s2 = 0; s2 < 3; s2++) { var an = T * 0.6 + s2 * 2.09; g.beginPath(); g.moveTo(doorX, GROUND - 110); g.lineTo(doorX + Math.cos(an) * 55, GROUND - 110 + Math.sin(an) * 55); g.stroke(); }
+      g.fillStyle = '#c9d2da'; g.beginPath(); g.arc(doorX, GROUND - 110, 12, 0, 7); g.fill();
+    }
+    g.fillStyle = '#20282f'; g.fillRect(0, GROUND, W, H - GROUND);
+    g.fillStyle = '#8b98a6'; g.fillRect(0, GROUND, W, 2);
+    g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1;
+    for (var fx = -(d % 50); fx < W; fx += 50) { g.beginPath(); g.moveTo(fx, GROUND); g.lineTo(fx, H); g.stroke(); }
+  }
+  var BGS = [bgLab, bgLot, bgExpo, bgSubway, bgGrave, bgVault];
 
+  // Hazards: bold shapes and colors, no words, with a dark outline so each pops against any backdrop
+  function glow(col, blur) { g.shadowColor = col; g.shadowBlur = blur; }
   function drawEnt(e) {
     var x = e.x - G.dist + PX, y = GROUND, t = T;
-    if (x < -80 || x > W + 80) return;
-    if (e.done && e.type !== 'puddle') return;
+    if (x < -90 || x > W + 90) return;
+    if (e.done && e.type !== 'puddle' && e.type !== 'grab') return;
+    g.save();
     if (e.type === 'puddle') {
-      g.fillStyle = '#2f8fb0'; g.beginPath(); g.ellipse(x, y + 2, 26, 6, 0, 0, 7); g.fill();
-      g.fillStyle = 'rgba(200,245,255,.55)'; g.beginPath(); g.ellipse(x - 8, y + 1, 7, 1.6, 0, 0, 7); g.fill();
-      if (!e.done) { g.font = '700 9px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillStyle = '#9fe6ff'; g.fillText('REUSED ADDRESS', x, y - 10); }
+      glow('#38e1ff', 12);
+      g.fillStyle = '#1fb6e8'; g.beginPath(); g.ellipse(x, y + 2, 27, 6.5, 0, 0, 7); g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = 'rgba(200,250,255,.8)'; g.lineWidth = 1.5; var rr = (t * 1.5 + e.x) % 1;
+      g.beginPath(); g.ellipse(x + 4, y + 2, 8 + rr * 14, 1.5 + rr * 3, 0, 0, 7); g.globalAlpha = 1 - rr; g.stroke(); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(230,252,255,.9)'; g.beginPath(); g.ellipse(x - 10, y + 1, 7, 1.6, 0, 0, 7); g.fill();
     } else if (e.type === 'barrel') {
-      g.fillStyle = '#3f7d1e'; A.rrect(g, x - 13, y - 34, 26, 34, 4); g.fill();
-      g.strokeStyle = '#14300a'; g.lineWidth = 2; g.stroke();
-      g.fillStyle = '#9dff3c'; g.fillRect(x - 13, y - 26, 26, 3); g.fillRect(x - 13, y - 11, 26, 3);
-      g.beginPath(); g.ellipse(x - 4, y - 34, 6, 3 + Math.sin(t * 6 + e.x) * 1, 0, 0, 7); g.fill();
-      g.font = '700 7px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillStyle = '#e8ffd0'; g.fillText('OLD', x, y - 16); g.fillText('SIG', x, y - 4);
+      glow('#9dff3c', 10);
+      g.fillStyle = '#4b9a22'; A.rrect(g, x - 13, y - 34, 26, 34, 4); g.fill(); g.shadowBlur = 0;
+      g.strokeStyle = '#0d2005'; g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = '#0d2005'; g.fillRect(x - 13, y - 25, 26, 4); g.fillRect(x - 13, y - 11, 26, 4);
+      g.fillStyle = '#c6ff3c'; g.beginPath(); g.ellipse(x - 3, y - 34, 7, 3 + Math.sin(t * 6 + e.x), 0, 0, 7); g.fill();
+      g.beginPath(); g.arc(x - 2, y - 40 - ((t * 20 + e.x) % 10), 2, 0, 7); g.fill();
     } else if (e.type === 'peel') {
-      g.fillStyle = '#ffe14a'; g.strokeStyle = '#6a4a00'; g.lineWidth = 1.5;
-      for (var p = -1; p <= 1; p++) { g.beginPath(); g.ellipse(x + p * 6, y - 4, 4, 9, p * 0.9, 0, 7); g.fill(); g.stroke(); }
-      g.font = '700 8px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillStyle = '#ffe9a0'; g.fillText('WEAK RNG', x, y - 18);
+      glow('#ffe14a', 10);
+      g.fillStyle = '#ffe14a'; g.strokeStyle = '#5a3c00'; g.lineWidth = 2;
+      for (var p = -1; p <= 1; p++) { g.beginPath(); g.ellipse(x + p * 6, y - 5, 4.5, 10, p * 0.9, 0, 7); g.fill(); g.stroke(); }
+    } else if (e.type === 'wallet') {
+      // a hot wallet, on fire, rolling at you
+      var fl = Math.sin(t * 30) * 2;
+      g.fillStyle = 'rgba(255,120,30,.8)'; glow('#ff7a1a', 16);
+      g.beginPath(); g.moveTo(x - 12, y - 22); g.quadraticCurveTo(x - 4, y - 44 - fl, x, y - 30); g.quadraticCurveTo(x + 6, y - 46 + fl, x + 12, y - 22); g.closePath(); g.fill();
+      g.shadowBlur = 0;
+      g.translate(x, y - 12); g.rotate(-(e.roll || 0));
+      g.fillStyle = '#8a3b12'; g.strokeStyle = '#2a0e02'; g.lineWidth = 2; A.rrect(g, -12, -11, 24, 22, 4); g.fill(); g.stroke();
+      g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(6, 0, 3, 0, 7); g.fill();
+    } else if (e.type === 'hands') {
+      var rise = e.rise || 0;
+      g.fillStyle = '#4a3a2a'; g.beginPath(); g.ellipse(x, y, 16, 4 + rise * 2, 0, Math.PI, 0); g.fill();
+      if (rise > 0) {
+        glow('#9dff9b', 10);
+        g.fillStyle = '#8fcf7a'; g.strokeStyle = '#1d3314'; g.lineWidth = 2;
+        var hh = rise * 30;
+        A.rrect(g, x - 5, y - hh, 10, hh, 3); g.fill(); g.stroke();
+        for (var f2 = -1; f2 <= 1; f2++) { A.rrect(g, x - 2.5 + f2 * 5, y - hh - 9 - Math.sin(t * 12 + f2) * 2, 4, 11, 2); g.fill(); g.stroke(); }
+      } else { g.fillStyle = 'rgba(120,90,60,.8)'; for (var q = 0; q < 3; q++) g.fillRect(x - 8 + q * 7 + Math.sin(t * 20 + q) * 1.5, y - 3, 3, 3); }
+    } else if (e.type === 'hook') {
+      // a phishing hook on a lanyard, hanging at head height: don't jump into it
+      var sw = Math.sin(t * 2 + e.x) * 4, hy = y - 88;
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + sw, hy - 26); g.stroke();
+      glow('#ff3d71', 12);
+      g.fillStyle = '#ff3d71'; g.beginPath(); g.arc(x + sw, hy - 30, 7, Math.PI, 0); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x + sw, hy - 30, 7, 0, Math.PI); g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = '#e8eef5'; g.lineWidth = 3; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x + sw, hy - 23); g.lineTo(x + sw, hy + 18); g.arc(x + sw - 7, hy + 18, 7, 0, Math.PI * 0.95); g.stroke();
+      g.beginPath(); g.moveTo(x + sw - 14, hy + 17); g.lineTo(x + sw - 12, hy + 10); g.stroke();
+    } else if (e.type === 'laser') {
+      var ly = e.high ? y - 89 : y - 9, on = 0.75 + 0.25 * Math.sin(t * 40);
+      g.fillStyle = '#56636f'; g.fillRect(x - 32, ly - 8, 6, 16); g.fillRect(x + 26, ly - 8, 6, 16);
+      g.fillStyle = '#56636f'; g.fillRect(x - 31, ly, 4, y - ly); g.fillRect(x + 27, ly, 4, y - ly);
+      glow('#ff2a3a', 18); g.fillStyle = 'rgba(255,42,58,' + on + ')'; g.fillRect(x - 26, ly - 3.5, 52, 7); g.fillStyle = 'rgba(255,220,220,' + on + ')'; g.fillRect(x - 26, ly - 1, 52, 2);
     } else if (e.type === 'crystal') {
       var cy = y - e.y + Math.sin(t * 4 + e.x) * 3;
-      g.save(); g.shadowColor = '#4dfcff'; g.shadowBlur = 14;
+      glow('#4dfcff', 14);
       g.fillStyle = '#7dfcff'; g.strokeStyle = '#e8ffff'; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(x, cy - 12); g.lineTo(x + 9, cy - 3); g.lineTo(x + 5, cy + 10); g.lineTo(x - 5, cy + 10); g.lineTo(x - 9, cy - 3); g.closePath(); g.fill(); g.stroke();
-      g.restore();
+      g.shadowBlur = 0;
       g.strokeStyle = 'rgba(0,80,90,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 9, cy - 3); g.lineTo(x + 9, cy - 3); g.moveTo(x, cy - 12); g.lineTo(x - 5, cy + 10); g.moveTo(x, cy - 12); g.lineTo(x + 5, cy + 10); g.stroke();
     } else if (e.type === 'tunnel') {
       var opts = { low: [y, 0.72], high: [y - 82, 0.72] };
@@ -577,18 +767,35 @@
         }
         A.thing(g, x + swap, o[0], o[1], { t: t + (k === 'low' ? 0 : 1.7), ghost: !e.collapsed, alpha: e.collapsed ? 1 : 0.75 });
       });
-      if (!e.collapsed) { g.font = '400 11px Bungee, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e6d6ff'; g.fillText('?', x, y - 132 + Math.sin(t * 6) * 3); }
     }
+    g.restore();
+  }
+  // The Thing's grab: a long purple arm along the floor, from the Thing to past Keybee
+  function drawGrab(e, thx) {
+    if (!e.warn || (e.fired && e.ft > 0.45)) return;
+    var y = GROUND - 6, ex;
+    if (!e.fired) {
+      var w = Math.min(1, e.wt / 0.6);
+      g.fillStyle = '#ff2a3a'; g.font = '400 22px Bungee, sans-serif'; g.textAlign = 'center';
+      if (Math.floor(T * 10) % 2) g.fillText('!', thx + 10, GROUND - 92);
+      ex = thx + 40 - w * 10;
+    } else ex = thx + 40 + Math.min(1, e.ft / 0.12) * (PX - thx + 70);
+    g.save(); g.strokeStyle = '#7d3ff0'; g.lineWidth = 9; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(thx + 20, y - 8);
+    for (var i = 1; i <= 10; i++) { var px = thx + 20 + (ex - thx - 20) * i / 10; g.lineTo(px, y + Math.sin(T * 30 + i) * 2); }
+    g.stroke(); g.strokeStyle = '#1b0638'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#c08bff'; g.beginPath(); g.arc(ex, y, 7, 0, 7); g.fill();
+    g.restore();
   }
 
   function bubble(x, y, text) {
-    g.font = '700 13px "Comic Neue", "Comic Sans MS", cursive';
-    var w = g.measureText(text).width + 16, bx = Math.max(6, Math.min(W - w - 6, x - w / 2)), by = Math.max(30, y - 30);
-    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 2;
-    A.rrect(g, bx, by, w, 24, 10); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(x - 5, by + 23); g.lineTo(x + 2, by + 32); g.lineTo(x + 7, by + 23); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(x - 5, by + 24); g.lineTo(x + 2, by + 32); g.lineTo(x + 7, by + 24); g.stroke();
-    g.fillStyle = '#111'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, bx + 8, by + 12.5); g.textBaseline = 'alphabetic';
+    g.font = '700 16px "Comic Neue", "Comic Sans MS", cursive';
+    var w = g.measureText(text).width + 20, bx = Math.max(6, Math.min(W - w - 6, x - w / 2)), by = Math.max(30, y - 34);
+    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 2.5;
+    A.rrect(g, bx, by, w, 28, 12); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - 5, by + 27); g.lineTo(x + 2, by + 36); g.lineTo(x + 7, by + 27); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x - 5, by + 28); g.lineTo(x + 2, by + 36); g.lineTo(x + 7, by + 28); g.stroke();
+    g.fillStyle = '#111'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, bx + 10, by + 14.5); g.textBaseline = 'alphabetic';
   }
 
   function draw() {
@@ -598,8 +805,10 @@
     g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * (OY + jit));
     g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
 
-    var d = G ? G.dist : T * 40, stage = G ? G.chapter % 3 : 0;
+    var d = G ? G.dist : T * 40, stage = G ? G.chapter % BGS.length : 0;
     BGS[stage](d, T);
+    // a dark wash keeps the backdrop calm so Keybee, the hazards and the Thing stand out
+    g.fillStyle = 'rgba(4,3,10,.42)'; g.fillRect(0, 0, W, GROUND);
 
     if (phase === 'title' || !G) {
       // attract: the Thing lurks, Keybee hides and shakes
@@ -623,13 +832,14 @@
         A.keybee(g, kx2, ky, 1, { t: T, run: G.run, armor: G.armor, scared: caughtT ? 1 : sc, air: !G.ground, squash: G.squash, mouth: caughtT || sc > 0.7 ? 'yell' : null, look: sc > 0.3 ? -1 : 0.6 });
         g.restore();
       }
+      G.ents.forEach(function (e) { if (e.type === 'grab') drawGrab(e, thx); });
       A.thing(g, thx, GROUND - (caughtT ? 0 : hop), 1.15, { t: T, eyes: eyes, dazed: G.daze > 0, reach: caughtT ? 1 : G.danger || 0, chomp: caughtT ? Math.abs(Math.sin(caughtT * 12)) : 0 });
       if (swallow && phase === 'caught') { g.font = '400 16px Bungee, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffe14a'; g.fillText('GULP!', thx + 10, GROUND - 100 - caughtT * 10); }
       if (G.bubble && phase !== 'over') bubble(kx2, ky - 100 - G.armor * 6, G.bubble.text);
 
       // HUD
       g.textAlign = 'left'; g.font = '400 11px Bungee, sans-serif'; g.fillStyle = 'rgba(255,255,255,.7)';
-      g.fillText(G.mode === 'daily' ? 'DAILY CHASE #' + dayNumber() : 'ENDLESS', 14, 50);
+      g.fillText((G.mode === 'daily' ? 'DAILY CHASE #' + dayNumber() : 'ENDLESS') + ' \u00B7 PART ' + (ROMAN[G.chapter] || G.chapter + 1), 14, 50);
       g.font = '400 20px Bungee, sans-serif'; g.fillStyle = '#fff'; g.fillText(blocks().toLocaleString('en-US'), 14, 74);
       g.font = '400 10px Bungee, sans-serif'; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText('BLOCKS', 14, 88);
       g.textAlign = 'right'; g.font = '400 10px Bungee, sans-serif';
@@ -644,18 +854,9 @@
         g.fillStyle = 'rgba(0,0,0,.78)'; g.fillRect(W / 2 - cw / 2, H - 34, cw, 22);
         g.fillStyle = '#fff'; g.fillText(G.cap.text, W / 2, H - 18);
       }
-      if (G.chapT > 0) {
-        var ca = Math.min(1, G.chapT * 2, (2.4 - G.chapT) * 4);
-        g.globalAlpha = ca; g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(0, H * 0.3, W, 78);
-        g.textAlign = 'center'; g.fillStyle = '#d8d8d8'; g.font = '400 12px Bungee, sans-serif';
-        g.fillText('PART ' + (ROMAN[G.chapter] || G.chapter + 1), W / 2, H * 0.3 + 24);
-        g.fillStyle = '#7dff5a'; g.font = '400 34px Creepster, Bungee, sans-serif';
-        g.fillText(CHAPTERS[G.chapter % 3] + (G.chapter >= 3 ? ', AGAIN' : ''), W / 2, H * 0.3 + 62);
-        g.globalAlpha = 1;
-      }
-      if (G.intro > 0.2 && phase === 'run') {
-        g.textAlign = 'center'; g.font = '400 40px Creepster, Bungee, sans-serif'; g.fillStyle = '#7dff5a';
-        g.fillText(G.intro > 0.9 ? 'GET READY...' : 'RUN!', W / 2, H * 0.42);
+      if (G.intro > 0.2 && phase === 'run' && !G.card) {
+        g.textAlign = 'center'; g.font = '400 44px Creepster, Bungee, sans-serif'; g.fillStyle = '#7dff5a';
+        g.fillText('RUN!', W / 2, H * 0.42);
       }
       if (G.danger > 0.3) {
         var da = (G.danger - 0.3) * 0.6 * (0.7 + 0.3 * Math.sin(T * 10));
@@ -663,7 +864,7 @@
         g.fillStyle = rg; g.fillRect(0, 0, W, H);
       }
       if (G.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + G.flash * 1.6 + ')'; g.fillRect(0, 0, W, H); }
-      if (G.chapT > 2.1) { for (var s = 0; s < 400; s++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.5)'; g.fillRect(Math.random() * W, Math.random() * H, 3, 2); } }
+      if (G.card) drawCard(G.card);
     }
 
     // the VHS: vignette, scanlines, grain
@@ -671,6 +872,32 @@
     for (var n = 0; n < 70; n++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.18)'; g.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
     if (Math.random() < 0.02) { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, Math.random() * H, W, 2 + Math.random() * 8); }
     g.restore();
+  }
+
+  // The title card between parts: an old-movie intertitle with a line of story
+  function wrap(text, maxW) { var words = text.split(' '), lines = [], cur = ''; words.forEach(function (w) { var tr = cur ? cur + ' ' + w : w; if (g.measureText(tr).width > maxW && cur) { lines.push(cur); cur = w; } else cur = tr; }); if (cur) lines.push(cur); return lines; }
+  function drawCard(cd) {
+    var c = cd.c, total = c % PARTS.length === 0 && c > 0 ? 4.2 : 3.2, age = cd.age || 0;
+    var a = Math.min(1, age * 4, cd.t * 4);
+    g.globalAlpha = a;
+    g.fillStyle = 'rgba(3,2,6,.9)'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(232,224,200,.5)'; g.lineWidth = 2; g.strokeRect(24, 24, W - 48, H - 48); g.strokeRect(30, 30, W - 60, H - 60);
+    g.textAlign = 'center';
+    var part = PARTS[c % PARTS.length], again = c >= PARTS.length, y0 = H * 0.3;
+    if (c > 0 && c % PARTS.length === 0 && age < 1.6) {
+      g.fillStyle = '#7dff5a'; g.font = '400 54px Creepster, Bungee, sans-serif'; g.fillText('THE END...?', W / 2, H * 0.48);
+      g.fillStyle = '#e8e0c8'; g.font = '700 17px "Comic Neue", "Comic Sans MS", cursive'; g.fillText('Keybee reached the vault. The door was unlocked. Something was inside.', W / 2, H * 0.62);
+    } else {
+      g.fillStyle = '#bdb5a2'; g.font = '400 14px Bungee, sans-serif';
+      g.fillText('PART ' + (ROMAN[c] || c + 1), W / 2, y0);
+      g.fillStyle = '#7dff5a'; g.font = '400 46px Creepster, Bungee, sans-serif';
+      g.fillText(part.name + (again ? ', AGAIN' : ''), W / 2, y0 + 50);
+      g.fillStyle = '#e8e0c8'; g.font = '700 18px "Comic Neue", "Comic Sans MS", cursive';
+      wrap(again ? cd.again : part.line, W - 120).forEach(function (ln, i) { g.fillText(ln, W / 2, y0 + 92 + i * 24); });
+      if (age > 0.6) { g.fillStyle = 'rgba(189,181,162,.6)'; g.font = '700 11px "JetBrains Mono", monospace'; g.fillText('TAP TO SKIP', W / 2, H - 44); }
+    }
+    if (age < 0.15) { for (var s = 0; s < 300; s++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.5)'; g.fillRect(Math.random() * W, Math.random() * H, 3, 2); } }
+    g.globalAlpha = 1;
   }
 
   // ---------- loop ----------
