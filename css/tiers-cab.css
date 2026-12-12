@@ -1,0 +1,14 @@
+/* Arcade cabinet for the Crypto Tier List (proofoffight.com/tiers/): a mini tier board on the screen. */
+.cab-tiers { background: #120f1c; box-shadow: 0 0 0 1px #3a2f55 inset, 0 10px 0 var(--line); font-family: var(--grotesk); }
+.cab-tiers .screen { background: #0e0b16; display: grid; place-items: center; padding: 6%; text-decoration: none; }
+.mini-tiers { width: 100%; display: grid; gap: 3px; background: var(--line); border: 2px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mt { display: flex; align-items: center; gap: 5px; background: #1c1729; padding-right: 6px; min-height: 30px; }
+.mt i { font: normal 400 18px var(--display); color: #16101f; width: 34px; align-self: stretch; display: grid; place-items: center; flex: none; }
+.mt span { font: 400 10px var(--display); color: #fff; background: #2a2340; border: 1px solid var(--line); border-radius: 4px; padding: 4px 5px; }
+.mt.t-s i { background: #ff6b6b; } .mt.t-a i { background: #ff9f43; } .mt.t-b i { background: #ffd23f; } .mt.t-c i { background: #7bed6f; }
+.cab-tiers .kicker { color: #ff9f43; font-family: var(--mono); }
+.cab-tiers h2 { margin: 0; gap: .25em; font: 400 26px/1 var(--display); white-space: nowrap; transform: rotate(-2deg); transform-origin: left center; }
+.cab-tiers h2 span { color: #fff; text-shadow: 0 3px 0 var(--line); }
+.cab-tiers h2 em { font-style: normal; color: #ff6b6b; text-shadow: 0 3px 0 var(--line); }
+.cab-tiers .facts li { background: #241d36; color: #ece6ff; font-family: var(--mono); font-size: 11px; }
+.cab-tiers .play { font: 400 18px var(--display); background: #ff6b6b; color: #1a0606; box-shadow: 0 4px 0 var(--line); text-decoration: none; }

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Built by tools/sync-ratings.py from tools/tiers-template.html. Edit the template, not tiers/index.html. -->
+  <!-- The tier list lives at proofoffight.com/tiers/, but its files (css/, art/) stay at the site root. -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crypto Tier List: S to F for 21 Blockchains · Proof of Fight</title>
+  <meta name="description" content="Every major blockchain ranked S to F on two lists: how ready it is for TradFi money, and how well AI agents can use it. Updated December 11, 2026.">
+  <meta name="theme-color" content="#0b0a12">
+  <link rel="canonical" href="https://proofoffight.com/tiers/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Crypto Tier List">
+  <meta property="og:description" content="21 blockchains ranked S to F, for TradFi and for AI agents.">
+  <meta property="og:url" content="https://proofoffight.com/tiers/">
+  <meta property="og:image" content="https://proofoffight.com/art/social/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@ProofOfFight">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tiers.css">
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="./">&larr; Arcade</a>
+    <header class="head">
+      <h1><span>CRYPTO</span> <em>TIER LIST</em></h1>
+      <p class="sub">21 blockchains, S to F. Ranked on fundamentals, not price. Updated December 11, 2026.</p>
+    </header>
+
+    <!-- Two lists, switched with plain radio buttons so it works with no JavaScript. -->
+    <input type="radio" name="axis" id="ax-tradfi" checked>
+    <input type="radio" name="axis" id="ax-ai">
+    <nav class="tabs" aria-label="Which list">
+      <label for="ax-tradfi">TradFi</label>
+      <label for="ax-ai">AI agents</label>
+    </nav>
+
+    <section class="board b-tradfi" aria-labelledby="h-tradfi">
+      <h2 id="h-tradfi">TradFi tier list</h2>
+      <p class="what">How ready each chain is for banks, funds and big institutional money: real use, regulation, supply, security and who's already allowed to buy it.</p>
+      <div class="tiers">
+<div class="trow t-s"><div class="tlabel">S</div><ol class="tiles"><li class="tile has-face" data-slug="btc" title="Bitcoin (BTC)"><img src="art/saylor-head.webp" alt="" loading="lazy" width="64" height="64"><b>BTC</b><span>Bitcoin</span></li><li class="tile has-face" data-slug="eth" title="Ethereum (ETH)"><img src="art/vitalik-head.webp" alt="" loading="lazy" width="64" height="64"><b>ETH</b><span>Ethereum</span></li></ol></div>
+<div class="trow t-a"><div class="tlabel">A</div><ol class="tiles"><li class="tile has-face" data-slug="sol" title="Solana (SOL)"><img src="art/toly-head.webp" alt="" loading="lazy" width="64" height="64"><b>SOL</b><span>Solana</span></li><li class="tile has-face" data-slug="sui" title="Sui (SUI)"><img src="art/adeniyi-head.webp" alt="" loading="lazy" width="64" height="64"><b>SUI</b><span>Sui</span></li><li class="tile has-face" data-slug="xrp" title="XRP Ledger (XRP)"><img src="art/garlinghouse-head.webp" alt="" loading="lazy" width="64" height="64"><b>XRP</b><span>XRP Ledger</span></li><li class="tile has-face" data-slug="cc" title="Canton (CC)"><i class="coin" style="--c:#f5c542;--k:#1a1200" aria-hidden="true">C</i><b>CC</b><span>Canton</span></li></ol></div>
+<div class="trow t-b"><div class="tlabel">B</div><ol class="tiles"><li class="tile has-face" data-slug="bnb" title="BNB Chain (BNB)"><img src="art/cz-head.webp" alt="" loading="lazy" width="64" height="64"><b>BNB</b><span>BNB Chain</span></li><li class="tile has-face" data-slug="xlm" title="Stellar (XLM)"><i class="coin" style="--c:#e8e8ee;--k:#0b0a12" aria-hidden="true">X</i><b>XLM</b><span>Stellar</span></li><li class="tile has-face" data-slug="tron" title="TRON (TRON)"><i class="coin" style="--c:#ff2d3a;--k:#fff" aria-hidden="true">T</i><b>TRON</b><span>TRON</span></li><li class="tile has-face" data-slug="avax" title="Avalanche (AVAX)"><i class="coin" style="--c:#e84142;--k:#fff" aria-hidden="true">A</i><b>AVAX</b><span>Avalanche</span></li></ol></div>
+<div class="trow t-c"><div class="tlabel">C</div><ol class="tiles"><li class="tile has-face" data-slug="hype" title="Hyperliquid (HYPE)"><i class="coin" style="--c:#97fce4;--k:#062a22" aria-hidden="true">H</i><b>HYPE</b><span>Hyperliquid</span></li><li class="tile has-face" data-slug="ada" title="Cardano (ADA)"><img src="art/charles-head.webp" alt="" loading="lazy" width="64" height="64"><b>ADA</b><span>Cardano</span></li><li class="tile has-face" data-slug="near" title="NEAR Protocol (NEAR)"><i class="coin" style="--c:#00ec97;--k:#062a1c" aria-hidden="true">N</i><b>NEAR</b><span>NEAR Protocol</span></li><li class="tile has-face" data-slug="zec" title="Zcash (ZEC)"><i class="coin" style="--c:#f4b728;--k:#1a1200" aria-hidden="true">Z</i><b>ZEC</b><span>Zcash</span></li><li class="tile has-face" data-slug="mon" title="Monad (MON)"><i class="coin" style="--c:#836ef9;--k:#fff" aria-hidden="true">M</i><b>MON</b><span>Monad</span></li></ol></div>
+<div class="trow t-d"><div class="tlabel">D</div><ol class="tiles"><li class="tile has-face" data-slug="ltc" title="Litecoin (LTC)"><i class="coin" style="--c:#345d9d;--k:#fff" aria-hidden="true">Ł</i><b>LTC</b><span>Litecoin</span></li><li class="tile has-face" data-slug="bch" title="Bitcoin Cash (BCH)"><i class="coin" style="--c:#0ac18e;--k:#032b20" aria-hidden="true">B</i><b>BCH</b><span>Bitcoin Cash</span></li><li class="tile has-face" data-slug="night" title="Midnight (NIGHT)"><i class="coin" style="--c:#3b2f8f;--k:#fff" aria-hidden="true">N</i><b>NIGHT</b><span>Midnight</span></li></ol></div>
+<div class="trow t-f"><div class="tlabel">F</div><ol class="tiles"><li class="tile has-face" data-slug="doge" title="Dogecoin (DOGE)"><i class="coin" style="--c:#c2a633;--k:#1a1200" aria-hidden="true">Ð</i><b>DOGE</b><span>Dogecoin</span></li><li class="tile has-face" data-slug="xmr" title="Monero (XMR)"><i class="coin" style="--c:#ff6600;--k:#fff" aria-hidden="true">M</i><b>XMR</b><span>Monero</span></li><li class="tile has-face" data-slug="arc" title="Arc (ARC)"><i class="coin" style="--c:#2f6fed;--k:#fff" aria-hidden="true">A</i><b>ARC</b><span>Arc</span></li></ol></div>
+      </div>
+    </section>
+
+    <section class="board b-ai" aria-labelledby="h-ai">
+      <h2 id="h-ai">AI agents tier list</h2>
+      <p class="what">How well an AI agent could use each chain on its own: fast final settlement, smart contracts, uptime, tooling and fees it can predict.</p>
+      <div class="tiers">
+<div class="trow t-s"><div class="tlabel">S</div><ol class="tiles"><li class="empty">Nobody yet</li></ol></div>
+<div class="trow t-a"><div class="tlabel">A</div><ol class="tiles"><li class="tile has-face" data-slug="sol" title="Solana (SOL)"><img src="art/toly-head.webp" alt="" loading="lazy" width="64" height="64"><b>SOL</b><span>Solana</span></li><li class="tile has-face" data-slug="cc" title="Canton (CC)"><i class="coin" style="--c:#f5c542;--k:#1a1200" aria-hidden="true">C</i><b>CC</b><span>Canton</span></li><li class="tile has-face" data-slug="sui" title="Sui (SUI)"><img src="art/adeniyi-head.webp" alt="" loading="lazy" width="64" height="64"><b>SUI</b><span>Sui</span></li><li class="tile has-face" data-slug="eth" title="Ethereum (ETH)"><img src="art/vitalik-head.webp" alt="" loading="lazy" width="64" height="64"><b>ETH</b><span>Ethereum</span></li><li class="tile has-face" data-slug="mon" title="Monad (MON)"><i class="coin" style="--c:#836ef9;--k:#fff" aria-hidden="true">M</i><b>MON</b><span>Monad</span></li></ol></div>
+<div class="trow t-b"><div class="tlabel">B</div><ol class="tiles"><li class="tile has-face" data-slug="bnb" title="BNB Chain (BNB)"><img src="art/cz-head.webp" alt="" loading="lazy" width="64" height="64"><b>BNB</b><span>BNB Chain</span></li><li class="tile has-face" data-slug="tron" title="TRON (TRON)"><i class="coin" style="--c:#ff2d3a;--k:#fff" aria-hidden="true">T</i><b>TRON</b><span>TRON</span></li><li class="tile has-face" data-slug="xlm" title="Stellar (XLM)"><i class="coin" style="--c:#e8e8ee;--k:#0b0a12" aria-hidden="true">X</i><b>XLM</b><span>Stellar</span></li><li class="tile has-face" data-slug="xrp" title="XRP Ledger (XRP)"><img src="art/garlinghouse-head.webp" alt="" loading="lazy" width="64" height="64"><b>XRP</b><span>XRP Ledger</span></li><li class="tile has-face" data-slug="hype" title="Hyperliquid (HYPE)"><i class="coin" style="--c:#97fce4;--k:#062a22" aria-hidden="true">H</i><b>HYPE</b><span>Hyperliquid</span></li><li class="tile has-face" data-slug="near" title="NEAR Protocol (NEAR)"><i class="coin" style="--c:#00ec97;--k:#062a1c" aria-hidden="true">N</i><b>NEAR</b><span>NEAR Protocol</span></li><li class="tile has-face" data-slug="avax" title="Avalanche (AVAX)"><i class="coin" style="--c:#e84142;--k:#fff" aria-hidden="true">A</i><b>AVAX</b><span>Avalanche</span></li></ol></div>
+<div class="trow t-c"><div class="tlabel">C</div><ol class="tiles"><li class="tile has-face" data-slug="btc" title="Bitcoin (BTC)"><img src="art/saylor-head.webp" alt="" loading="lazy" width="64" height="64"><b>BTC</b><span>Bitcoin</span></li><li class="tile has-face" data-slug="ada" title="Cardano (ADA)"><img src="art/charles-head.webp" alt="" loading="lazy" width="64" height="64"><b>ADA</b><span>Cardano</span></li></ol></div>
+<div class="trow t-d"><div class="tlabel">D</div><ol class="tiles"><li class="tile has-face" data-slug="night" title="Midnight (NIGHT)"><i class="coin" style="--c:#3b2f8f;--k:#fff" aria-hidden="true">N</i><b>NIGHT</b><span>Midnight</span></li><li class="tile has-face" data-slug="arc" title="Arc (ARC)"><i class="coin" style="--c:#2f6fed;--k:#fff" aria-hidden="true">A</i><b>ARC</b><span>Arc</span></li><li class="tile has-face" data-slug="zec" title="Zcash (ZEC)"><i class="coin" style="--c:#f4b728;--k:#1a1200" aria-hidden="true">Z</i><b>ZEC</b><span>Zcash</span></li><li class="tile has-face" data-slug="bch" title="Bitcoin Cash (BCH)"><i class="coin" style="--c:#0ac18e;--k:#032b20" aria-hidden="true">B</i><b>BCH</b><span>Bitcoin Cash</span></li></ol></div>
+<div class="trow t-f"><div class="tlabel">F</div><ol class="tiles"><li class="tile has-face" data-slug="doge" title="Dogecoin (DOGE)"><i class="coin" style="--c:#c2a633;--k:#1a1200" aria-hidden="true">Ð</i><b>DOGE</b><span>Dogecoin</span></li><li class="tile has-face" data-slug="xmr" title="Monero (XMR)"><i class="coin" style="--c:#ff6600;--k:#fff" aria-hidden="true">M</i><b>XMR</b><span>Monero</span></li><li class="tile has-face" data-slug="ltc" title="Litecoin (LTC)"><i class="coin" style="--c:#345d9d;--k:#fff" aria-hidden="true">Ł</i><b>LTC</b><span>Litecoin</span></li></ol></div>
+      </div>
+    </section>
+
+    <p class="note">Left to right is best to worst inside each tier. Tiers move only when a chain changes something real on its live network. Roadmaps and price don't count.</p>
+
+    <footer class="site">
+      <p>Not financial advice. Parody art of public figures, not affiliated with or endorsed by any of them.</p>
+      <p><a href="./">More games at Proof of Fight</a> · <a href="https://x.com/ProofOfFight" target="_blank" rel="noopener">@ProofOfFight</a> on X</p>
+    </footer>
+  </div>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "18725511f80d4503841c5fb7c4b7895b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

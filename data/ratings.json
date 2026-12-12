@@ -1,0 +1,1966 @@
+{
+ "source_updated": "2026-12-11",
+ "bands": {
+  "S": 80,
+  "A": 70,
+  "B": 60,
+  "C": 50,
+  "D": 40,
+  "F": 0
+ },
+ "chains": [
+  {
+   "slug": "ada",
+   "ticker": "ADA",
+   "name": "Cardano",
+   "fighter": "charles",
+   "tradfi": {
+    "score": 55,
+    "rank": 55.45,
+    "tier": "C",
+    "categories": {
+     "On-Chain Health": {
+      "score": 47,
+      "tier": "D"
+     },
+     "TradFi Approved": {
+      "score": 58,
+      "tier": "C"
+     },
+     "Real-World Utility": {
+      "score": 42,
+      "tier": "D"
+     },
+     "Tokenomics & Supply": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Developer & Ecosystem": {
+      "score": 60,
+      "tier": "B"
+     },
+     "Regulatory & Risk": {
+      "score": 80,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 28,
+      "tier": "F"
+     },
+     "Decentralization": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Security & Future-Proofing": {
+      "score": 55,
+      "tier": "C"
+     }
+    }
+   },
+   "ai": {
+    "score": 54,
+    "rank": 54.0,
+    "tier": "C",
+    "categories": {
+     "Execution Layer": {
+      "score": 50,
+      "tier": "C"
+     },
+     "Composability & Atomicity": {
+      "score": 62,
+      "tier": "B"
+     },
+     "Security Posture": {
+      "score": 64,
+      "tier": "B"
+     },
+     "State & API Quality": {
+      "score": 70,
+      "tier": "A"
+     },
+     "Privacy & Confidentiality": {
+      "score": 30,
+      "tier": "F"
+     },
+     "Economic Predictability": {
+      "score": 88,
+      "tier": "S"
+     },
+     "Agent Tooling": {
+      "score": 70,
+      "tier": "A"
+     },
+     "Standards & Interoperability": {
+      "score": 64,
+      "tier": "B"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 60,
+      "tier": "B"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "arc",
+   "ticker": "ARC",
+   "name": "Arc",
+   "fighter": null,
+   "tradfi": {
+    "score": 39,
+    "rank": 39.02,
+    "tier": "F",
+    "categories": {
+     "On-Chain Health": {
+      "score": 13,
+      "tier": "F"
+     },
+     "TradFi Approved": {
+      "score": 74,
+      "tier": "A"
+     },
+     "Real-World Utility": {
+      "score": 36,
+      "tier": "F"
+     },
+     "Tokenomics & Supply": {
+      "score": 20,
+      "tier": "F"
+     },
+     "Developer & Ecosystem": {
+      "score": 40,
+      "tier": "D"
+     },
+     "Regulatory & Risk": {
+      "score": 68,
+      "tier": "B"
+     },
+     "Privacy & Confidentiality": {
+      "score": 22,
+      "tier": "F"
+     },
+     "Decentralization": {
+      "score": 47,
+      "tier": "D"
+     },
+     "Security & Future-Proofing": {
+      "score": 26,
+      "tier": "F"
+     }
+    }
+   },
+   "ai": {
+    "score": 46,
+    "rank": 45.75,
+    "tier": "D",
+    "categories": {
+     "Execution Layer": {
+      "score": 62,
+      "tier": "B"
+     },
+     "Composability & Atomicity": {
+      "score": 70,
+      "tier": "A"
+     },
+     "Security Posture": {
+      "score": 19,
+      "tier": "F"
+     },
+     "State & API Quality": {
+      "score": 38,
+      "tier": "F"
+     },
+     "Privacy & Confidentiality": {
+      "score": 20,
+      "tier": "F"
+     },
+     "Economic Predictability": {
+      "score": 35,
+      "tier": "F"
+     },
+     "Agent Tooling": {
+      "score": 45,
+      "tier": "D"
+     },
+     "Standards & Interoperability": {
+      "score": 62,
+      "tier": "B"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 34,
+      "tier": "F"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "avax",
+   "ticker": "AVAX",
+   "name": "Avalanche",
+   "fighter": null,
+   "tradfi": {
+    "score": 60,
+    "rank": 59.8,
+    "tier": "B",
+    "categories": {
+     "On-Chain Health": {
+      "score": 63,
+      "tier": "B"
+     },
+     "TradFi Approved": {
+      "score": 60,
+      "tier": "B"
+     },
+     "Real-World Utility": {
+      "score": 63,
+      "tier": "B"
+     },
+     "Tokenomics & Supply": {
+      "score": 60,
+      "tier": "B"
+     },
+     "Developer & Ecosystem": {
+      "score": 55,
+      "tier": "C"
+     },
+     "Regulatory & Risk": {
+      "score": 80,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 32,
+      "tier": "F"
+     },
+     "Decentralization": {
+      "score": 45,
+      "tier": "D"
+     },
+     "Security & Future-Proofing": {
+      "score": 64,
+      "tier": "B"
+     }
+    }
+   },
+   "ai": {
+    "score": 60,
+    "rank": 59.88,
+    "tier": "B",
+    "categories": {
+     "Execution Layer": {
+      "score": 75,
+      "tier": "A"
+     },
+     "Composability & Atomicity": {
+      "score": 78,
+      "tier": "A"
+     },
+     "Security Posture": {
+      "score": 62,
+      "tier": "B"
+     },
+     "State & API Quality": {
+      "score": 72,
+      "tier": "A"
+     },
+     "Privacy & Confidentiality": {
+      "score": 24,
+      "tier": "F"
+     },
+     "Economic Predictability": {
+      "score": 54,
+      "tier": "C"
+     },
+     "Agent Tooling": {
+      "score": 44,
+      "tier": "D"
+     },
+     "Standards & Interoperability": {
+      "score": 67,
+      "tier": "B"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 24,
+      "tier": "F"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "bch",
+   "ticker": "BCH",
+   "name": "Bitcoin Cash",
+   "fighter": null,
+   "tradfi": {
+    "score": 44,
+    "rank": 43.75,
+    "tier": "D",
+    "categories": {
+     "On-Chain Health": {
+      "score": 25,
+      "tier": "F"
+     },
+     "TradFi Approved": {
+      "score": 28,
+      "tier": "F"
+     },
+     "Real-World Utility": {
+      "score": 29,
+      "tier": "F"
+     },
+     "Tokenomics & Supply": {
+      "score": 94,
+      "tier": "S"
+     },
+     "Developer & Ecosystem": {
+      "score": 33,
+      "tier": "F"
+     },
+     "Regulatory & Risk": {
+      "score": 67,
+      "tier": "B"
+     },
+     "Privacy & Confidentiality": {
+      "score": 44,
+      "tier": "D"
+     },
+     "Decentralization": {
+      "score": 38,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 57,
+      "tier": "C"
+     }
+    }
+   },
+   "ai": {
+    "score": 41,
+    "rank": 41.32,
+    "tier": "D",
+    "categories": {
+     "Execution Layer": {
+      "score": 44,
+      "tier": "D"
+     },
+     "Composability & Atomicity": {
+      "score": 38,
+      "tier": "F"
+     },
+     "Security Posture": {
+      "score": 54,
+      "tier": "C"
+     },
+     "State & API Quality": {
+      "score": 52,
+      "tier": "C"
+     },
+     "Privacy & Confidentiality": {
+      "score": 52,
+      "tier": "C"
+     },
+     "Economic Predictability": {
+      "score": 60,
+      "tier": "B"
+     },
+     "Agent Tooling": {
+      "score": 30,
+      "tier": "F"
+     },
+     "Standards & Interoperability": {
+      "score": 15,
+      "tier": "F"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 12,
+      "tier": "F"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "bnb",
+   "ticker": "BNB",
+   "name": "BNB Chain",
+   "fighter": "cz",
+   "tradfi": {
+    "score": 69,
+    "rank": 68.92,
+    "tier": "B",
+    "categories": {
+     "On-Chain Health": {
+      "score": 86,
+      "tier": "S"
+     },
+     "TradFi Approved": {
+      "score": 68,
+      "tier": "B"
+     },
+     "Real-World Utility": {
+      "score": 85,
+      "tier": "S"
+     },
+     "Tokenomics & Supply": {
+      "score": 68,
+      "tier": "B"
+     },
+     "Developer & Ecosystem": {
+      "score": 74,
+      "tier": "A"
+     },
+     "Regulatory & Risk": {
+      "score": 58,
+      "tier": "C"
+     },
+     "Privacy & Confidentiality": {
+      "score": 46,
+      "tier": "D"
+     },
+     "Decentralization": {
+      "score": 32,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 56,
+      "tier": "C"
+     }
+    }
+   },
+   "ai": {
+    "score": 69,
+    "rank": 68.58,
+    "tier": "B",
+    "categories": {
+     "Execution Layer": {
+      "score": 84,
+      "tier": "S"
+     },
+     "Composability & Atomicity": {
+      "score": 72,
+      "tier": "A"
+     },
+     "Security Posture": {
+      "score": 56,
+      "tier": "C"
+     },
+     "State & API Quality": {
+      "score": 78,
+      "tier": "A"
+     },
+     "Privacy & Confidentiality": {
+      "score": 28,
+      "tier": "F"
+     },
+     "Economic Predictability": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Agent Tooling": {
+      "score": 76,
+      "tier": "A"
+     },
+     "Standards & Interoperability": {
+      "score": 74,
+      "tier": "A"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 63,
+      "tier": "B"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "btc",
+   "ticker": "BTC",
+   "name": "Bitcoin",
+   "fighter": "saylor",
+   "tradfi": {
+    "score": 80,
+    "rank": 80.03,
+    "tier": "S",
+    "categories": {
+     "On-Chain Health": {
+      "score": 85,
+      "tier": "S"
+     },
+     "TradFi Approved": {
+      "score": 97,
+      "tier": "S"
+     },
+     "Real-World Utility": {
+      "score": 74,
+      "tier": "A"
+     },
+     "Tokenomics & Supply": {
+      "score": 97,
+      "tier": "S"
+     },
+     "Developer & Ecosystem": {
+      "score": 72,
+      "tier": "A"
+     },
+     "Regulatory & Risk": {
+      "score": 90,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 36,
+      "tier": "F"
+     },
+     "Decentralization": {
+      "score": 40,
+      "tier": "D"
+     },
+     "Security & Future-Proofing": {
+      "score": 83,
+      "tier": "S"
+     }
+    }
+   },
+   "ai": {
+    "score": 54,
+    "rank": 54.0,
+    "tier": "C",
+    "categories": {
+     "Execution Layer": {
+      "score": 40,
+      "tier": "D"
+     },
+     "Composability & Atomicity": {
+      "score": 38,
+      "tier": "F"
+     },
+     "Security Posture": {
+      "score": 88,
+      "tier": "S"
+     },
+     "State & API Quality": {
+      "score": 72,
+      "tier": "A"
+     },
+     "Privacy & Confidentiality": {
+      "score": 42,
+      "tier": "D"
+     },
+     "Economic Predictability": {
+      "score": 64,
+      "tier": "B"
+     },
+     "Agent Tooling": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Standards & Interoperability": {
+      "score": 60,
+      "tier": "B"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 40,
+      "tier": "D"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "cc",
+   "ticker": "CC",
+   "name": "Canton",
+   "fighter": null,
+   "tradfi": {
+    "score": 70,
+    "rank": 70.0,
+    "tier": "A",
+    "categories": {
+     "On-Chain Health": {
+      "score": 76,
+      "tier": "A"
+     },
+     "TradFi Approved": {
+      "score": 86,
+      "tier": "S"
+     },
+     "Real-World Utility": {
+      "score": 88,
+      "tier": "S"
+     },
+     "Tokenomics & Supply": {
+      "score": 78,
+      "tier": "A"
+     },
+     "Developer & Ecosystem": {
+      "score": 62,
+      "tier": "B"
+     },
+     "Regulatory & Risk": {
+      "score": 76,
+      "tier": "A"
+     },
+     "Privacy & Confidentiality": {
+      "score": 88,
+      "tier": "S"
+     },
+     "Decentralization": {
+      "score": 58,
+      "tier": "C"
+     },
+     "Security & Future-Proofing": {
+      "score": 70,
+      "tier": "A"
+     }
+    }
+   },
+   "ai": {
+    "score": 75,
+    "rank": 75.0,
+    "tier": "A",
+    "categories": {
+     "Execution Layer": {
+      "score": 76,
+      "tier": "A"
+     },
+     "Composability & Atomicity": {
+      "score": 82,
+      "tier": "S"
+     },
+     "Security Posture": {
+      "score": 82,
+      "tier": "S"
+     },
+     "State & API Quality": {
+      "score": 60,
+      "tier": "B"
+     },
+     "Privacy & Confidentiality": {
+      "score": 95,
+      "tier": "S"
+     },
+     "Economic Predictability": {
+      "score": 92,
+      "tier": "S"
+     },
+     "Agent Tooling": {
+      "score": 55,
+      "tier": "C"
+     },
+     "Standards & Interoperability": {
+      "score": 66,
+      "tier": "B"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 74,
+      "tier": "A"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "doge",
+   "ticker": "DOGE",
+   "name": "Dogecoin",
+   "fighter": null,
+   "tradfi": {
+    "score": 39,
+    "rank": 39.37,
+    "tier": "F",
+    "categories": {
+     "On-Chain Health": {
+      "score": 35,
+      "tier": "F"
+     },
+     "TradFi Approved": {
+      "score": 47,
+      "tier": "D"
+     },
+     "Real-World Utility": {
+      "score": 30,
+      "tier": "F"
+     },
+     "Tokenomics & Supply": {
+      "score": 44,
+      "tier": "D"
+     },
+     "Developer & Ecosystem": {
+      "score": 20,
+      "tier": "F"
+     },
+     "Regulatory & Risk": {
+      "score": 82,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 25,
+      "tier": "F"
+     },
+     "Decentralization": {
+      "score": 16,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 45,
+      "tier": "D"
+     }
+    }
+   },
+   "ai": {
+    "score": 36,
+    "rank": 36.19,
+    "tier": "F",
+    "categories": {
+     "Execution Layer": {
+      "score": 50,
+      "tier": "C"
+     },
+     "Composability & Atomicity": {
+      "score": 18,
+      "tier": "F"
+     },
+     "Security Posture": {
+      "score": 35,
+      "tier": "F"
+     },
+     "State & API Quality": {
+      "score": 48,
+      "tier": "D"
+     },
+     "Privacy & Confidentiality": {
+      "score": 20,
+      "tier": "F"
+     },
+     "Economic Predictability": {
+      "score": 75,
+      "tier": "A"
+     },
+     "Agent Tooling": {
+      "score": 18,
+      "tier": "F"
+     },
+     "Standards & Interoperability": {
+      "score": 16,
+      "tier": "F"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 30,
+      "tier": "F"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "eth",
+   "ticker": "ETH",
+   "name": "Ethereum",
+   "fighter": "vitalik",
+   "tradfi": {
+    "score": 80,
+    "rank": 79.71,
+    "tier": "S",
+    "categories": {
+     "On-Chain Health": {
+      "score": 78,
+      "tier": "A"
+     },
+     "TradFi Approved": {
+      "score": 90,
+      "tier": "S"
+     },
+     "Real-World Utility": {
+      "score": 88,
+      "tier": "S"
+     },
+     "Tokenomics & Supply": {
+      "score": 78,
+      "tier": "A"
+     },
+     "Developer & Ecosystem": {
+      "score": 90,
+      "tier": "S"
+     },
+     "Regulatory & Risk": {
+      "score": 90,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 48,
+      "tier": "D"
+     },
+     "Decentralization": {
+      "score": 40,
+      "tier": "D"
+     },
+     "Security & Future-Proofing": {
+      "score": 83,
+      "tier": "S"
+     }
+    }
+   },
+   "ai": {
+    "score": 74,
+    "rank": 74.21,
+    "tier": "A",
+    "categories": {
+     "Execution Layer": {
+      "score": 62,
+      "tier": "B"
+     },
+     "Composability & Atomicity": {
+      "score": 80,
+      "tier": "S"
+     },
+     "Security Posture": {
+      "score": 83,
+      "tier": "S"
+     },
+     "State & API Quality": {
+      "score": 88,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 55,
+      "tier": "C"
+     },
+     "Economic Predictability": {
+      "score": 62,
+      "tier": "B"
+     },
+     "Agent Tooling": {
+      "score": 86,
+      "tier": "S"
+     },
+     "Standards & Interoperability": {
+      "score": 84,
+      "tier": "S"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 81,
+      "tier": "S"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "hype",
+   "ticker": "HYPE",
+   "name": "Hyperliquid",
+   "fighter": null,
+   "tradfi": {
+    "score": 58,
+    "rank": 58.25,
+    "tier": "C",
+    "categories": {
+     "On-Chain Health": {
+      "score": 88,
+      "tier": "S"
+     },
+     "TradFi Approved": {
+      "score": 63,
+      "tier": "B"
+     },
+     "Real-World Utility": {
+      "score": 56,
+      "tier": "C"
+     },
+     "Tokenomics & Supply": {
+      "score": 70,
+      "tier": "A"
+     },
+     "Developer & Ecosystem": {
+      "score": 63,
+      "tier": "B"
+     },
+     "Regulatory & Risk": {
+      "score": 45,
+      "tier": "D"
+     },
+     "Privacy & Confidentiality": {
+      "score": 15,
+      "tier": "F"
+     },
+     "Decentralization": {
+      "score": 1,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 57,
+      "tier": "C"
+     }
+    }
+   },
+   "ai": {
+    "score": 64,
+    "rank": 64.24,
+    "tier": "B",
+    "categories": {
+     "Execution Layer": {
+      "score": 84,
+      "tier": "S"
+     },
+     "Composability & Atomicity": {
+      "score": 55,
+      "tier": "C"
+     },
+     "Security Posture": {
+      "score": 64,
+      "tier": "B"
+     },
+     "State & API Quality": {
+      "score": 69,
+      "tier": "B"
+     },
+     "Privacy & Confidentiality": {
+      "score": 18,
+      "tier": "F"
+     },
+     "Economic Predictability": {
+      "score": 74,
+      "tier": "A"
+     },
+     "Agent Tooling": {
+      "score": 75,
+      "tier": "A"
+     },
+     "Standards & Interoperability": {
+      "score": 58,
+      "tier": "C"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 58,
+      "tier": "C"
+     }
+    }
+   },
+   "quantum": "Exposed"
+  },
+  {
+   "slug": "ltc",
+   "ticker": "LTC",
+   "name": "Litecoin",
+   "fighter": null,
+   "tradfi": {
+    "score": 44,
+    "rank": 44.04,
+    "tier": "D",
+    "categories": {
+     "On-Chain Health": {
+      "score": 24,
+      "tier": "F"
+     },
+     "TradFi Approved": {
+      "score": 56,
+      "tier": "C"
+     },
+     "Real-World Utility": {
+      "score": 20,
+      "tier": "F"
+     },
+     "Tokenomics & Supply": {
+      "score": 90,
+      "tier": "S"
+     },
+     "Developer & Ecosystem": {
+      "score": 30,
+      "tier": "F"
+     },
+     "Regulatory & Risk": {
+      "score": 68,
+      "tier": "B"
+     },
+     "Privacy & Confidentiality": {
+      "score": 56,
+      "tier": "C"
+     },
+     "Decentralization": {
+      "score": 18,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 18,
+      "tier": "F"
+     }
+    }
+   },
+   "ai": {
+    "score": 30,
+    "rank": 29.9,
+    "tier": "F",
+    "categories": {
+     "Execution Layer": {
+      "score": 50,
+      "tier": "C"
+     },
+     "Composability & Atomicity": {
+      "score": 18,
+      "tier": "F"
+     },
+     "Security Posture": {
+      "score": 14,
+      "tier": "F"
+     },
+     "State & API Quality": {
+      "score": 42,
+      "tier": "D"
+     },
+     "Privacy & Confidentiality": {
+      "score": 42,
+      "tier": "D"
+     },
+     "Economic Predictability": {
+      "score": 48,
+      "tier": "D"
+     },
+     "Agent Tooling": {
+      "score": 10,
+      "tier": "F"
+     },
+     "Standards & Interoperability": {
+      "score": 15,
+      "tier": "F"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 5,
+      "tier": "F"
+     }
+    }
+   },
+   "quantum": "Exposed"
+  },
+  {
+   "slug": "mon",
+   "ticker": "MON",
+   "name": "Monad",
+   "fighter": null,
+   "tradfi": {
+    "score": 50,
+    "rank": 49.79,
+    "tier": "C",
+    "categories": {
+     "On-Chain Health": {
+      "score": 54,
+      "tier": "C"
+     },
+     "TradFi Approved": {
+      "score": 44,
+      "tier": "D"
+     },
+     "Real-World Utility": {
+      "score": 55,
+      "tier": "C"
+     },
+     "Tokenomics & Supply": {
+      "score": 34,
+      "tier": "F"
+     },
+     "Developer & Ecosystem": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Regulatory & Risk": {
+      "score": 55,
+      "tier": "C"
+     },
+     "Privacy & Confidentiality": {
+      "score": 42,
+      "tier": "D"
+     },
+     "Decentralization": {
+      "score": 43,
+      "tier": "D"
+     },
+     "Security & Future-Proofing": {
+      "score": 57,
+      "tier": "C"
+     }
+    }
+   },
+   "ai": {
+    "score": 73,
+    "rank": 72.54,
+    "tier": "A",
+    "categories": {
+     "Execution Layer": {
+      "score": 86,
+      "tier": "S"
+     },
+     "Composability & Atomicity": {
+      "score": 78,
+      "tier": "A"
+     },
+     "Security Posture": {
+      "score": 68,
+      "tier": "B"
+     },
+     "State & API Quality": {
+      "score": 84,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 34,
+      "tier": "F"
+     },
+     "Economic Predictability": {
+      "score": 70,
+      "tier": "A"
+     },
+     "Agent Tooling": {
+      "score": 74,
+      "tier": "A"
+     },
+     "Standards & Interoperability": {
+      "score": 74,
+      "tier": "A"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 62,
+      "tier": "B"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "near",
+   "ticker": "NEAR",
+   "name": "NEAR Protocol",
+   "fighter": null,
+   "tradfi": {
+    "score": 54,
+    "rank": 54.15,
+    "tier": "C",
+    "categories": {
+     "On-Chain Health": {
+      "score": 52,
+      "tier": "C"
+     },
+     "TradFi Approved": {
+      "score": 54,
+      "tier": "C"
+     },
+     "Real-World Utility": {
+      "score": 46,
+      "tier": "D"
+     },
+     "Tokenomics & Supply": {
+      "score": 58,
+      "tier": "C"
+     },
+     "Developer & Ecosystem": {
+      "score": 60,
+      "tier": "B"
+     },
+     "Regulatory & Risk": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Privacy & Confidentiality": {
+      "score": 34,
+      "tier": "F"
+     },
+     "Decentralization": {
+      "score": 50,
+      "tier": "C"
+     },
+     "Security & Future-Proofing": {
+      "score": 73,
+      "tier": "A"
+     }
+    }
+   },
+   "ai": {
+    "score": 63,
+    "rank": 63.19,
+    "tier": "B",
+    "categories": {
+     "Execution Layer": {
+      "score": 80,
+      "tier": "S"
+     },
+     "Composability & Atomicity": {
+      "score": 42,
+      "tier": "D"
+     },
+     "Security Posture": {
+      "score": 63,
+      "tier": "B"
+     },
+     "State & API Quality": {
+      "score": 65,
+      "tier": "B"
+     },
+     "Privacy & Confidentiality": {
+      "score": 35,
+      "tier": "F"
+     },
+     "Economic Predictability": {
+      "score": 82,
+      "tier": "S"
+     },
+     "Agent Tooling": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Standards & Interoperability": {
+      "score": 77,
+      "tier": "A"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 46,
+      "tier": "D"
+     }
+    }
+   },
+   "quantum": "Ready"
+  },
+  {
+   "slug": "night",
+   "ticker": "NIGHT",
+   "name": "Midnight",
+   "fighter": null,
+   "tradfi": {
+    "score": 40,
+    "rank": 39.89,
+    "tier": "D",
+    "categories": {
+     "On-Chain Health": {
+      "score": 26,
+      "tier": "F"
+     },
+     "TradFi Approved": {
+      "score": 44,
+      "tier": "D"
+     },
+     "Real-World Utility": {
+      "score": 20,
+      "tier": "F"
+     },
+     "Tokenomics & Supply": {
+      "score": 45,
+      "tier": "D"
+     },
+     "Developer & Ecosystem": {
+      "score": 52,
+      "tier": "C"
+     },
+     "Regulatory & Risk": {
+      "score": 50,
+      "tier": "C"
+     },
+     "Privacy & Confidentiality": {
+      "score": 76,
+      "tier": "A"
+     },
+     "Decentralization": {
+      "score": 26,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 40,
+      "tier": "D"
+     }
+    }
+   },
+   "ai": {
+    "score": 49,
+    "rank": 48.84,
+    "tier": "D",
+    "categories": {
+     "Execution Layer": {
+      "score": 50,
+      "tier": "C"
+     },
+     "Composability & Atomicity": {
+      "score": 46,
+      "tier": "D"
+     },
+     "Security Posture": {
+      "score": 40,
+      "tier": "D"
+     },
+     "State & API Quality": {
+      "score": 38,
+      "tier": "F"
+     },
+     "Privacy & Confidentiality": {
+      "score": 86,
+      "tier": "S"
+     },
+     "Economic Predictability": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Agent Tooling": {
+      "score": 44,
+      "tier": "D"
+     },
+     "Standards & Interoperability": {
+      "score": 40,
+      "tier": "D"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 30,
+      "tier": "F"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "sol",
+   "ticker": "SOL",
+   "name": "Solana",
+   "fighter": "toly",
+   "tradfi": {
+    "score": 77,
+    "rank": 76.52,
+    "tier": "A",
+    "categories": {
+     "On-Chain Health": {
+      "score": 81,
+      "tier": "S"
+     },
+     "TradFi Approved": {
+      "score": 81,
+      "tier": "S"
+     },
+     "Real-World Utility": {
+      "score": 92,
+      "tier": "S"
+     },
+     "Tokenomics & Supply": {
+      "score": 72,
+      "tier": "A"
+     },
+     "Developer & Ecosystem": {
+      "score": 85,
+      "tier": "S"
+     },
+     "Regulatory & Risk": {
+      "score": 90,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 50,
+      "tier": "C"
+     },
+     "Decentralization": {
+      "score": 18,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 77,
+      "tier": "A"
+     }
+    }
+   },
+   "ai": {
+    "score": 79,
+    "rank": 78.61,
+    "tier": "A",
+    "categories": {
+     "Execution Layer": {
+      "score": 86,
+      "tier": "S"
+     },
+     "Composability & Atomicity": {
+      "score": 80,
+      "tier": "S"
+     },
+     "Security Posture": {
+      "score": 70,
+      "tier": "A"
+     },
+     "State & API Quality": {
+      "score": 88,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 63,
+      "tier": "B"
+     },
+     "Economic Predictability": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Agent Tooling": {
+      "score": 90,
+      "tier": "S"
+     },
+     "Standards & Interoperability": {
+      "score": 74,
+      "tier": "A"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 82,
+      "tier": "S"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "sui",
+   "ticker": "SUI",
+   "name": "Sui",
+   "fighter": "adeniyi",
+   "tradfi": {
+    "score": 72,
+    "rank": 72.3,
+    "tier": "A",
+    "categories": {
+     "On-Chain Health": {
+      "score": 65,
+      "tier": "B"
+     },
+     "TradFi Approved": {
+      "score": 73,
+      "tier": "A"
+     },
+     "Real-World Utility": {
+      "score": 80,
+      "tier": "S"
+     },
+     "Tokenomics & Supply": {
+      "score": 76,
+      "tier": "A"
+     },
+     "Developer & Ecosystem": {
+      "score": 73,
+      "tier": "A"
+     },
+     "Regulatory & Risk": {
+      "score": 84,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 68,
+      "tier": "B"
+     },
+     "Decentralization": {
+      "score": 45,
+      "tier": "D"
+     },
+     "Security & Future-Proofing": {
+      "score": 79,
+      "tier": "A"
+     }
+    }
+   },
+   "ai": {
+    "score": 75,
+    "rank": 75.0,
+    "tier": "A",
+    "categories": {
+     "Execution Layer": {
+      "score": 92,
+      "tier": "S"
+     },
+     "Composability & Atomicity": {
+      "score": 93,
+      "tier": "S"
+     },
+     "Security Posture": {
+      "score": 87,
+      "tier": "S"
+     },
+     "State & API Quality": {
+      "score": 80,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 88,
+      "tier": "S"
+     },
+     "Economic Predictability": {
+      "score": 88,
+      "tier": "S"
+     },
+     "Agent Tooling": {
+      "score": 79,
+      "tier": "A"
+     },
+     "Standards & Interoperability": {
+      "score": 82,
+      "tier": "S"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 74,
+      "tier": "A"
+     }
+    }
+   },
+   "quantum": "Ready"
+  },
+  {
+   "slug": "tron",
+   "ticker": "TRON",
+   "name": "TRON",
+   "fighter": null,
+   "tradfi": {
+    "score": 64,
+    "rank": 63.61,
+    "tier": "B",
+    "categories": {
+     "On-Chain Health": {
+      "score": 88,
+      "tier": "S"
+     },
+     "TradFi Approved": {
+      "score": 58,
+      "tier": "C"
+     },
+     "Real-World Utility": {
+      "score": 85,
+      "tier": "S"
+     },
+     "Tokenomics & Supply": {
+      "score": 62,
+      "tier": "B"
+     },
+     "Developer & Ecosystem": {
+      "score": 54,
+      "tier": "C"
+     },
+     "Regulatory & Risk": {
+      "score": 46,
+      "tier": "D"
+     },
+     "Privacy & Confidentiality": {
+      "score": 40,
+      "tier": "D"
+     },
+     "Decentralization": {
+      "score": 30,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 67,
+      "tier": "B"
+     }
+    }
+   },
+   "ai": {
+    "score": 67,
+    "rank": 67.14,
+    "tier": "B",
+    "categories": {
+     "Execution Layer": {
+      "score": 70,
+      "tier": "A"
+     },
+     "Composability & Atomicity": {
+      "score": 76,
+      "tier": "A"
+     },
+     "Security Posture": {
+      "score": 61,
+      "tier": "B"
+     },
+     "State & API Quality": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Privacy & Confidentiality": {
+      "score": 53,
+      "tier": "C"
+     },
+     "Economic Predictability": {
+      "score": 73,
+      "tier": "A"
+     },
+     "Agent Tooling": {
+      "score": 68,
+      "tier": "B"
+     },
+     "Standards & Interoperability": {
+      "score": 66,
+      "tier": "B"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 64,
+      "tier": "B"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "xlm",
+   "ticker": "XLM",
+   "name": "Stellar",
+   "fighter": null,
+   "tradfi": {
+    "score": 65,
+    "rank": 65.0,
+    "tier": "B",
+    "categories": {
+     "On-Chain Health": {
+      "score": 70,
+      "tier": "A"
+     },
+     "TradFi Approved": {
+      "score": 77,
+      "tier": "A"
+     },
+     "Real-World Utility": {
+      "score": 83,
+      "tier": "S"
+     },
+     "Tokenomics & Supply": {
+      "score": 66,
+      "tier": "B"
+     },
+     "Developer & Ecosystem": {
+      "score": 68,
+      "tier": "B"
+     },
+     "Regulatory & Risk": {
+      "score": 84,
+      "tier": "S"
+     },
+     "Privacy & Confidentiality": {
+      "score": 38,
+      "tier": "F"
+     },
+     "Decentralization": {
+      "score": 18,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 77,
+      "tier": "A"
+     }
+    }
+   },
+   "ai": {
+    "score": 65,
+    "rank": 65.1,
+    "tier": "B",
+    "categories": {
+     "Execution Layer": {
+      "score": 72,
+      "tier": "A"
+     },
+     "Composability & Atomicity": {
+      "score": 72,
+      "tier": "A"
+     },
+     "Security Posture": {
+      "score": 60,
+      "tier": "B"
+     },
+     "State & API Quality": {
+      "score": 60,
+      "tier": "B"
+     },
+     "Privacy & Confidentiality": {
+      "score": 40,
+      "tier": "D"
+     },
+     "Economic Predictability": {
+      "score": 78,
+      "tier": "A"
+     },
+     "Agent Tooling": {
+      "score": 63,
+      "tier": "B"
+     },
+     "Standards & Interoperability": {
+      "score": 71,
+      "tier": "A"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 58,
+      "tier": "C"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "xmr",
+   "ticker": "XMR",
+   "name": "Monero",
+   "fighter": null,
+   "tradfi": {
+    "score": 39,
+    "rank": 39.3,
+    "tier": "F",
+    "categories": {
+     "On-Chain Health": {
+      "score": 34,
+      "tier": "F"
+     },
+     "TradFi Approved": {
+      "score": 10,
+      "tier": "F"
+     },
+     "Real-World Utility": {
+      "score": 32,
+      "tier": "F"
+     },
+     "Tokenomics & Supply": {
+      "score": 86,
+      "tier": "S"
+     },
+     "Developer & Ecosystem": {
+      "score": 40,
+      "tier": "D"
+     },
+     "Regulatory & Risk": {
+      "score": 28,
+      "tier": "F"
+     },
+     "Privacy & Confidentiality": {
+      "score": 78,
+      "tier": "A"
+     },
+     "Decentralization": {
+      "score": 26,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 40,
+      "tier": "D"
+     }
+    }
+   },
+   "ai": {
+    "score": 35,
+    "rank": 35.6,
+    "tier": "F",
+    "categories": {
+     "Execution Layer": {
+      "score": 38,
+      "tier": "F"
+     },
+     "Composability & Atomicity": {
+      "score": 12,
+      "tier": "F"
+     },
+     "Security Posture": {
+      "score": 28,
+      "tier": "F"
+     },
+     "State & API Quality": {
+      "score": 40,
+      "tier": "D"
+     },
+     "Privacy & Confidentiality": {
+      "score": 84,
+      "tier": "S"
+     },
+     "Economic Predictability": {
+      "score": 72,
+      "tier": "A"
+     },
+     "Agent Tooling": {
+      "score": 22,
+      "tier": "F"
+     },
+     "Standards & Interoperability": {
+      "score": 20,
+      "tier": "F"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 10,
+      "tier": "F"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "xrp",
+   "ticker": "XRP",
+   "name": "XRP Ledger",
+   "fighter": "garlinghouse",
+   "tradfi": {
+    "score": 71,
+    "rank": 70.6,
+    "tier": "A",
+    "categories": {
+     "On-Chain Health": {
+      "score": 74,
+      "tier": "A"
+     },
+     "TradFi Approved": {
+      "score": 81,
+      "tier": "S"
+     },
+     "Real-World Utility": {
+      "score": 86,
+      "tier": "S"
+     },
+     "Tokenomics & Supply": {
+      "score": 64,
+      "tier": "B"
+     },
+     "Developer & Ecosystem": {
+      "score": 65,
+      "tier": "B"
+     },
+     "Regulatory & Risk": {
+      "score": 78,
+      "tier": "A"
+     },
+     "Privacy & Confidentiality": {
+      "score": 32,
+      "tier": "F"
+     },
+     "Decentralization": {
+      "score": 46,
+      "tier": "D"
+     },
+     "Security & Future-Proofing": {
+      "score": 77,
+      "tier": "A"
+     }
+    }
+   },
+   "ai": {
+    "score": 65,
+    "rank": 65.0,
+    "tier": "B",
+    "categories": {
+     "Execution Layer": {
+      "score": 73,
+      "tier": "A"
+     },
+     "Composability & Atomicity": {
+      "score": 64,
+      "tier": "B"
+     },
+     "Security Posture": {
+      "score": 80,
+      "tier": "S"
+     },
+     "State & API Quality": {
+      "score": 78,
+      "tier": "A"
+     },
+     "Privacy & Confidentiality": {
+      "score": 48,
+      "tier": "D"
+     },
+     "Economic Predictability": {
+      "score": 85,
+      "tier": "S"
+     },
+     "Agent Tooling": {
+      "score": 67,
+      "tier": "B"
+     },
+     "Standards & Interoperability": {
+      "score": 64,
+      "tier": "B"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 69,
+      "tier": "B"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  },
+  {
+   "slug": "zec",
+   "ticker": "ZEC",
+   "name": "Zcash",
+   "fighter": null,
+   "tradfi": {
+    "score": 54,
+    "rank": 53.9,
+    "tier": "C",
+    "categories": {
+     "On-Chain Health": {
+      "score": 42,
+      "tier": "D"
+     },
+     "TradFi Approved": {
+      "score": 54,
+      "tier": "C"
+     },
+     "Real-World Utility": {
+      "score": 45,
+      "tier": "D"
+     },
+     "Tokenomics & Supply": {
+      "score": 85,
+      "tier": "S"
+     },
+     "Developer & Ecosystem": {
+      "score": 42,
+      "tier": "D"
+     },
+     "Regulatory & Risk": {
+      "score": 44,
+      "tier": "D"
+     },
+     "Privacy & Confidentiality": {
+      "score": 80,
+      "tier": "S"
+     },
+     "Decentralization": {
+      "score": 31,
+      "tier": "F"
+     },
+     "Security & Future-Proofing": {
+      "score": 75,
+      "tier": "A"
+     }
+    }
+   },
+   "ai": {
+    "score": 42,
+    "rank": 42.38,
+    "tier": "D",
+    "categories": {
+     "Execution Layer": {
+      "score": 36,
+      "tier": "F"
+     },
+     "Composability & Atomicity": {
+      "score": 20,
+      "tier": "F"
+     },
+     "Security Posture": {
+      "score": 50,
+      "tier": "C"
+     },
+     "State & API Quality": {
+      "score": 30,
+      "tier": "F"
+     },
+     "Privacy & Confidentiality": {
+      "score": 90,
+      "tier": "S"
+     },
+     "Economic Predictability": {
+      "score": 80,
+      "tier": "S"
+     },
+     "Agent Tooling": {
+      "score": 28,
+      "tier": "F"
+     },
+     "Standards & Interoperability": {
+      "score": 34,
+      "tier": "F"
+     },
+     "KYA (Agent Identity & Compliance)": {
+      "score": 30,
+      "tier": "F"
+     }
+    }
+   },
+   "quantum": "Migrating"
+  }
+ ]
+}

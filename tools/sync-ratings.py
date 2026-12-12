@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Pull the chain ratings into Proof of Fight and rebuild the tier list.
+
+Usage:
+  python3 tools/sync-ratings.py              # download from the public ratings repo
+  python3 tools/sync-ratings.py PATH/TO/REPO # read a local checkout instead (for testing)
+
+Writes:
+  data/ratings.json   every chain's tiers, letters and category scores (for the tier list and future games)
+  tiers/index.html    the tier list page, rebuilt from tools/tiers-template.html so crawlers see every row
+
+Runs every day from .github/workflows/sync-ratings.yml. If nothing changed, nothing is written.
+Only published numbers are read (scores, unrounded scores, category scores, gate results). No weights.
+"""
+import json
+import os
+import sys
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW = 'https://raw.githubusercontent.com/coloredskyscore/coloredskyscore/main/'
+
+# Tier bands on the published 0-100 score. Same letters for both ratings and for category scores.
+BANDS = [(80, 'S'), (70, 'A'), (60, 'B'), (50, 'C'), (40, 'D'), (0, 'F')]
+LETTERS = [b[1] for b in BANDS]
+
+# Chains whose leader is on the fighting game's roster: their head art goes on the tier tile.
+FIGHTERS = {
+    'btc': 'saylor', 'eth': 'vitalik', 'sol': 'toly', 'ada': 'charles',
+    'bnb': 'cz', 'xrp': 'garlinghouse', 'sui': 'adeniyi',
+}
+
+# Chains without a fighter get a pixel coin in the chain's brand color, drawn in CSS (no logo files needed).
+# (background, letter color, letter). A chain missing here gets a color picked from its name.
+COINS = {
+    'cc': ('#f5c542', '#1a1200', 'C'), 'xlm': ('#e8e8ee', '#0b0a12', 'X'), 'tron': ('#ff2d3a', '#fff', 'T'),
+    'avax': ('#e84142', '#fff', 'A'), 'hype': ('#97fce4', '#062a22', 'H'), 'near': ('#00ec97', '#062a1c', 'N'),
+    'zec': ('#f4b728', '#1a1200', 'Z'), 'mon': ('#836ef9', '#fff', 'M'), 'ltc': ('#345d9d', '#fff', '\u0141'),
+    'bch': ('#0ac18e', '#032b20', 'B'), 'night': ('#3b2f8f', '#fff', 'N'), 'doge': ('#c2a633', '#1a1200', '\u00d0'),
+    'xmr': ('#ff6600', '#fff', 'M'), 'arc': ('#2f6fed', '#fff', 'A'),
+}
+PALETTE = ['#ff6b6b', '#ff9f43', '#4fc3f7', '#7bed6f', '#a29bfe', '#f78fb3']
+
+# The ratings' own category names, kept as they are so they match the full ratings.
+CATEGORY_NAMES = {
+    'tradfi': {
+        'on_chain_health': 'On-Chain Health', 'tradfi_approved': 'TradFi Approved',
+        'real_world_utility': 'Real-World Utility', 'tokenomics_supply': 'Tokenomics & Supply',
+        'developer_ecosystem': 'Developer & Ecosystem', 'regulatory_risk': 'Regulatory & Risk',
+        'privacy_confidentiality': 'Privacy & Confidentiality', 'decentralization': 'Decentralization',
+        'security_future_proofing': 'Security & Future-Proofing',
+    },
+    'ai': {
+        'execution_layer': 'Execution Layer', 'composability_atomicity': 'Composability & Atomicity',
+        'security_posture': 'Security Posture', 'state_api_quality': 'State & API Quality',
+        'privacy_confidentiality': 'Privacy & Confidentiality', 'economic_predictability': 'Economic Predictability',
+        'agent_tooling': 'Agent Tooling', 'standards_interoperability': 'Standards & Interoperability',
+        'kya': 'KYA (Agent Identity & Compliance)',
+    },
+}
+AXES = [('tradfi', 'TradFi'), ('ai', 'AI agents')]
+QUANTUM = {'pass': 'Ready', 'partial': 'Migrating', 'fail': 'Exposed'}
+
+
+def letter(score):
+    for floor, l in BANDS:
+        if score >= floor:
+            return l
+    return 'F'
+
+
+def load(src, path):
+    if src:
+        with open(os.path.join(src, path), encoding='utf-8') as f:
+            return json.load(f)
+    with urllib.request.urlopen(RAW + path, timeout=30) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def build(src):
+    board = load(src, 'data/board.json')
+    chains = []
+    for row in board['chains']:
+        slug = row['slug']
+        d = load(src, 'data/chains/%s.json' % slug)
+        c = {'slug': slug, 'ticker': row['ticker'], 'name': row['name'], 'fighter': FIGHTERS.get(slug)}
+        for ax, _ in AXES:
+            a = d[ax]
+            score = a['score']
+            # Order inside a tier row: published score, then the unrounded score.
+            # A gate-capped chain counts at its cap, so a higher raw score can't jump the line.
+            rank = float(score) if a.get('gate_capped') else float(a.get('raw_score', score))
+            cats = a.get('categories') or {}
+            c[ax] = {
+                'score': score,
+                'rank': round(rank, 2),
+                'tier': letter(score),
+                'categories': {CATEGORY_NAMES[ax].get(k, k): {'score': v, 'tier': letter(v)} for k, v in cats.items()},
+            }
+        q = (d['tradfi'].get('gates') or {}).get('quantum_resistance')
+        c['quantum'] = QUANTUM.get(q, 'Unknown')
+        chains.append(c)
+    chains.sort(key=lambda c: c['slug'])
+    return {
+        'source_updated': board['meta'].get('last_updated'),
+        'bands': {l: f for f, l in BANDS},
+        'chains': chains,
+    }
+
+
+def esc(s):
+    return (str(s).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;'))
+
+
+def tile(c, ax):
+    a = c[ax]
+    if c['fighter']:
+        face = '<img src="art/%s-head.webp" alt="" loading="lazy" width="64" height="64">' % c['fighter']
+    else:
+        bg, fg, ch = COINS.get(c['slug']) or (PALETTE[sum(map(ord, c['slug'])) % len(PALETTE)], '#16101f', c['ticker'][0])
+        face = '<i class="coin" style="--c:%s;--k:%s" aria-hidden="true">%s</i>' % (bg, fg, esc(ch))
+    cls = 'tile has-face'
+    return ('<li class="%s" data-slug="%s" title="%s (%s)">%s<b>%s</b><span>%s</span></li>'
+            % (cls, esc(c['slug']), esc(c['name']), esc(c['ticker']), face, esc(c['ticker']), esc(c['name'])))
+
+
+def board_html(data, ax):
+    rows = []
+    for l in LETTERS:
+        members = [c for c in data['chains'] if c[ax]['tier'] == l]
+        members.sort(key=lambda c: (-c[ax]['score'], -c[ax]['rank'], c['name']))
+        tiles = ''.join(tile(c, ax) for c in members) or '<li class="empty">Nobody yet</li>'
+        rows.append('<div class="trow t-%s"><div class="tlabel">%s</div><ol class="tiles">%s</ol></div>' % (l.lower(), l, tiles))
+    return '\n'.join(rows)
+
+
+def pretty_date(iso):
+    import datetime
+    try:
+        d = datetime.date.fromisoformat(iso)
+    except (TypeError, ValueError):
+        return ''
+    return d.strftime('%B ') + str(d.day) + d.strftime(', %Y')
+
+
+def render(data):
+    with open(os.path.join(ROOT, 'tools', 'tiers-template.html'), encoding='utf-8') as f:
+        page = f.read()
+    page = page.replace('<!--TIERS:tradfi-->', board_html(data, 'tradfi'))
+    page = page.replace('<!--TIERS:ai-->', board_html(data, 'ai'))
+    page = page.replace('<!--COUNT-->', str(len(data['chains'])))
+    page = page.replace('<!--UPDATED-->', esc(pretty_date(data.get('source_updated'))))
+    return page
+
+
+def write_if_changed(path, text):
+    full = os.path.join(ROOT, path)
+    old = None
+    if os.path.exists(full):
+        with open(full, encoding='utf-8') as f:
+            old = f.read()
+    if old == text:
+        return False
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, 'w', encoding='utf-8') as f:
+        f.write(text)
+    return True
+
+
+def main():
+    src = sys.argv[1] if len(sys.argv) > 1 else None
+    data = build(src)
+    changed = write_if_changed('data/ratings.json', json.dumps(data, indent=1, ensure_ascii=False) + '\n')
+    changed = write_if_changed('tiers/index.html', render(data)) or changed
+    print('updated' if changed else 'no change')
+
+
+if __name__ == '__main__':
+    main()

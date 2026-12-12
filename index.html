@@ -38,6 +38,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Comic+Neue:wght@700&family=Pacifico&family=Monoton&family=Chakra+Petch:wght@700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/arcade.css">
   <link rel="stylesheet" href="css/boombox.css">
+  <link rel="stylesheet" href="css/tiers-cab.css">
 </head>
 <body>
   <a class="bb-jump" id="bb-jump" href="#boombox" aria-label="Boombox: music from every game" title="Boombox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5V6l11-2.5v12"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/></svg></a>
@@ -70,6 +71,27 @@
           <div class="row">
             <div class="best" id="best-fight">Turn-based. Easy to learn.</div>
             <a class="play" href="fight/">PLAY</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="cab cab-tiers">
+        <a class="screen" href="tiers/" tabindex="-1" aria-hidden="true">
+          <div class="mini-tiers" id="mini-tiers">
+            <div class="mt t-s"><i>S</i><span>BTC</span><span>ETH</span></div>
+            <div class="mt t-a"><i>A</i><span>SOL</span><span>SUI</span><span>XRP</span><span>CC</span></div>
+            <div class="mt t-b"><i>B</i><span>BNB</span><span>XLM</span><span>TRON</span><span>AVAX</span></div>
+            <div class="mt t-c"><i>C</i><span>HYPE</span><span>ADA</span><span>NEAR</span><span>ZEC</span></div>
+          </div>
+        </a>
+        <div class="info">
+          <div class="kicker">New · Tier list</div>
+          <h2 aria-label="Crypto Tier List"><span>TIER</span><em>LIST</em></h2>
+          <p>Every major chain ranked S to F. One list for TradFi money, one for AI agents. Fundamentals, not price.</p>
+          <ul class="facts"><li id="n-chains">21 chains</li><li>TradFi</li><li>AI agents</li></ul>
+          <div class="row">
+            <div class="best">Who's S tier? Who's getting cooked?</div>
+            <a class="play" href="tiers/">SEE TIERS</a>
           </div>
         </div>
       </article>
@@ -239,6 +261,21 @@
   <script src="js/dip-core.js"></script>
   <script src="js/dm-art.js"></script>
   <script src="js/arcade.js"></script>
+  <script>
+    // Tier List cabinet: refresh the mini board from the same data the tier list page uses.
+    fetch('data/ratings.json').then(function (r) { return r.json(); }).then(function (d) {
+      var box = document.getElementById('mini-tiers'); if (!box) return;
+      var html = '';
+      ['S', 'A', 'B', 'C'].forEach(function (l) {
+        var row = d.chains.filter(function (c) { return c.tradfi.tier === l; })
+          .sort(function (a, b) { return b.tradfi.score - a.tradfi.score || b.tradfi.rank - a.tradfi.rank; })
+          .slice(0, 4).map(function (c) { return '<span>' + c.ticker + '</span>'; }).join('');
+        html += '<div class="mt t-' + l.toLowerCase() + '"><i>' + l + '</i>' + row + '</div>';
+      });
+      box.innerHTML = html;
+      document.getElementById('n-chains').textContent = d.chains.length + ' chains';
+    }).catch(function () {});
+  </script>
   <script src="js/boombox.js"></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "18725511f80d4503841c5fb7c4b7895b"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
