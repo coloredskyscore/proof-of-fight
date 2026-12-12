@@ -30,6 +30,17 @@ FIGHTERS = {
     'bnb': 'cz', 'xrp': 'garlinghouse', 'sui': 'adeniyi',
 }
 
+# Chains without a fighter get a pixel coin in the chain's brand color, drawn in CSS (no logo files needed).
+# (background, letter color, letter). A chain missing here gets a color picked from its name.
+COINS = {
+    'cc': ('#f5c542', '#1a1200', 'C'), 'xlm': ('#e8e8ee', '#0b0a12', 'X'), 'tron': ('#ff2d3a', '#fff', 'T'),
+    'avax': ('#e84142', '#fff', 'A'), 'hype': ('#97fce4', '#062a22', 'H'), 'near': ('#00ec97', '#062a1c', 'N'),
+    'zec': ('#f4b728', '#1a1200', 'Z'), 'mon': ('#836ef9', '#fff', 'M'), 'ltc': ('#345d9d', '#fff', '\u0141'),
+    'bch': ('#0ac18e', '#032b20', 'B'), 'night': ('#3b2f8f', '#fff', 'N'), 'doge': ('#c2a633', '#1a1200', '\u00d0'),
+    'xmr': ('#ff6600', '#fff', 'M'), 'arc': ('#2f6fed', '#fff', 'A'),
+}
+PALETTE = ['#ff6b6b', '#ff9f43', '#4fc3f7', '#7bed6f', '#a29bfe', '#f78fb3']
+
 # The ratings' own category names, kept as they are so they match the full ratings.
 CATEGORY_NAMES = {
     'tradfi': {
@@ -103,8 +114,12 @@ def esc(s):
 
 def tile(c, ax):
     a = c[ax]
-    face = ('<img src="art/%s-head.webp" alt="" loading="lazy" width="64" height="64">' % c['fighter']) if c['fighter'] else ''
-    cls = 'tile has-face' if c['fighter'] else 'tile'
+    if c['fighter']:
+        face = '<img src="art/%s-head.webp" alt="" loading="lazy" width="64" height="64">' % c['fighter']
+    else:
+        bg, fg, ch = COINS.get(c['slug']) or (PALETTE[sum(map(ord, c['slug'])) % len(PALETTE)], '#16101f', c['ticker'][0])
+        face = '<i class="coin" style="--c:%s;--k:%s" aria-hidden="true">%s</i>' % (bg, fg, esc(ch))
+    cls = 'tile has-face'
     return ('<li class="%s" data-slug="%s" title="%s (%s)">%s<b>%s</b><span>%s</span></li>'
             % (cls, esc(c['slug']), esc(c['name']), esc(c['ticker']), face, esc(c['ticker']), esc(c['name'])))
 
