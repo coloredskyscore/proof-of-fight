@@ -9,7 +9,7 @@
 // post falls back to an invite for that game. Wording is picked at random from TEMPLATES, seeded by the
 // date, so a re-run on the same day says the same thing.
 // Rules: never @-mention a real person (the fighters are parody), never post a Higher or Lower answer,
-// tiers as letters only, no link to coloredsky.
+// tiers as letters only, no link to coloredsky. Every chain mention carries its $TICKER (cashtags show up in X search).
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
@@ -43,9 +43,9 @@ function dailyFight(t) {
 // ---------- what can be posted ----------
 const TEMPLATES = {
   hol: [
-    'Higher or Lower #{n} is live.\n\nFirst up: is {b} higher or lower than {a} on {stat}? {a} sits in {ta} tier.\n\nFive matchups. One miss and you\'re out.',
-    '{a} is {ta} tier on {stat}.\n\nIs {b} higher or lower?\n\nHigher or Lower #{n}: five calls, no second chances.',
-    'Daily quiz, no wallet needed.\n\n{b} vs {a} on {stat}. {a} is {ta} tier. Higher or lower?\n\nGo 5 for 5 and post your grid. 🟩🟩🟩🟩🟩',
+    'Higher or Lower #{n} is live.\n\nFirst up: is {B} higher or lower than {A} on {stat}? {a} sits in {ta} tier.\n\nFive matchups. One miss and you\'re out.',
+    '{A} is {ta} tier on {stat}.\n\nIs {B} higher or lower?\n\nHigher or Lower #{n}: five calls, no second chances.',
+    'Daily quiz, no wallet needed.\n\n{B} vs {A} on {stat}. {a} is {ta} tier. Higher or lower?\n\nGo 5 for 5 and post your grid. 🟩🟩🟩🟩🟩',
   ],
   fight: [
     'Daily Fight #{n}: {p} vs {c}.\n\nSame matchup, same luck for everyone today. One shot. Post your grid.',
@@ -53,7 +53,7 @@ const TEMPLATES = {
     '{p} vs {c}. Who walks out?\n\nDaily Fight #{n} is up. Turn-based, five buttons, zero wallets.',
   ],
   card: [
-    '{name} ({ticker}) fighter card:\n\nTradFi: {tt} tier\nAI agents: {ta} tier\n\n👍 {up}\n👎 {down}',
+    '{name} ${ticker} fighter card:\n\nTradFi: {tt} tier\nAI agents: {ta} tier\n\n👍 {up}\n👎 {down}',
     'Tier check: {name} ${ticker}\n\n{tt} tier for TradFi, {ta} tier for AI agents.\n\n{up}\n\nBut: {down}',
   ],
   tiermove: [
@@ -61,12 +61,12 @@ const TEMPLATES = {
     'Someone moved on the crypto tier list.\n\n{lines}',
   ],
   champ_dm: [
-    'Yesterday\'s Daily Moon goes to {who}: Earth to the moon in {score}. 🐕🚀\n\nToday\'s map is new. Think you\'re faster?',
-    '{who} hit the moon in {score} on yesterday\'s Doge Moon Crash daily.\n\nNew map today. Much race. Very leaderboard.',
+    'Yesterday\'s Daily Moon goes to {who}: Earth to the moon in {score}. 🐕🚀 $DOGE\n\nToday\'s map is new. Think you\'re faster?',
+    '{who} hit the moon in {score} on yesterday\'s Doge Moon Crash daily. $DOGE\n\nNew map today. Much race. Very leaderboard.',
   ],
   champ_sw: [
-    'Yesterday\'s Sui Swell heat: {who} surfed {score} out of 30. 🏄\n\nNew waves today. Get barreled.',
-    '{who} won yesterday\'s Daily Heat with {score}/30.\n\nThree new waves are up. Stay liquid. 🌊',
+    'Yesterday\'s Sui Swell heat: {who} surfed {score} out of 30. 🏄 $SUI\n\nNew waves today. Get barreled.',
+    '{who} won yesterday\'s Sui Swell Daily Heat with {score}/30. $SUI\n\nThree new waves are up. Stay liquid. 🌊',
   ],
   champ_ride: [
     'Yesterday\'s Mystery Chart: {who} rode it for {score} points. 📈\n\nNew chart today. Dive on the red, fly on the green.',
@@ -76,9 +76,9 @@ const TEMPLATES = {
     'Yesterday\'s Daily Chase: {who} kept Keybee\'s private key safe for {score}. 🔑\n\nThe Shor Thing is back today.',
     '{who} outran the Shor Thing best yesterday: {score}.\n\nNew course today. Grab the lattice crystals.',
   ],
-  invite_dm: ['Doge Moon Crash: hold to fly, dodge the red candles, bonk the moon. 🐕🚀\n\nA new daily map every day.'],
-  invite_sw: ['Sui Swell: one button, three waves, one barrel. 🏄\n\nToday\'s Daily Heat is the same for everyone.'],
-  invite_ride: ['Ride the Chart: surf real Bitcoin and Solana price history with one button.\n\nDive on the red, fly on the green.'],
+  invite_dm: ['Doge Moon Crash: hold to fly, dodge the red candles, bonk the moon. 🐕🚀 $DOGE\n\nA new daily map every day.'],
+  invite_sw: ['Sui Swell: one button, three waves, one barrel. 🏄 $SUI\n\nToday\'s Daily Heat is the same for everyone.'],
+  invite_ride: ['Ride the Chart: surf real $BTC and $SOL price history with one button.\n\nDive on the red, fly on the green.'],
   invite_st: ['The Shor Thing wants your private key. 🔑\n\nOne button. Run, jump, grab lattice crystals. New Daily Chase every day.'],
   spot: [
     'Wen Lambo: Miami to Tokyo in a synthwave road trip. Six stops, a garage, a leaderboard per stage. 🏎️',
@@ -102,7 +102,7 @@ const PLAN = { 0: 'spot', 1: 'hol', 2: 'champ:dm', 3: 'fight', 4: 'champ:sw', 5:
 // ---------- builders ----------
 function postHol(t, r) {
   const data = readJson('data/ratings.json'), m = H.daily(data, t)[0];
-  return fill(pick(r, TEMPLATES.hol), { n: H.dayNumber(t), a: m.a.name, b: m.b.name, ta: m.va.show, stat: m.stat.label }) + link('higher-or-lower/');
+  return fill(pick(r, TEMPLATES.hol), { n: H.dayNumber(t), a: m.a.name, A: m.a.name + ' $' + m.a.ticker, B: m.b.name + ' $' + m.b.ticker, ta: m.va.show, stat: m.stat.label }) + link('higher-or-lower/');
 }
 function postFight(t, r) {
   const f = dailyFight(t);
@@ -140,11 +140,11 @@ function moveLines(old, now) {
   const before = Object.fromEntries(old.chains.map((c) => [c.slug, c])), out = [];
   for (const c of now.chains) {
     const o = before[c.slug];
-    if (!o) { out.push('🆕 ' + c.name + ' joins: ' + c.tradfi.tier + ' tier TradFi, ' + c.ai.tier + ' tier AI agents'); continue; }
+    if (!o) { out.push('🆕 ' + c.name + ' $' + c.ticker + ' joins: ' + c.tradfi.tier + ' tier TradFi, ' + c.ai.tier + ' tier AI agents'); continue; }
     for (const [ax, label] of [['tradfi', 'TradFi'], ['ai', 'AI agents']]) {
       if (o[ax].tier === c[ax].tier) continue;
       const up = H.ORDER[c[ax].tier] > H.ORDER[o[ax].tier];
-      out.push((up ? '⬆️ ' : '⬇️ ') + c.name + ' ' + (up ? 'climbs' : 'drops') + ' from ' + o[ax].tier + ' to ' + c[ax].tier + ' on ' + label);
+      out.push((up ? '⬆️ ' : '⬇️ ') + c.name + ' $' + c.ticker + ' ' + (up ? 'climbs' : 'drops') + ' from ' + o[ax].tier + ' to ' + c[ax].tier + ' on ' + label);
     }
   }
   return out;
