@@ -12,7 +12,7 @@ Everything here is ready to paste. The images are in this folder; the launch cli
 | Location | The mempool |
 | Website | proofoffight.com |
 | Profile photo | `x-profile.png` (800×800; X shows it as a circle) |
-| Header | `x-banner.jpg` (1500×500; the left corner is kept empty for the profile photo) |
+| Header | `x-banner.jpg` (1500×500, "The Crypto Arcade": a wall of the games' own link cards; the bottom-left corner is kept clear for the profile photo). Drawn by `node tools/social-cards.js banner` |
 | Pinned post | Post 1 below |
 
 The accounts sign in with the project's own Gmail (kept out of this public repo on purpose; the public contact will be hello@proofoffight.com). Turn on two-factor login with an authenticator app on each, and save the backup codes somewhere safe.
@@ -21,7 +21,17 @@ The accounts sign in with the project's own Gmail (kept out of this public repo 
 
 ## Link previews
 
-Shared links show a big card (`art/social/og.jpg`, 1200×630) credited to @ProofOfFight. The tags are in `index.html` and use full proofoffight.com URLs.
+Every page has its own big card (1200×630) credited to @ProofOfFight, so a link to one game shows that game. The tags are in each page's `<head>` and use full proofoffight.com URLs.
+
+| Page | Card |
+|---|---|
+| `/` (the arcade) | `art/social/arcade-og.jpg`, a wall of every game's card |
+| `/fight/` | `art/social/og.jpg` |
+| `/ride/`, `/51/`, `/lambo/`, `/doge/`, `/sui/` | `ride-og.jpg`, `a51-og.jpg`, `wl-og.jpg`, `dm-og.jpg`, `sw-og.jpg` (hand-made with each game) |
+| `/shor/`, `/higher-or-lower/`, `/rap/`, `/guitar/`, `/cannonball/` | `shor-og.jpg`, `hol-og.jpg`, `rap-og.jpg`, `guitar-og.jpg`, `cannonball-og.jpg` |
+| `/tiers/` and each `/tiers/<slug>/` | `tiers-og.jpg` and `tiers/<slug>.jpg` (the chain's fighter card); the daily ratings sync redraws these whenever a tier moves |
+
+`node tools/social-cards.js` redraws the cards in the last three rows plus the arcade card and the X header (`games`, `tiers`, `home` or `banner` for one group). A new game needs a card: add it to `GAMES` in that file (or make one by hand), point the page's `og:image` at it, and add it to `TILES` so it joins the arcade wall.
 
 **X keeps its first copy of a card for about a week.** If a link was posted before the card existed, X keeps showing the old one. To get the new card right away, post the link with something on the end, like `proofoffight.com/?x` or `proofoffight.com/?launch`: X treats it as a new link and fetches it fresh, and the game loads the same. Paste it into a draft post first and wait a few seconds to see the card before posting.
 

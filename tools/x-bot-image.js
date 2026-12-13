@@ -118,7 +118,7 @@ async function render(spec, out) {
   return out;
 }
 
-module.exports = { render };
+module.exports = { render, serve };
 
 if (require.main === module) {
   (async () => {
