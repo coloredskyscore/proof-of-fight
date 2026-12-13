@@ -10,9 +10,9 @@
 // Connecting (once, or again if the bot ever says the token is gone):
 //   node tools/x-auth.js url              prints the "Authorize" link and the verifier for the connect workflow
 //   the X Connect workflow (x-connect.yml) waits for the one-time code, trades it for tokens, saves them.
-// X's one-time code lasts 30 seconds, so whoever catches it (Claude, from the browser address bar) starts a second
-// X Connect run with only `code` filled in; the waiting run spots it by its title within two seconds, trades the
-// code in and deletes that run.
+// X's one-time code lasts 30 seconds. The /x-connect/ page shows it with a Copy button; paste it into a second
+// X Connect run (only `code` filled in, Run workflow form already open in another tab). The waiting run spots that
+// run by its title within two seconds, trades the code in and deletes the run.
 'use strict';
 const crypto = require('crypto'), { execSync } = require('child_process'), path = require('path');
 const ROOT = path.join(__dirname, '..');
