@@ -1,0 +1,43 @@
+# Every day: one post on @ProofOfFight, rotating through the games (tools/x-bot.js has the schedule).
+# Until the four X_* secrets are added (Settings > Secrets and variables > Actions), it only prints the post.
+# "Run workflow" in the Actions tab previews today's post without sending, unless you untick "Preview only".
+name: X bot
+on:
+  schedule:
+    - cron: '7 14 * * *'    # 14:07 UTC daily (9:07 AM New York in winter, 10:07 AM in summer), after the 11:17 ratings sync
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: 'Preview only (do not post)'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: x-bot
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # the history, to spot tier moves in the last 24 hours
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Next two weeks (for the log)
+        run: node tools/x-bot.js --week
+      - name: Post today's
+        env:
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          X_LINKS: ${{ vars.X_LINKS }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.preview }}" = "true" ]; then
+            node tools/x-bot.js
+          else
+            node tools/x-bot.js --post
+          fi
