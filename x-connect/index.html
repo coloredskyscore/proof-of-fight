@@ -27,9 +27,14 @@
       box.innerHTML = '<p><b>Quick, 30 seconds:</b> copy the code, paste it into the <b>code</b> box of the X Connect workflow, and press <b>Run workflow</b>.</p>' +
         '<div id="t">30</div><code id="c">' + esc(code) + '</code><button id="b">Copy code</button>' +
         '<a class="btn" href="https://github.com/coloredskyscore/proof-of-fight/actions/workflows/x-connect.yml" target="_blank" rel="noopener">Open X Connect</a>';
+      // Some in-app browsers block the clipboard: then select the code so Cmd+C / Ctrl+C copies it.
+      var sel = function () { var r = document.createRange(); r.selectNodeContents(document.getElementById('c')); var w = getSelection(); w.removeAllRanges(); w.addRange(r); };
       document.getElementById('b').onclick = function () {
-        navigator.clipboard.writeText(code).then(function () { document.getElementById('b').textContent = 'Copied!'; });
+        var b = document.getElementById('b');
+        if (navigator.clipboard) navigator.clipboard.writeText(code).then(function () { b.textContent = 'Copied!'; }, function () { sel(); b.textContent = 'Selected: press Cmd+C'; });
+        else { sel(); b.textContent = 'Selected: press Cmd+C'; }
       };
+      sel();
       setInterval(function () { var s = Math.max(0, Math.ceil((end - Date.now()) / 1000)), t = document.getElementById('t'); t.textContent = s; t.className = s < 10 ? 'late' : ''; }, 250);
     }
   </script>
