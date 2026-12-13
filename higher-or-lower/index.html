@@ -36,12 +36,16 @@
 
     <section id="start" class="panel">
       <p class="lead">One chain's tier is showing. Is the other one <b>higher</b> or <b>lower</b>?</p>
-      <p class="sub">Five matchups a day, the same for everyone. One miss and you're out. Tiers come from the <a href="tiers/">Crypto Tier List</a> (<span id="n">21</span> chains, S to F).</p>
+      <p class="sub">Five matchups a day, the same for everyone. One miss and you're out. Post your daily score to the leaderboard with three initials. Tiers come from the <a href="tiers/">Crypto Tier List</a> (<span id="n">21</span> chains, S to F).</p>
       <div class="go">
         <button id="go-daily" class="btn primary">Daily</button>
         <button id="go-endless" class="btn">Endless</button>
       </div>
       <p id="best" class="best"></p>
+      <div class="lbox">
+        <h3>Today's top players</h3>
+        <div id="s-board"><p class="bdim">Loading…</p></div>
+      </div>
       <noscript><p class="err">Higher or Lower needs JavaScript. The <a href="tiers/">tier list</a> works without it.</p></noscript>
     </section>
 
@@ -62,6 +66,16 @@
       <h2 id="o-title"></h2>
       <div id="o-score" class="oscore"></div>
       <p id="o-sub" class="sub"></p>
+      <div id="lbox" class="lbox" hidden>
+        <form id="post" class="post" hidden>
+          <label for="initials">Initials</label>
+          <input id="initials" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAA">
+          <button type="submit" class="btn small">Post score</button>
+        </form>
+        <p id="note" class="note" aria-live="polite"></p>
+        <h3>Today's top 10</h3>
+        <div id="board"></div>
+      </div>
       <div class="go">
         <button id="share" class="btn primary">Share</button>
         <a id="arena" class="btn arena" href="fight/" hidden>Settle it in the arena</a>

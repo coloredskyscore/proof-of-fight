@@ -84,10 +84,46 @@
     return g;
   }
 
+  // ---- The daily leaderboard: a round is its guesses, checked again on the score Worker ----
+  // Code: hol1.<date>.<guesses>.<sig>.<nonce>
+  //   guesses: one letter per answered matchup, h or l; it stops at the first miss or after five.
+  //   sig: a hash of that day's matchups, so the server can tell when the tiers changed under the round.
+  //   nonce: random per browser and day, so two players with the same guesses are two runs on the board.
+  function listSig(list) {
+    return hash(list.map(function (m) { return m.a.slug + '>' + m.b.slug + '@' + m.stat.id; }).join(',')).toString(36);
+  }
+  function dateTime(date) { return Date.parse(date + 'T12:00:00Z'); }
+  function guessesFor(list, results) {
+    return results.map(function (ok, i) { var a = list[i].answer; return (ok ? a : a === 'higher' ? 'lower' : 'higher').charAt(0); }).join('');
+  }
+  function encode(date, list, results, nonce) {
+    return 'hol1.' + date + '.' + guessesFor(list, results) + '.' + listSig(list) + '.' + nonce;
+  }
+  function decode(code) {
+    var m = /^hol1\.(\d{4}-\d{2}-\d{2})\.([hl]{1,5})\.([0-9a-z]{1,8})\.([0-9a-z]{4,12})$/.exec(String(code || ''));
+    if (!m || isNaN(dateTime(m[1])) || dayKey(dateTime(m[1])) !== m[1]) return null;
+    return { date: m[1], guesses: m[2], sig: m[3], nonce: m[4] };
+  }
+  // Plays the guesses against the day's matchups. Returns { score, num } or an error string.
+  function replay(data, R) {
+    var list = daily(data, dateTime(R.date));
+    if (listSig(list) !== R.sig) return 'tiers changed';
+    if (R.guesses.length > list.length) return 'bad round';
+    var score = 0;
+    for (var i = 0; i < R.guesses.length; i++) {
+      if (R.guesses.charAt(i) === list[i].answer.charAt(0)) score++;
+      else if (i !== R.guesses.length - 1) return 'bad round';      // nothing comes after a miss
+    }
+    if (score === R.guesses.length && score < ROUND) return 'round not finished';
+    return { score: score, num: dayNumber(dateTime(R.date)) };
+  }
+
   var HOL = { ORDER: ORDER, ROUND: ROUND, WIN: WIN, LOSS: LOSS, rng: rng, hash: hash, dayKey: dayKey, dayNumber: dayNumber,
-              stats: stats, value: value, matchup: matchup, daily: daily, grid: grid };
+              stats: stats, value: value, matchup: matchup, daily: daily, grid: grid,
+              listSig: listSig, encode: encode, decode: decode, replay: replay };
   if (typeof module !== 'undefined' && module.exports) { module.exports = HOL; return; }
   root.POF_HOL = HOL;
+  if (typeof document === 'undefined') return;   // on the score Worker only the rules above are needed
 
   /* ---------------- The page ---------------- */
   var $ = function (id) { return document.getElementById(id); };
@@ -98,6 +134,34 @@
 
   var data, save = load(), game = null, now = Date.now();
   var today = dayKey(now), num = dayNumber(now);
+
+  // ---------- Leaderboard (the score Worker the other games use; the quiz works without it) ----------
+  var API = 'https://pof-dip.brianboode.workers.dev';
+  var board = null;
+  function getBoard(cb, fresh) {
+    if (!fresh && board && Date.now() - board.at < 60000) { cb(board); return; }
+    // the server lets browsers cache the board for 30 s, so right after a post ask past that cache
+    fetch(API + '/hol/scores?board=hol-' + today + '&limit=10', fresh ? { cache: 'reload' } : undefined).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (j) {
+      board = { at: Date.now(), top: j.top || [], played: j.played || 0 }; cb(board);
+    }).catch(function () { cb(null); });
+  }
+  function postScore(code, initials, cb) {
+    fetch(API + '/hol/scores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code, initials: initials }) })
+      .then(function (r) { return r.json(); }).then(function (j) { cb(j && j.rank ? j : null, j && j.error); }).catch(function () { cb(null); });
+  }
+  function boardHtml(b, rows, mine) {
+    if (!b) return '<p class="bdim">The leaderboard is offline right now.</p>';
+    if (!b.top.length) return '<p class="bdim">Nobody has posted today\'s round yet. Be first.</p>';
+    var marked = false;
+    return '<ol class="lb">' + b.top.slice(0, rows).map(function (r, i) {
+      var me = !marked && mine && r.initials === mine.initials && r.score === mine.score; if (me) marked = true;
+      return '<li' + (me ? ' class="me"' : '') + '><span class="rk">' + (i + 1) + '</span><span class="in">' + esc(r.initials) + '</span><span class="sc">' + r.score + '/' + ROUND + '</span></li>';
+    }).join('') + '</ol>' + (b.played > b.top.length ? '<p class="bdim">' + b.played + ' posted today</p>' : '');
+  }
+  function showBoard(id, rows, fresh, mine) {
+    getBoard(function (b) { var el = $(id); if (el) el.innerHTML = boardHtml(b, rows, mine); }, fresh);
+  }
+  function nonce() { var s = ''; for (var i = 0; i < 8; i++) s += '0123456789abcdefghijklmnopqrstuvwxyz'.charAt(Math.floor(Math.random() * 36)); return s; }
 
   function face(c) {
     if (c.fighter) return '<img src="art/' + c.fighter + '-head.webp" alt="" width="96" height="96">';
@@ -152,7 +216,8 @@
     var ok = guess === m.answer;
     game.results.push(ok);
     if (game.mode === 'daily') {
-      save.daily = { date: today, num: num, results: game.results.slice(), done: !ok || game.results.length >= ROUND };
+      var keep = save.daily && save.daily.date === today && save.daily.nonce;
+      save.daily = { date: today, num: num, results: game.results.slice(), done: !ok || game.results.length >= ROUND, nonce: keep || nonce() };
       if (save.daily.done) record();
       store(save);
     } else if (ok) {
@@ -196,6 +261,7 @@
     if (isDaily) {
       $('o-score').innerHTML = '<span class="grid">' + grid(res) + '</span><b>' + score + '/' + ROUND + '</b>';
       $('o-sub').textContent = perfect ? 'Five for five. Few understand.' : 'Higher or Lower #' + num + '. New matchups tomorrow.';
+      leaderboard();
     } else {
       $('o-score').innerHTML = '<b>' + score + '</b><span class="lbl">in a row</span>';
       $('o-sub').textContent = 'Best streak: ' + (save.endlessBest || 0) + '.';
@@ -204,8 +270,38 @@
     var f = lost ? fighterFor(lastMatch || game.list[game.i]) : null;
     $('arena').hidden = !lost;
     $('arena').href = f ? 'fight/?as=' + f : 'fight/';
+    $('lbox').hidden = !isDaily;
     $('share').hidden = !isDaily;
     $('again').textContent = isDaily ? 'Play endless' : 'Go again';
+  }
+
+  // The end of a daily: post it with three initials, then show today's top 10.
+  function leaderboard() {
+    var d = save.daily, posted = d && d.posted;
+    $('post').hidden = !!posted || !d || !d.done;
+    $('initials').value = save.initials || '';
+    $('note').textContent = posted ? 'You are #' + posted + ' today.' : '';
+    $('board').innerHTML = '<p class="bdim">Loading…</p>';
+    showBoard('board', 10, false, posted ? { initials: save.initials, score: d.results.filter(Boolean).length } : null);
+  }
+  function post(e) {
+    e.preventDefault();
+    var d = save.daily, note = $('note'), ini = $('initials').value.toUpperCase().replace(/[^A-Z]/g, '');
+    if (!d || !d.done || d.posted || d.date !== today) return;
+    if (ini.length !== 3) { note.textContent = 'Three letters, please.'; return; }
+    save.initials = ini; store(save); note.textContent = 'Posting…';
+    var list = daily(data, now);
+    postScore(encode(today, list, d.results, d.nonce || (d.nonce = nonce())), ini, function (j, err) {
+      if (!j) {
+        note.textContent = err === 'pick other initials' ? 'Pick other initials.' : err === 'slow down' ? 'Too many posts. Wait a minute.' :
+          err === 'already posted' ? 'Those initials are already on today\'s board from here.' :
+          err === 'tiers changed' ? 'The tiers changed since this round loaded, so it can\'t be posted. Sorry!' : 'The leaderboard is offline right now.';
+        return;
+      }
+      d.posted = j.rank; store(save);
+      note.textContent = 'You are #' + j.rank + ' today.'; $('post').hidden = true;
+      showBoard('board', 10, true, { initials: ini, score: d.results.filter(Boolean).length });
+    });
   }
 
   function share() {
@@ -223,6 +319,7 @@
     $('go-daily').textContent = d && d.done ? 'Daily #' + num + ': ' + grid(d.results) : d ? 'Continue daily #' + num : 'Daily #' + num;
     $('best').textContent = save.endlessBest ? 'Best endless streak: ' + save.endlessBest : '';
     $('n').textContent = data.chains.length;
+    showBoard('s-board', 5);
   }
 
   function boot() {
@@ -231,6 +328,7 @@
     $('hi').onclick = function () { answer('higher'); };
     $('lo').onclick = function () { answer('lower'); };
     $('share').onclick = share;
+    $('post').onsubmit = post;
     $('again').onclick = function () { start('endless'); };
     $('home').onclick = function () { startScreen(); };
     document.addEventListener('keydown', function (e) {
