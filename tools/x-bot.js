@@ -2,7 +2,7 @@
 //   node tools/x-bot.js                 print today's post (dry run, nothing is sent)
 //   node tools/x-bot.js --week          print the next 14 days of posts
 //   node tools/x-bot.js --images=DIR    also render today's picture into DIR
-//   node tools/x-bot.js --post          send today's post with its picture (needs the four X_* secrets below)
+//   node tools/x-bot.js --post          send today's post with its picture (needs the X sign-in: see tools/x-auth.js)
 // Run daily by .github/workflows/x-bot.yml. No packages needed (Node 18+).
 //
 // The schedule (by UTC weekday) is in PLAN. A day where a chain moved tiers in the last 24 hours posts the
@@ -189,30 +189,38 @@ function oauthHeader(method, url, k, extra, nonce, ts) {
   o.oauth_signature = crypto.createHmac('sha1', pct(k.secret) + '&' + pct(k.tokenSecret)).update(base).digest('base64');
   return 'OAuth ' + Object.keys(o).sort().map((x) => pct(x) + '="' + pct(o[x]) + '"').join(', ');
 }
-function keys() {
+// Two ways in: OAuth 2.0 (X_CLIENT_ID + X_CLIENT_SECRET, see tools/x-auth.js; what new apps get), or the older
+// OAuth 1.0a keys (X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET) for apps that still have them.
+function keys1() {
   const k = { key: process.env.X_API_KEY, secret: process.env.X_API_SECRET, token: process.env.X_ACCESS_TOKEN, tokenSecret: process.env.X_ACCESS_SECRET };
   return k.key && k.secret && k.token && k.tokenSecret ? k : null;
 }
-async function xPost(url, k, body) {
-  const res = await fetch(url, { method: 'POST', headers: { authorization: oauthHeader('POST', url, k), 'content-type': 'application/json' }, body: JSON.stringify(body) });
+async function xPost(url, auth, body) {
+  const authorization = auth.bearer ? 'Bearer ' + auth.bearer : oauthHeader('POST', url, auth);
+  const res = await fetch(url, { method: 'POST', headers: { authorization, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const txt = await res.text();
   if (!res.ok) throw new Error('X said ' + res.status + ': ' + txt);
   return JSON.parse(txt);
 }
 // Upload the picture (POST /2/media/upload, base64 in JSON), then the post with it. If the picture fails, post the text alone.
 async function send(text, imageFile) {
-  const k = keys();
-  if (!k) { console.log('No X keys set, so nothing was sent (dry run).'); return; }
+  const XA = require('./x-auth.js');
+  let auth = null;
+  try { auth = XA.creds() ? { bearer: await XA.accessToken() } : keys1(); } catch (e) {
+    if (/not connected/.test(e.message)) { console.log(e.message + ' Nothing was sent.'); return; }
+    console.error(e.message); process.exit(1);
+  }
+  if (!auth) { console.log('No X sign-in set, so nothing was sent (dry run).'); return; }
   let media = null;
   if (imageFile) {
     try {
-      const up = await xPost('https://api.x.com/2/media/upload', k, { media: fs.readFileSync(imageFile).toString('base64'), media_category: 'tweet_image' });
+      const up = await xPost('https://api.x.com/2/media/upload', auth, { media: fs.readFileSync(imageFile).toString('base64'), media_category: 'tweet_image' });
       media = up.data && up.data.id;
       console.log('Image uploaded: ' + media);
     } catch (e) { console.error('Image upload failed, posting text only. ' + e.message); }
   }
   try {
-    const out = await xPost('https://api.x.com/2/tweets', k, media ? { text, media: { media_ids: [String(media)] } } : { text });
+    const out = await xPost('https://api.x.com/2/tweets', auth, media ? { text, media: { media_ids: [String(media)] } } : { text });
     console.log('Posted: ' + JSON.stringify(out));
   } catch (e) { console.error(e.message); process.exit(1); }
 }

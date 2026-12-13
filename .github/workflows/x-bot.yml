@@ -1,5 +1,6 @@
 # Every day: one post on @ProofOfFight, rotating through the games (tools/x-bot.js has the schedule).
-# Until the four X_* secrets are added (Settings > Secrets and variables > Actions), it only prints the post.
+# Until the bot is signed in to X (secrets X_CLIENT_ID + X_CLIENT_SECRET, then the X Connect workflow once;
+# see tools/x-auth.js), it only prints the post.
 # "Run workflow" in the Actions tab previews today's post without sending, unless you untick "Preview only".
 # Each run keeps today's picture as a download (x-bot-picture) on the run's page.
 name: X bot
@@ -13,9 +14,9 @@ on:
         type: boolean
         default: true
 permissions:
-  contents: read
+  contents: write   # to keep the rotating X sign-in token (encrypted) on the x-bot-state branch
 concurrency:
-  group: x-bot
+  group: x-token
   cancel-in-progress: false
 jobs:
   post:
@@ -35,6 +36,8 @@ jobs:
         run: node tools/x-bot.js --week
       - name: Post today's
         env:
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
           X_API_KEY: ${{ secrets.X_API_KEY }}
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
