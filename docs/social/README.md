@@ -8,7 +8,7 @@ Everything here is ready to paste. The images are in this folder; the launch cli
 |---|---|
 | Handle | [@ProofOfFight](https://x.com/ProofOfFight) (Reddit: [u/Proof-of-Fight](https://www.reddit.com/user/Proof-of-Fight)) |
 | Name | Proof of Fight |
-| Bio | A parody fighting game starring crypto founders. Five buttons, one bad decision per turn. New Daily Fight every day. Not affiliated with anyone in it. |
+| Bio | The only crypto project that ships every day. No token, no wallet, no roadmap. Just games. Not affiliated with anyone in it. (since Dec 13, 2026) |
 | Location | The mempool |
 | Website | proofoffight.com |
 | Profile photo | `x-profile.png` (800×800; X shows it as a circle) |
