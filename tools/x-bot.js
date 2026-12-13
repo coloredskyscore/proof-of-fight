@@ -1,7 +1,8 @@
 // The @ProofOfFight X bot: one post a day, rotating through the games so the feed stays fresh.
 //   node tools/x-bot.js                 print today's post (dry run, nothing is sent)
 //   node tools/x-bot.js --week          print the next 14 days of posts
-//   node tools/x-bot.js --post          send today's post (needs the four X_* secrets below)
+//   node tools/x-bot.js --images=DIR    also render today's picture into DIR
+//   node tools/x-bot.js --post          send today's post with its picture (needs the four X_* secrets below)
 // Run daily by .github/workflows/x-bot.yml. No packages needed (Node 18+).
 //
 // The schedule (by UTC weekday) is in PLAN. A day where a chain moved tiers in the last 24 hours posts the
@@ -89,11 +90,17 @@ const TEMPLATES = {
   ],
 };
 const SPOT_LINKS = ['lambo/', '51/', 'rap/', '', 'guitar/'];
+const SPOT_IMAGES = [
+  { type: 'page', path: 'lambo/' }, { type: 'page', path: '51/' },
+  { type: 'versus', a: 'toly', b: 'vitalik', aName: 'TOLY', bName: 'VITALIK', title: 'RAP BATTLE', sub: 'Three rounds. The crowd decides.' },
+  { type: 'element', path: '', selector: '#boombox .boombox' },
+  { type: 'poster', img: 'art/dustbin-guitar.webp', title: 'GUITAR BATTLE', sub: 'Shred against a founder over a real rock song' },
+];
 const CHAMP = {
-  dm: { board: (d) => '/dm/scores?board=dm-' + d, score: (r) => fmtTime(10000000 - r.score), page: 'doge/' },
-  sw: { board: (d) => '/sw/scores?board=sw-' + d, score: (r) => (r.score / 1000).toFixed(2), page: 'sui/' },
-  ride: { board: (d) => '/scores?board=daily-' + d, score: (r) => Math.round(r.score).toLocaleString('en-US'), page: 'ride/' },
-  st: { board: (d) => '/st/scores?board=st-' + d, score: (r) => Number(r.score).toLocaleString('en-US') + ' points', page: 'shor/' },
+  dm: { board: (d) => '/dm/scores?board=dm-' + d, score: (r) => fmtTime(10000000 - r.score), page: 'doge/', sub: (v) => 'Earth to the moon in ' + v },
+  sw: { board: (d) => '/sw/scores?board=sw-' + d, score: (r) => (r.score / 1000).toFixed(2), page: 'sui/', sub: (v) => v + ' out of 30' },
+  ride: { board: (d) => '/scores?board=daily-' + d, score: (r) => Math.round(r.score).toLocaleString('en-US'), page: 'ride/', sub: (v) => v + ' points on the Mystery Chart' },
+  st: { board: (d) => '/st/scores?board=st-' + d, score: (r) => Number(r.score).toLocaleString('en-US') + ' points', page: 'shor/', sub: (v) => v + ' on the Daily Chase' },
 };
 
 // Weekly plan by UTC weekday (0 = Sunday). Saturday alternates between two leaderboards by week.
@@ -102,28 +109,34 @@ const PLAN = { 0: 'spot', 1: 'hol', 2: 'champ:dm', 3: 'fight', 4: 'champ:sw', 5:
 // ---------- builders ----------
 function postHol(t, r) {
   const data = readJson('data/ratings.json'), m = H.daily(data, t)[0];
-  return fill(pick(r, TEMPLATES.hol), { n: H.dayNumber(t), a: m.a.name, A: m.a.name + ' $' + m.a.ticker, B: m.b.name + ' $' + m.b.ticker, ta: m.va.show, stat: m.stat.label }) + link('higher-or-lower/');
+  return { text: fill(pick(r, TEMPLATES.hol), { n: H.dayNumber(t), a: m.a.name, A: m.a.name + ' $' + m.a.ticker, B: m.b.name + ' $' + m.b.ticker, ta: m.va.show, stat: m.stat.label }) + link('higher-or-lower/'),
+    image: { type: 'hol' } };
 }
 function postFight(t, r) {
   const f = dailyFight(t);
-  return fill(pick(r, TEMPLATES.fight), { n: f.n, p: D.FIGHTERS[f.p].name, c: D.FIGHTERS[f.c].name }) + link('fight/');
+  const P = D.FIGHTERS[f.p].name, C = D.FIGHTERS[f.c].name;
+  return { text: fill(pick(r, TEMPLATES.fight), { n: f.n, p: P, c: C }) + link('fight/'),
+    image: { type: 'versus', a: f.p, b: f.c, aName: P.toUpperCase(), bName: C.toUpperCase(), title: 'DAILY FIGHT #' + f.n, sub: 'Same matchup, same luck for everyone today' } };
 }
 function postCard(t, r) {
   const data = readJson('data/ratings.json'), why = readJson('data/why-lines.json');
   const chains = data.chains.filter((c) => why[c.slug]);
   const week = Math.floor(t / (7 * 864e5)), c = chains[week % chains.length];  // a different chain each week, in turn
-  return fill(pick(r, TEMPLATES.card), { name: c.name, ticker: c.ticker, tt: c.tradfi.tier, ta: c.ai.tier, up: why[c.slug][0], down: why[c.slug][1] }) + link('tiers/' + c.slug + '/');
+  return { text: fill(pick(r, TEMPLATES.card), { name: c.name, ticker: c.ticker, tt: c.tradfi.tier, ta: c.ai.tier, up: why[c.slug][0], down: why[c.slug][1] }) + link('tiers/' + c.slug + '/'),
+    image: { type: 'card', slug: c.slug } };
 }
 function postSpot(t, r) {
   const week = Math.floor(t / (7 * 864e5)), i = week % TEMPLATES.spot.length;
-  return TEMPLATES.spot[i] + link(SPOT_LINKS[i]);
+  return { text: TEMPLATES.spot[i] + link(SPOT_LINKS[i]), image: SPOT_IMAGES[i] };
 }
 async function postChamp(game, t, r, get) {
   const g = CHAMP[game], y = day(t - 864e5);
   let top = null;
   try { const j = await get(API + g.board(y) + '&limit=1'); top = j && j.top && j.top[0]; } catch (e) { top = null; }
-  if (!top) return pick(r, TEMPLATES['invite_' + game]) + link(g.page);
-  return fill(pick(r, TEMPLATES['champ_' + game]), { who: top.initials, score: g.score(top) }) + link(g.page);
+  if (!top) return { text: pick(r, TEMPLATES['invite_' + game]) + link(g.page), image: { type: 'page', path: g.page } };
+  const score = g.score(top);
+  return { text: fill(pick(r, TEMPLATES['champ_' + game]), { who: top.initials, score }) + link(g.page),
+    image: { type: 'page', path: g.page, banner: { kicker: "YESTERDAY'S CHAMP", big: top.initials, sub: g.sub(score) } } };
 }
 
 // Tier moves in the last 24 hours: compare data/ratings.json now with the copy in git from a day ago.
@@ -140,11 +153,11 @@ function moveLines(old, now) {
   const before = Object.fromEntries(old.chains.map((c) => [c.slug, c])), out = [];
   for (const c of now.chains) {
     const o = before[c.slug];
-    if (!o) { out.push('🆕 ' + c.name + ' $' + c.ticker + ' joins: ' + c.tradfi.tier + ' tier TradFi, ' + c.ai.tier + ' tier AI agents'); continue; }
+    if (!o) { out.push({ axis: 'tradfi', line: '🆕 ' + c.name + ' $' + c.ticker + ' joins: ' + c.tradfi.tier + ' tier TradFi, ' + c.ai.tier + ' tier AI agents' }); continue; }
     for (const [ax, label] of [['tradfi', 'TradFi'], ['ai', 'AI agents']]) {
       if (o[ax].tier === c[ax].tier) continue;
       const up = H.ORDER[c[ax].tier] > H.ORDER[o[ax].tier];
-      out.push((up ? '⬆️ ' : '⬇️ ') + c.name + ' $' + c.ticker + ' ' + (up ? 'climbs' : 'drops') + ' from ' + o[ax].tier + ' to ' + c[ax].tier + ' on ' + label);
+      out.push({ axis: ax, line: (up ? '⬆️ ' : '⬇️ ') + c.name + ' $' + c.ticker + ' ' + (up ? 'climbs' : 'drops') + ' from ' + o[ax].tier + ' to ' + c[ax].tier + ' on ' + label });
     }
   }
   return out;
@@ -152,14 +165,13 @@ function moveLines(old, now) {
 
 async function build(t, get) {
   const r = rngFor(day(t)), moves = tierMoves(t);
-  if (moves.length) return { kind: 'tiermove', text: fill(pick(r, TEMPLATES.tiermove), { lines: moves.slice(0, 4).join('\n') }) + link('tiers/') };
+  if (moves.length) return { kind: 'tiermove', text: fill(pick(r, TEMPLATES.tiermove), { lines: moves.slice(0, 4).map((m) => m.line).join('\n') }) + link('tiers/'),
+    image: { type: 'tiers', axis: moves[0].axis } };
   let kind = PLAN[new Date(t).getUTCDay()];
   if (kind.includes('|')) { const opts = kind.split('|'); kind = opts[Math.floor(t / (7 * 864e5)) % opts.length]; }
-  if (kind === 'hol') return { kind, text: postHol(t, r) };
-  if (kind === 'fight') return { kind, text: postFight(t, r) };
-  if (kind === 'card') return { kind, text: postCard(t, r) };
-  if (kind === 'spot') return { kind, text: postSpot(t, r) };
-  return { kind, text: await postChamp(kind.split(':')[1], t, r, get) };
+  const p = kind === 'hol' ? postHol(t, r) : kind === 'fight' ? postFight(t, r) : kind === 'card' ? postCard(t, r) : kind === 'spot' ? postSpot(t, r)
+    : await postChamp(kind.split(':')[1], t, r, get);
+  return Object.assign({ kind }, p);
 }
 
 // X counts every link as 23 characters, whatever its length.
@@ -177,14 +189,37 @@ function oauthHeader(method, url, k, extra, nonce, ts) {
   o.oauth_signature = crypto.createHmac('sha1', pct(k.secret) + '&' + pct(k.tokenSecret)).update(base).digest('base64');
   return 'OAuth ' + Object.keys(o).sort().map((x) => pct(x) + '="' + pct(o[x]) + '"').join(', ');
 }
-async function send(text) {
+function keys() {
   const k = { key: process.env.X_API_KEY, secret: process.env.X_API_SECRET, token: process.env.X_ACCESS_TOKEN, tokenSecret: process.env.X_ACCESS_SECRET };
-  if (!k.key || !k.secret || !k.token || !k.tokenSecret) { console.log('No X keys set, so nothing was sent (dry run).'); return; }
-  const url = 'https://api.x.com/2/tweets';
-  const res = await fetch(url, { method: 'POST', headers: { authorization: oauthHeader('POST', url, k), 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
-  const body = await res.text();
-  if (!res.ok) { console.error('X said ' + res.status + ': ' + body); process.exit(1); }
-  console.log('Posted: ' + body);
+  return k.key && k.secret && k.token && k.tokenSecret ? k : null;
+}
+async function xPost(url, k, body) {
+  const res = await fetch(url, { method: 'POST', headers: { authorization: oauthHeader('POST', url, k), 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const txt = await res.text();
+  if (!res.ok) throw new Error('X said ' + res.status + ': ' + txt);
+  return JSON.parse(txt);
+}
+// Upload the picture (POST /2/media/upload, base64 in JSON), then the post with it. If the picture fails, post the text alone.
+async function send(text, imageFile) {
+  const k = keys();
+  if (!k) { console.log('No X keys set, so nothing was sent (dry run).'); return; }
+  let media = null;
+  if (imageFile) {
+    try {
+      const up = await xPost('https://api.x.com/2/media/upload', k, { media: fs.readFileSync(imageFile).toString('base64'), media_category: 'tweet_image' });
+      media = up.data && up.data.id;
+      console.log('Image uploaded: ' + media);
+    } catch (e) { console.error('Image upload failed, posting text only. ' + e.message); }
+  }
+  try {
+    const out = await xPost('https://api.x.com/2/tweets', k, media ? { text, media: { media_ids: [String(media)] } } : { text });
+    console.log('Posted: ' + JSON.stringify(out));
+  } catch (e) { console.error(e.message); process.exit(1); }
+}
+
+async function picture(p, file) {
+  if (!p.image) return null;
+  try { return await require('./x-bot-image.js').render(p.image, file); } catch (e) { console.error('No picture today: ' + e.message); return null; }
 }
 
 async function getJson(u) { const r = await fetch(u, { headers: { 'user-agent': 'proofoffight-bot' } }); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -194,16 +229,20 @@ module.exports = { build, moveLines, xLength, dailyFight, TEMPLATES, PLAN, oauth
 if (require.main === module) {
   (async () => {
     const args = process.argv.slice(2), now = Date.now();
+    const dir = (args.find((x) => x.startsWith('--images=')) || '').slice(9);   // also render the pictures into this folder
+    if (dir) fs.mkdirSync(dir, { recursive: true });
     if (args.includes('--week')) {
       for (let i = 0; i < 14; i++) {
         const t = now + i * 864e5, p = await build(t, getJson);
-        console.log('--- ' + day(t) + ' ' + new Date(t).toUTCString().slice(0, 3) + ' · ' + p.kind + ' · ' + xLength(p.text) + ' chars\n' + p.text + '\n');
+        console.log('--- ' + day(t) + ' ' + new Date(t).toUTCString().slice(0, 3) + ' · ' + p.kind + ' · ' + xLength(p.text) + ' chars · image: ' + (p.image ? JSON.stringify(p.image) : 'none') + '\n' + p.text + '\n');
       }
       return;
     }
     const p = await build(now, getJson);
     console.log('--- ' + day(now) + ' · ' + p.kind + ' · ' + xLength(p.text) + ' chars\n' + p.text + '\n');
     if (xLength(p.text) > 280) { console.error('Too long for X.'); process.exit(1); }
-    if (args.includes('--post')) await send(p.text);
+    const file = (args.includes('--post') || dir) ? await picture(p, path.join(dir || require('os').tmpdir(), 'x-post-' + day(now) + '.jpg')) : null;
+    if (file) console.log('Picture: ' + file);
+    if (args.includes('--post')) await send(p.text, file);
   })();
 }

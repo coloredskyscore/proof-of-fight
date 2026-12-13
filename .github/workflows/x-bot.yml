@@ -1,6 +1,7 @@
 # Every day: one post on @ProofOfFight, rotating through the games (tools/x-bot.js has the schedule).
 # Until the four X_* secrets are added (Settings > Secrets and variables > Actions), it only prints the post.
 # "Run workflow" in the Actions tab previews today's post without sending, unless you untick "Preview only".
+# Each run keeps today's picture as a download (x-bot-picture) on the run's page.
 name: X bot
 on:
   schedule:
@@ -26,6 +27,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Install a browser for the pictures
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
       - name: Next two weeks (for the log)
         run: node tools/x-bot.js --week
       - name: Post today's
@@ -37,7 +42,15 @@ jobs:
           X_LINKS: ${{ vars.X_LINKS }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.preview }}" = "true" ]; then
-            node tools/x-bot.js
+            node tools/x-bot.js --images=x-bot-preview
           else
-            node tools/x-bot.js --post
+            node tools/x-bot.js --post --images=x-bot-preview
           fi
+      - name: Keep today's picture (download it from this run's page)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x-bot-picture
+          path: x-bot-preview/
+          if-no-files-found: ignore
+          retention-days: 14
