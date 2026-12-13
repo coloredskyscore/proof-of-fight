@@ -54,6 +54,11 @@
     <p id="o-lesson" class="st-lesson"></p>
     <p class="st-score"><b id="o-blocks">0</b> blocks</p>
     <p id="o-best" class="st-best"></p>
+    <div id="o-lb" class="st-lb">
+      <form id="o-post" class="st-post"><label for="o-in">Initials</label><input id="o-in" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAA"><button type="submit" class="st-btn st-small">Post score</button></form>
+      <p id="o-note" class="st-note" aria-live="polite"></p>
+      <div id="o-board"></div>
+    </div>
     <div class="st-go">
       <button id="o-again" class="st-btn primary">Run again</button>
       <button id="o-share" class="st-btn">Share</button>
@@ -64,6 +69,7 @@
   </section>
 
   <script src="js/st-art.js"></script>
+  <script src="js/st-core.js"></script>
   <script src="js/st.js"></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "18725511f80d4503841c5fb7c4b7895b"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
