@@ -10,6 +10,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var Q = new URLSearchParams(location.search);
   var DEBUG = Q.has('debug'), AUTO = Q.has('auto');
+  var TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  var API = 'https://pof-dip.brianboode.workers.dev';   // the leaderboard server shared with the other games
   var EPOCH = Date.UTC(2026, 11, 12); // Daily Chase #1 = Dec 12, 2026 (UTC), launch day
   var STORE = 'pof-st';
   // Brian's Suno songs (leveled near -16 LUFS, 112 kbps). They loop with no gap through Web Audio. A song that can't load
@@ -24,9 +26,31 @@
   function dayNumber() { var d = new Date(); return Math.max(1, Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - EPOCH) / 864e5) + 1); }
   function todayBest() { return S.day === dayKey() ? (S.dayBest || 0) : 0; }
 
+  // ---------- leaderboard (Daily Chase only; the game works without it) ----------
+  var board = null;
+  function getBoard(cb, fresh) {
+    var date = dayKey();
+    if (!fresh && board && board.date === date && Date.now() - board.at < 60000) { cb(board); return; }
+    // the server lets browsers cache the board for 30 s, so right after a post ask past that cache
+    fetch(API + '/st/scores?board=st-' + date + '&limit=10', fresh ? { cache: 'reload' } : undefined).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (j) {
+      board = { at: Date.now(), date: date, top: j.top || [] }; cb(board);
+    }).catch(function () { cb(null); });
+  }
+  function postScore(code, initials, cb) {
+    fetch(API + '/st/scores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code, initials: initials }) })
+      .then(function (r) { return r.json(); }).then(function (j) { cb(j && j.rank ? j : null, j && j.error); }).catch(function () { cb(null); });
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function boardHtml(b, mine) {
+    if (!b) return '<p class="st-dim">The leaderboard is offline right now.</p>';
+    if (!b.top.length) return '<p class="st-dim">Nobody has posted today\'s chase yet. Be first.</p>';
+    return '<ol class="st-board">' + b.top.slice(0, 5).map(function (r, i) {
+      return '<li' + (mine && r.initials === mine.initials && r.score === mine.score ? ' class="me"' : '') + '><span class="rk">' + (i + 1) + '</span><span class="in">' + esc(r.initials) + '</span><span class="bl">' + Number(r.score).toLocaleString('en-US') + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  function showBoard(mine, fresh) { getBoard(function (b) { $('o-board').innerHTML = boardHtml(b, mine); }, fresh); }
+
   // ---------- random ----------
-  function hashString(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function makeRng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function h2(a, b) { var x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
@@ -53,14 +77,13 @@
   var OVER_LINES = ['Your keys are now everyone\'s keys.', 'Shor Thing 1, Keybee 0.', 'It factored you in 0.3 seconds.', 'Not your keys. Literally.', 'Should have gone post-quantum.', 'Your private key is now a public key.', 'Slurped, factored, exposed.'];
   // The run is a six-part B-movie. Each part is a place with its own hazards, and the Thing learns a new trick as it goes:
   // it splits in two from Part II and grabs along the floor from Part IV. After Part VI the film "ends" and starts over, faster.
-  var CHAPLEN = 16000; // 400 blocks a part
   var PARTS = [
-    { name: 'THE LAB', line: '3:07 AM. The quantum computer finished its first job. Something crawled out of it.', pool: ['puddle', 'barrel'] },
-    { name: 'THE PARKING LOT', line: 'Keybee made it outside. The fog rolled in. So did the wiggling.', pool: ['puddle', 'barrel', 'peel'] },
-    { name: 'THE EXPO HALL', line: 'The conference ended hours ago. The free lanyards are still hanging around.', pool: ['puddle', 'peel', 'hook'] },
-    { name: 'THE SUBWAY', line: 'Last train of the night. Hot wallets roll down the aisle. And now it can GRAB.', pool: ['barrel', 'hook', 'wallet'] },
-    { name: 'THE GRAVEYARD', line: 'Here lie the old keys that got exposed. Some of them are still restless.', pool: ['puddle', 'hands', 'barrel'] },
-    { name: 'THE VAULT', line: 'Cold storage. If Keybee can just reach the big round door...', pool: ['laser', 'puddle', 'hook'] }
+    { name: 'THE LAB', line: '3:07 AM. The quantum computer finished its first job. Something crawled out of it.' },
+    { name: 'THE PARKING LOT', line: 'Keybee made it outside. The fog rolled in. So did the wiggling.' },
+    { name: 'THE EXPO HALL', line: 'The conference ended hours ago. The free lanyards are still hanging around.' },
+    { name: 'THE SUBWAY', line: 'Last train of the night. Hot wallets roll down the aisle. And now it can GRAB.' },
+    { name: 'THE GRAVEYARD', line: 'Here lie the old keys that got exposed. Some of them are still restless.' },
+    { name: 'THE VAULT', line: 'Cold storage. If Keybee can just reach the big round door...' }
   ];
   var AGAIN_LINES = ['It came back. They always come back.', 'Keybee thought it was over. It was not over.', 'Same lab. Same night. Bigger Thing.'];
   // What the thing that got you was really about (shown on the game-over screen)
@@ -257,20 +280,21 @@
   }
 
   // ---------- game ----------
+  // The rules live in js/st-core.js (the leaderboard server replays runs with the same file). This part only feeds it
+  // the button once a tick, and turns what happened (S.ev) into sounds, Keybee's lines and captions.
+  var C = window.POF_ST_CORE;
   var G = null, eyes = A.googly(), phase = 'title', T = 0, idleT = 0, idleLine = null;
-  function speedAt(x) { return Math.min(520, 230 + x / 40 * 0.28); }
+  var want = false, tapped = false;   // the button: held now / pressed since the last tick (so a very quick tap still counts)
+  var speedAt = C.speedAt;
   function newGame(mode) {
-    var seed = mode === 'daily' ? hashString('shor-' + dayKey()) : (Math.random() * 4294967296) >>> 0;
-    G = {
-      mode: mode, rng: makeRng(seed), t: 0, dist: 0, gap: 150, armor: 0, h: 0, vy: 0, ground: true, hold: false, holdT: 0,
-      stumble: 0, slow: 0, spin: 0, ents: [], nextX: 560, idx: 0, nextTunnel: 0, nextGrab: 0, spawnCh: 0, bonus: 0, intro: 1.0, card: { c: 0, t: 3.2 }, lastHit: null,
-      bubble: null, cap: null, lineCd: 0, randT: 12, capT: 9, nearCd: 0, heavyT: 5, heartT: 0, chapter: 0,
-      daze: 0, catchT: 0, flash: 0, pq: 0, run: 0, squash: 0, autoHold: 0
-    };
-    G.ents.length = 0;
+    var seed = mode === 'daily' ? dayKey() : Math.floor(Math.random() * 2176782336).toString(36);
+    G = C.newRun(mode === 'daily' ? 'daily' : 'free', seed);
+    // the cosmetic side: lines, captions and their timers (random is fine here, the rules never read these)
+    G.bubble = null; G.cap = null; G.lineCd = 0; G.randT = 12; G.capT = 9; G.nearCd = 0; G.heavyT = 5; G.heartT = 0; G.catchT = 0; G.danger = 0;
+    want = false; tapped = false;
     eyes = A.googly();
   }
-  function blocks() { return G ? Math.floor(G.dist / 40) + G.bonus : 0; }
+  function blocks() { return G ? C.blocks(G) : 0; }
   function say(cat, force) {
     if (!G) return;
     if (!force && G.lineCd > 0) return;
@@ -280,62 +304,32 @@
   }
   function caption(text) { G.cap = { text: text, t: 2.4 }; }
 
-  function spawn() {
-    var r = G.rng, x = G.nextX, sp = speedAt(x), d = Math.min(1, x / 40 / 900), i = G.idx++;
-    var c = Math.floor(x / CHAPLEN);
-    if (c !== G.spawnCh) { G.spawnCh = c; G.nextX = Math.max(x, c * CHAPLEN + sp * 1.6); return; } // breathing room after a title card
-    var part = PARTS[c % PARTS.length], gapMul = 0.95 + r() * 0.9;
-    if (c >= 1 && i >= G.nextTunnel) {
-      if (!G.nextTunnel) G.nextTunnel = i;
-      G.ents.push({ type: 'tunnel', x: x, real: r() < 0.5 ? 'low' : 'high', state: 'wait', collapsed: false });
-      G.nextTunnel = i + (c >= 3 ? 7 : 9) + Math.floor(r() * 6);
-      gapMul += 2.2; // room for the hover
-    } else if (c >= 3 && i >= G.nextGrab) {
-      if (!G.nextGrab) G.nextGrab = i;
-      G.ents.push({ type: 'grab', x: x });
-      G.nextGrab = i + 6 + Math.floor(r() * 5);
-      gapMul += 0.8;
-    } else if (i % 5 === 2 && r() < 0.75) {
-      G.ents.push({ type: 'crystal', x: x, y: r() < 0.5 ? 22 : 94 });
-    } else {
-      var pool = i < 3 ? ['puddle', 'barrel'] : part.pool, type = pool[Math.floor(r() * pool.length)];
-      var e = { type: type, x: x };
-      if (type === 'laser') e.high = r() < 0.45;
-      if (type === 'hook' || e.high) { e.x += sp * 0.5; G.nextX += sp * 0.5; } // things you must NOT jump into get extra room before them
-      G.ents.push(e);
-      if (i > 6 && type !== 'laser' && type !== 'hook' && r() < 0.15 + d * 0.35) {
-        if (r() < 0.5) G.ents.push({ type: 'barrel', x: x + 38 });            // two close together: one long jump
-        else { G.ents.push({ type: r() < 0.5 ? 'puddle' : 'peel', x: x + sp * 0.92 }); gapMul += 0.9; } // land, then jump again
-      }
-    }
-    G.nextX += Math.max(sp * 0.85, sp * gapMul * (1 - 0.25 * d));
-  }
-  // [width, from height, to height] of each hazard's danger zone
-  var BOX = { puddle: [48, 0, 5], barrel: [26, 0, 34], peel: [20, 0, 10], wallet: [24, 0, 24], hands: [22, 0, 30], hook: [14, 82, 124], laserLow: [56, 4, 14], laserHigh: [56, 84, 94] };
+  function press() { if (phase !== 'run' || !G) return; want = true; tapped = true; }
+  function release() { want = false; }
 
-  function press() {
-    if (phase !== 'run' || !G) return;
-    if (G.card) { if (G.card.age > 0.6) G.card.t = Math.min(G.card.t, 0.25); return; } // a tap skips the title card
-    if (G.intro > 0.6) return;
-    G.hold = true;
-    if (G.ground && G.stumble <= 0) { G.vy = 620 * (1 - 0.04 * G.armor); G.ground = false; G.holdT = 0; G.squash = -0.6; sfx('jump'); }
-  }
-  function release() { if (G) G.hold = false; }
-
-  function hitBox() { var f = 1 + G.armor * 0.2; return { x0: G.dist - 10 * f, x1: G.dist + 10 * f, y0: G.h, y1: G.h + 72 + G.armor * 6 }; }
-  function overlap(b, x0, x1, y0, y1) { return b.x0 < x1 && b.x1 > x0 && b.y0 < y1 && b.y1 > y0; }
-
-  function damage(kind) {
-    G.lastHit = kind;
-    if (G.armor > 0) { G.armor--; G.gap -= 12; G.flash = 0.25; sfx('clang'); say('armorHit', true); return; }
-    G.stumble = 0.55; G.gap -= kind === 'tunnel' ? 50 : 38; sfx('thud'); say(kind === 'peel' ? 'slip' : 'hurt', true);
+  function events() {
+    G.ev.forEach(function (e) {
+      var k = e[0];
+      if (k === 'sfx') sfx(e[1], e[2]);
+      else if (k === 'say') say(e[1], e[2]);
+      else if (k === 'cap') caption(e[1]);
+      else if (k === 'puddle') { if (G.lineCd <= 0 && Math.random() < 0.5) say('puddle', true); }
+      else if (k === 'pqPuddle') { say('pqPuddle', true); noise(0.12, 0.25, 'lowpass', 1200, 400); }
+      else if (k === 'hands') tone('sine', 200, 90, 0.15, 0.2);
+      else if (k === 'go') { G.bubble = null; sfx('pop'); }
+      else if (k === 'card') {
+        G.card.again = pick(AGAIN_LINES); G.bubble = null; G.cap = null; sfx('staticBurst');
+        if (song && song.name === 'chase') song.src.playbackRate.setTargetAtTime(1 + Math.min(0.08, e[1] * 0.02), AC.currentTime, 0.5);
+      } else if (k === 'caught') caught();
+    });
+    G.ev.length = 0;
   }
 
   function step(dt) {
     T += dt;
     if (phase === 'title') { idleT -= dt; if (idleT <= 0) { idleT = 4 + Math.random() * 3; idleLine = { text: pick(LINES.idle), t: 1.8 }; } if (idleLine) idleLine.t -= dt; eyes.step(dt, Math.sin(T * 3) * 160, 0); return; }
     if (!G) return;
-    G.t += dt; G.lineCd -= dt; G.flash = Math.max(0, G.flash - dt);
+    G.lineCd -= dt; G.flash = Math.max(0, G.flash - dt);
     if (G.bubble && (G.bubble.t -= dt) <= 0) G.bubble = null;
     if (G.cap && (G.cap.t -= dt) <= 0) G.cap = null;
 
@@ -346,103 +340,14 @@
       return;
     }
     if (phase !== 'run') return;
-    if (G.card) {   // title card: the film pauses
-      G.card.t -= dt; G.card.age = (G.card.age || 0) + dt;
-      eyes.step(dt, Math.sin(G.t * 3) * 150, 0);
-      if (G.card.t <= 0) { G.card = null; G.bubble = null; }
-      return;
-    }
+    var hold = AUTO ? C.bot(G) : (want || tapped);
+    tapped = false;
+    C.play(G, hold);
+    events();
+    if (phase !== 'run') return;
+    if (G.card) { eyes.step(dt, Math.sin(G.t * 3) * 150, 0); return; }
 
-    var sp = speedAt(G.dist), ramp = 1;
-    if (G.intro > 0) { G.intro -= dt; ramp = Math.max(0, 1 - G.intro / 1.0); if (G.intro <= 0.9 && !G.started) { G.started = true; say('start', true); caption('[A WOBBLY THING APPROACHES]'); sfx('kazoo'); } }
-    var moved = sp * ramp * dt * (G.stumble > 0 ? 0.55 : 1);
-    G.dist += moved;
-    G.run += moved * 0.09;
-    if (G.stumble > 0) G.stumble -= dt;
-    if (G.slow > 0) G.slow -= dt;
-    if (G.spin > 0) G.spin -= dt;
-    if (G.daze > 0) G.daze -= dt;
-    G.squash *= Math.pow(0.001, dt);
-
-    // jump physics: holding while rising floats a bit longer
-    if (!G.ground) {
-      if (G.hold && G.vy > 0) G.holdT += dt;
-      var grav = (G.hold && G.vy > 0 && G.holdT < 0.25) ? 1150 : 2300;
-      G.vy -= grav * dt; G.h += G.vy * dt;
-      if (G.h <= 0) { G.h = 0; G.vy = 0; G.ground = true; G.squash = 0.8; sfx('land'); }
-    }
-
-    // course
-    while (G.nextX < G.dist + W + 220) spawn();
-    var b = hitBox();
-    for (var i = 0; i < G.ents.length; i++) {
-      var e = G.ents[i];
-      if (e.type === 'grab' && e.fired && e.ft < 1) e.ft += e.done ? dt : 0;
-      if (e.done) continue;
-      if (e.type === 'tunnel') {
-        // it floats in front of Keybee, undecided, for a moment; then it collapses and only the real copy stays
-        if (e.state === 'wait' && e.x - G.dist < W - PX + 40) { e.state = 'hover'; e.ht = 0; e.ax = e.x - G.dist; sfx('hiccup'); caption('[THE THING IS IN SUPERPOSITION]'); say('tunnel', true); }
-        if (e.state === 'hover') {
-          e.ht += dt;
-          var A0 = W - PX - 80;
-          e.x = G.dist + A0 + (e.ax - A0) * Math.max(0, 1 - e.ht / 0.35);
-          if (e.ht >= 1.3) { e.state = 'real'; e.collapsed = true; e.pt = 0; sfx('zap'); G.flash = 0.12; }
-        }
-        if (e.collapsed) {
-          e.pt += dt;
-          var y0 = e.real === 'low' ? 0 : 82, y1 = e.real === 'low' ? 44 : 130;
-          if (overlap(b, e.x - 22, e.x + 22, y0, y1)) { e.done = true; damage('tunnel'); caption('[QUANTUM GIGGLE]'); }
-        }
-      } else if (e.type === 'grab') {
-        // the Thing winds up, then shoots a long arm along the floor: be in the air when it arrives
-        var ahead = e.x - G.dist;
-        if (!e.warn && ahead < sp * 0.8) { e.warn = true; e.wt = 0; sfx('kazoo', true); }
-        if (e.warn) e.wt += dt;
-        if (!e.fired && ahead <= 0) { e.fired = true; e.ft = 0; sfx('slip'); }
-        if (e.fired) {
-          e.ft += dt;
-          if (e.ft < 0.3 && G.h < 14) { e.done = true; damage('grab'); caption('[GRABBY NOISES]'); }
-          if (e.ft >= 0.3) e.done = true;
-        }
-      } else if (e.type === 'crystal') {
-        if (overlap(b, e.x - 10, e.x + 10, e.y - 10, e.y + 10)) {
-          e.done = true; sfx('chime');
-          if (G.armor < 2) { G.armor++; G.pq = 0.6; say(G.armor === 2 ? 'armor2' : 'armor1', true); }
-          else { G.bonus += 25; say('bonus', true); }
-        }
-      } else {
-        if (e.type === 'wallet' && e.x - G.dist < W - PX + 60) { e.x -= 140 * dt; e.roll = (e.roll || 0) + dt * 9; }
-        if (e.type === 'hands') { if (e.x - G.dist < 170) e.rise = Math.min(1, (e.rise || 0) + dt * 5); if (e.rise > 0 && !e.popped) { e.popped = true; tone('sine', 200, 90, 0.15, 0.2); } if (!(e.rise > 0.5)) continue; }
-        var bx = BOX[e.type === 'laser' ? (e.high ? 'laserHigh' : 'laserLow') : e.type];
-        if (overlap(b, e.x - bx[0] / 2, e.x + bx[0] / 2, bx[1], bx[2])) {
-          e.done = true;
-          if (e.type === 'puddle') {
-            G.lastHit = 'puddle';
-            if (G.armor >= 2) { say('pqPuddle', true); noise(0.12, 0.25, 'lowpass', 1200, 400); }
-            else { G.gap -= 24; G.slow = 0.4; sfx('splat'); if (G.lineCd <= 0 && Math.random() < 0.5) say('puddle', true); }
-          } else {
-            if (e.type === 'peel') { G.spin = 0.6; sfx('slip'); }
-            if (e.type === 'laser') sfx('zap');
-            damage(e.type);
-          }
-        }
-      }
-    }
-    while (G.ents.length && G.ents[0].x < G.dist - PX - 120) G.ents.shift();
-
-    // the chase: running clean gains ground, armor weight and stumbles give it back
-    if (G.intro <= 0) {
-      var regain = Math.max(2.5, 14 - blocks() * 0.011) - G.armor * 4.5;
-      if (G.stumble > 0) regain = -45; else if (G.slow > 0) regain = -30;
-      if (G.daze > 0) regain = Math.max(regain, 30);
-      G.gap = Math.min(170, G.gap + regain * dt);
-      if (G.armor >= 1 && regain < 0 && G.stumble <= 0 && G.slow <= 0) { G.heavyT -= dt; if (G.heavyT <= 0) { G.heavyT = 6 + Math.random() * 4; say('heavy'); } }
-      if (G.gap <= 24) {
-        if (G.armor > 0) {
-          G.armor = 0; G.gap = 130; G.daze = 1.3; G.flash = 0.3; sfx('boing'); sfx('clang'); say('bounce', true); caption('[CONFUSED WOBBLING]');
-        } else { caught(); return; }
-      }
-    }
+    if (G.intro <= 0 && G.armor >= 1 && G.regain < 0 && G.stumble <= 0 && G.slow <= 0) { G.heavyT -= dt; if (G.heavyT <= 0) { G.heavyT = 6 + Math.random() * 4; say('heavy'); } }
     var danger = Math.max(0, Math.min(1, 1 - (G.gap - 24) / 80));
     G.danger = danger;
     G.nearCd -= dt;
@@ -451,31 +356,7 @@
     G.randT -= dt; if (G.randT <= 0) { G.randT = 14 + Math.random() * 9; say('random'); }
     G.capT -= dt; if (G.capT <= 0) { G.capT = 16 + Math.random() * 10; caption(pick(CAPTIONS)); if (Math.random() < 0.7) sfx('kazoo', danger < 0.4); }
 
-    var ch = Math.floor(G.dist / CHAPLEN);
-    if (ch !== G.chapter) { G.chapter = ch; G.card = { c: ch, t: ch % PARTS.length === 0 ? 4.2 : 3.2, again: pick(AGAIN_LINES) }; G.bubble = null; G.cap = null; sfx('staticBurst'); if (song && song.name === 'chase') song.src.playbackRate.setTargetAtTime(1 + Math.min(0.08, ch * 0.02), AC.currentTime, 0.5); }
-
-    eyes.step(dt, Math.sin(G.t * 11) * 500 + (G.ground ? 0 : 0), Math.abs(Math.sin(G.t * 9)) * -300);
-
-    if (AUTO) autopilot(sp);
-  }
-
-  function autopilot(sp) {
-    if (G.autoHold > 0) { G.autoHold -= 1 / 60; if (G.autoHold <= 0) release(); }
-    if (G.card || !G.ground) return;
-    for (var i = 0; i < G.ents.length; i++) {
-      var e = G.ents[i];
-      if (e.done || e.x < G.dist - 8) continue;
-      var dx = e.x - G.dist, lead = sp * 0.17;
-      if (dx > sp * 0.6) return;
-      var stay = e.type === 'hook' || (e.type === 'laser' && e.high) || (e.type === 'tunnel' && (!e.collapsed || e.real === 'high'));
-      if (stay) { if (dx < 60) return; continue; }       // don't jump into it, but look past it if it's still far
-      if (e.type === 'crystal') { if (e.y > 40 && G.armor < 2 && dx < lead) { press(); G.autoHold = 0.02; } return; }
-      if (e.type === 'grab') { if (dx < sp * 0.12) { press(); G.autoHold = 0.1; } return; }
-      if (e.type === 'wallet') lead += 140 * 0.17;
-      var far = e.type === 'barrel' && G.ents.some(function (o) { return o !== e && o.type === 'barrel' && o.x - e.x < 50 && o.x > e.x; });
-      if (dx < lead + (far ? 10 : 0) + (e.type === 'laser' ? 16 : 0)) { press(); G.autoHold = far || e.type === 'tunnel' ? 0.22 : 0.06; }
-      return;
-    }
+    eyes.step(dt, Math.sin(G.t * 11) * 500, Math.abs(Math.sin(G.t * 9)) * -300);
   }
 
   function caught() {
@@ -498,8 +379,29 @@
     $('o-part').textContent = 'Made it to Part ' + (ROMAN[G.chapter] || G.chapter + 1) + ': ' + titleCase(PARTS[G.chapter % PARTS.length].name) + (G.chapter >= PARTS.length ? ', again' : '');
     $('o-best').textContent = (newBest && S.runs > 1 ? 'New best! ' : '') + 'Best: ' + (S.best || 0).toLocaleString('en-US') + ' blocks' + (daily ? ' · Today: ' + S.dayBest.toLocaleString('en-US') : '');
     $('o-mode').textContent = daily ? 'DAILY CHASE #' + dayNumber() : 'ENDLESS';
+    // the Daily Chase can go on today's board: the server runs the whole chase again from the recorded taps
+    var run = { code: C.encode(G), score: n, posted: false };
+    lastRun = run;
+    $('o-lb').hidden = !daily || AUTO;
+    $('o-post').hidden = false; $('o-in').value = S.initials || ''; $('o-note').textContent = ''; $('o-board').innerHTML = '';
+    if (daily && !AUTO) showBoard();
     show('st-over');
   }
+  var lastRun = null;
+  $('o-post').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var r = lastRun, note = $('o-note'), ini = $('o-in').value.toUpperCase().replace(/[^A-Z]/g, '');
+    if (!r || r.posted || r.busy) return;
+    if (ini.length !== 3) { note.textContent = 'Three letters, please.'; return; }
+    S.initials = ini; save(); note.textContent = 'Checking your run\u2026'; r.busy = true;
+    $('o-in').blur();
+    postScore(r.code, ini, function (j, err) {
+      r.busy = false;
+      if (!j) { note.textContent = err === 'pick other initials' ? 'Pick other initials.' : err === 'slow down' ? 'Too many posts. Wait a minute.' : err === 'old daily chase' ? 'That chase is from another day.' : err ? 'The server could not replay that run.' : 'The leaderboard is offline right now.'; return; }
+      r.posted = true; note.textContent = 'You are #' + j.rank + ' today.'; $('o-post').hidden = true;
+      showBoard({ initials: ini, score: r.score }, true);
+    });
+  });
   function titleCase(n) { return n.toLowerCase().replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }); }
   function fakeKey() { var a = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz', s = '5K'; for (var i = 0; i < 30; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 
@@ -674,7 +576,7 @@
     var a = 0.08 + 0.06 * Math.sin(T * 3);
     g.fillStyle = 'rgba(255,40,50,' + a + ')'; g.fillRect(0, 0, W, GROUND);
     // the big round door at the end of the part
-    var c = G ? G.chapter : 0, doorX = (c + 1) * CHAPLEN - d + PX + 60;
+    var c = G ? G.chapter : 0, doorX = (c + 1) * C.CHAPLEN - d + PX + 60;
     if (doorX < W + 150 && doorX > -150) {
       g.fillStyle = '#3c4854'; g.beginPath(); g.arc(doorX, GROUND - 110, 105, 0, 7); g.fill();
       g.strokeStyle = '#8b98a6'; g.lineWidth = 8; g.stroke();
@@ -877,14 +779,14 @@
   // The title card between parts: an old-movie intertitle with a line of story
   function wrap(text, maxW) { var words = text.split(' '), lines = [], cur = ''; words.forEach(function (w) { var tr = cur ? cur + ' ' + w : w; if (g.measureText(tr).width > maxW && cur) { lines.push(cur); cur = w; } else cur = tr; }); if (cur) lines.push(cur); return lines; }
   function drawCard(cd) {
-    var c = cd.c, total = c % PARTS.length === 0 && c > 0 ? 4.2 : 3.2, age = cd.age || 0;
-    var a = Math.min(1, age * 4, cd.t * 4);
+    var c = cd.c, age = cd.age || 0, end = C.isEnd(c);
+    var a = Math.min(1, age * 4);
     g.globalAlpha = a;
     g.fillStyle = 'rgba(3,2,6,.9)'; g.fillRect(0, 0, W, H);
     g.strokeStyle = 'rgba(232,224,200,.5)'; g.lineWidth = 2; g.strokeRect(24, 24, W - 48, H - 48); g.strokeRect(30, 30, W - 60, H - 60);
     g.textAlign = 'center';
     var part = PARTS[c % PARTS.length], again = c >= PARTS.length, y0 = H * 0.3;
-    if (c > 0 && c % PARTS.length === 0 && age < 1.6) {
+    if (end && age < 1.6) {
       g.fillStyle = '#7dff5a'; g.font = '400 54px Creepster, Bungee, sans-serif'; g.fillText('THE END...?', W / 2, H * 0.48);
       g.fillStyle = '#e8e0c8'; g.font = '700 17px "Comic Neue", "Comic Sans MS", cursive'; g.fillText('Keybee reached the vault. The door was unlocked. Something was inside.', W / 2, H * 0.62);
     } else {
@@ -894,7 +796,11 @@
       g.fillText(part.name + (again ? ', AGAIN' : ''), W / 2, y0 + 50);
       g.fillStyle = '#e8e0c8'; g.font = '700 18px "Comic Neue", "Comic Sans MS", cursive';
       wrap(again ? cd.again : part.line, W - 120).forEach(function (ln, i) { g.fillText(ln, W / 2, y0 + 92 + i * 24); });
-      if (age > 0.6) { g.fillStyle = 'rgba(189,181,162,.6)'; g.font = '700 11px "JetBrains Mono", monospace'; g.fillText('TAP TO SKIP', W / 2, H - 44); }
+      if (age > (end ? 2.0 : 0.6)) {   // the film waits for the player: blink a prompt
+        var blink = 0.55 + 0.45 * Math.abs(Math.sin(T * 3));
+        g.fillStyle = 'rgba(125,255,90,' + blink + ')'; g.font = '400 16px Bungee, sans-serif';
+        g.fillText(TOUCH ? 'TAP TO RUN' : 'CLICK OR PRESS SPACE TO RUN', W / 2, H - 46);
+      }
     }
     if (age < 0.15) { for (var s = 0; s < 300; s++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.5)'; g.fillRect(Math.random() * W, Math.random() * H, 3, 2); } }
     g.globalAlpha = 1;
@@ -948,7 +854,7 @@
   window.addEventListener('pointerdown', onDown, { passive: false });
   window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
   window.addEventListener('keydown', function (e) {
-    if (e.repeat) return;
+    if (e.repeat || (e.target && e.target.tagName === 'INPUT')) return;
     var k = e.key;
     if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W') {
       if (phase === 'run') { e.preventDefault(); press(); }

@@ -230,7 +230,7 @@ def seo_files(data, why):
     urls += ['  <url><loc>%s%s</loc></url>' % (SITE, g[0]) for g in GAMES]
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                + '\n'.join(urls) + '\n</urlset>\n')
-    robots = 'User-agent: *\nAllow: /\nDisallow: /worker/\nDisallow: /tools/\n\nSitemap: %ssitemap.xml\n' % SITE
+    robots = 'User-agent: *\nAllow: /\nDisallow: /worker/\nDisallow: /tools/\nDisallow: /x-connect/\n\nSitemap: %ssitemap.xml\n' % SITE
     lines = ['# Proof of Fight', '',
              '> Free crypto games in the browser (no wallet, no sign-up), plus a crypto tier list that ranks every major blockchain S to F on fundamentals, not price.', '',
              '## Crypto tier list', '',

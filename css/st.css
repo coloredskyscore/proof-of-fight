@@ -33,4 +33,18 @@ body.playing .st-back { opacity: .45; }
 .st-score { margin: 2px 0 0; font: 400 16px 'Bungee', sans-serif; }
 .st-score b { font-size: 38px; color: #fff; font-weight: 400; }
 .st-end { margin: 8px 0 0; font: 400 22px 'Creepster', cursive; color: #7dff5a; letter-spacing: .1em; opacity: .85; }
-@media (max-height: 520px) { .st-how, .st-lesson { display: none; } .st-stamp { margin: 0; } .st-panel { gap: 6px; } }
+.st-over { overflow-y: auto; justify-content: safe center; }
+.st-lb { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(320px, 92vw); }
+.st-lb[hidden] { display: none; }
+.st-post { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.st-post[hidden] { display: none; }
+.st-post label { font: 400 11px 'Bungee', sans-serif; color: #bdb5a2; letter-spacing: .08em; }
+.st-post input { width: 78px; min-height: 40px; box-sizing: border-box; text-align: center; text-transform: uppercase; font: 400 18px 'Bungee', sans-serif; letter-spacing: .12em; color: #f3f0e8; background: #140e1c; border: 2px solid #5a3f78; border-radius: 10px; -webkit-user-select: text; user-select: text; }
+.st-btn.st-small { font-size: 12px; padding: 8px 12px; }
+.st-note { margin: 0; min-height: 16px; font-size: 14px; color: #ffe14a; }
+.st-board { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 3px; font-variant-numeric: tabular-nums; }
+.st-board li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 3px 10px; border-radius: 8px; background: rgba(255,255,255,.07); font: 700 14px 'JetBrains Mono', monospace; }
+.st-board li.me { background: rgba(125,255,90,.22); }
+.st-board .rk { color: #bdb5a2; } .st-board .in { font: 400 14px 'Bungee', sans-serif; letter-spacing: .08em; text-align: left; } .st-board .bl { color: #7dff5a; }
+.st-dim { margin: 0; font-size: 13px; color: #bdb5a2; }
+@media (max-height: 520px) { .st-how, .st-lesson, .st-key { display: none; } .st-stamp { margin: 0; font-size: 40px; border-width: 4px; padding: 2px 12px 4px; } .st-panel { gap: 6px; } .st-score b { font-size: 30px; } }

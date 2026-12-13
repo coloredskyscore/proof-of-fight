@@ -11,6 +11,11 @@ This is the document to build from. If a feature is not in **v1**, it does not g
 
 ## 0. Changes
 
+### Dec 13, 2026: Shor Thing tap-to-run cards and Daily Chase leaderboard
+- **Brian's call:** the title card before each part no longer moves on by itself; it waits for a tap, click or space ("TAP TO RUN").
+- **Leaderboard:** the rules moved to `js/st-core.js` (no screen-size dependence, no sin/cos), the game records the ticks where the button changed, and the Worker's `/st/scores` replays the whole chase and only stores it if Keybee is caught on the same tick with the same blocks. Board `st-YYYY-MM-DD`, most blocks first, `day` column = part reached. Initials + top 5 on the game-over screen, Daily Chase only. `node tools/st-sim.js` checks replays. Runs over 30 minutes can't be posted (`MAX_N`).
+- Endless courses got new seeds (short random strings); daily courses are unchanged.
+
 ### Dec 12, 2026: Shor Thing (proofoffight.com/shor)
 
 Brian's idea: a quantum monster you have to outrun or get "exposed", silly-looking with googly eyes and funny sounds, in a campy horror style. The name is a pun on Shor's algorithm (the math that breaks today's keys) and on creature-feature titles; it nods at the whole B-movie genre and copies no one film's look, setting or music. Its own page and look (`shor/index.html`, `css/st.css`), and a cabinet on the arcade. Tagline: "It came from the future. It wants your keys."
