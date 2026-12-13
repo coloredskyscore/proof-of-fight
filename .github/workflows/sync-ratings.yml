@@ -1,4 +1,5 @@
-# Every day: pull the latest chain ratings and rebuild the tier list (data/ratings.json, tiers/index.html).
+# Every day: pull the latest chain ratings and rebuild the tier list (data/ratings.json, tiers/index.html),
+# and when something moved, redraw the tier link cards so X previews show the new tiers.
 # Commits only when something changed, so most days it does nothing.
 name: Sync ratings
 on:
@@ -20,14 +21,30 @@ jobs:
           python-version: '3.12'
       - name: Pull ratings and rebuild the tier list
         run: python3 tools/sync-ratings.py
-      - name: Commit if anything changed
+      - name: Did anything change?
+        id: changed
         run: |
           if [ -z "$(git status --porcelain -- data/ratings.json tiers sitemap.xml robots.txt llms.txt)" ]; then
             echo "No change."
-            exit 0
+            echo "any=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "any=yes" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/setup-node@v4
+        if: steps.changed.outputs.any == 'yes'
+        with:
+          node-version: '20'
+      - name: Redraw the tier link cards (art/social/tiers-og.jpg, art/social/tiers/<slug>.jpg)
+        if: steps.changed.outputs.any == 'yes'
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node tools/social-cards.js tiers
+      - name: Commit if anything changed
+        if: steps.changed.outputs.any == 'yes'
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/ratings.json tiers sitemap.xml robots.txt llms.txt
+          git add data/ratings.json tiers sitemap.xml robots.txt llms.txt art/social
           git commit -m "Tier list: sync ratings"
           git push
