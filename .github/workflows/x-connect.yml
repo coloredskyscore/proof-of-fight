@@ -1,7 +1,7 @@
 # Signs the X bot in to @ProofOfFight (once; again only if the bot ever reports it is not connected).
 # 1. Start it with the verifier from `node tools/x-auth.js url <client id>`; it waits up to 10 minutes.
 # 2. Open the Authorize link, approve as @ProofOfFight; X redirects to proofoffight.com/x-connect/?code=...
-# 3. Within X's 30 seconds, start it again with only `code` filled in. The waiting run spots that run by its
+# 3. Within X's 30 seconds, start it again with only `code` filled in (the x-connect page has a Copy button). The waiting run spots that run by its
 #    title, trades the code for tokens, saves the refresh token (encrypted) on x-bot-state, and deletes the run.
 name: X Connect
 run-name: ${{ inputs.code != '' && format('xc {0}', inputs.code) || 'X Connect' }}

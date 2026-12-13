@@ -2,18 +2,36 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- Where X sends the browser after "Authorize" for the @ProofOfFight bot (tools/x-auth.js). Shows nothing secret. -->
+  <!-- Where X sends the browser after "Authorize" for the @ProofOfFight bot (tools/x-auth.js).
+       Shows the one-time code (good for 30 seconds, useless without the app's client secret) with a Copy button,
+       to paste into the X Connect workflow's "code" box. -->
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>X bot connected · Proof of Fight</title>
-  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0a12;color:#f6f3ff;font:500 18px system-ui,sans-serif;text-align:center;padding:20px}b{color:#ffd23f}</style>
+  <title>Connect the X bot · Proof of Fight</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0a12;color:#f6f3ff;font:500 18px system-ui,sans-serif;text-align:center;padding:20px}
+    b{color:#ffd23f} .box{max-width:640px;display:grid;gap:16px;justify-items:center}
+    code{display:block;max-width:100%;word-break:break-all;background:#201b2d;border:2px solid #3a3152;border-radius:10px;padding:12px;font:600 14px ui-monospace,monospace}
+    button,a.btn{font:700 18px system-ui;padding:12px 22px;border-radius:12px;border:0;background:#ffd23f;color:#1a1200;cursor:pointer;text-decoration:none}
+    #t{font:800 40px ui-monospace,monospace;color:#7bed6f} #t.late{color:#ff6b6b}
+  </style>
 </head>
 <body>
-  <p id="m">Working&hellip;</p>
+  <div class="box" id="box"><p>Nothing to do here.</p></div>
   <script>
-    var q = new URLSearchParams(location.search);
-    document.getElementById('m').innerHTML = q.get('error') ? 'X said: <b>' + q.get('error').replace(/[<&]/g, '') + '</b>. Nothing was connected.'
-      : q.get('code') ? '<b>Got it.</b> Finishing the sign-in. You can close this tab in a few seconds.' : 'Nothing to do here.';
+    var q = new URLSearchParams(location.search), box = document.getElementById('box');
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    if (q.get('error')) box.innerHTML = '<p>X said: <b>' + esc(q.get('error')) + '</b>. Nothing was connected.</p>';
+    else if (q.get('code')) {
+      var code = q.get('code'), end = Date.now() + 30000;
+      box.innerHTML = '<p><b>Quick, 30 seconds:</b> copy the code, paste it into the <b>code</b> box of the X Connect workflow, and press <b>Run workflow</b>.</p>' +
+        '<div id="t">30</div><code id="c">' + esc(code) + '</code><button id="b">Copy code</button>' +
+        '<a class="btn" href="https://github.com/coloredskyscore/proof-of-fight/actions/workflows/x-connect.yml" target="_blank" rel="noopener">Open X Connect</a>';
+      document.getElementById('b').onclick = function () {
+        navigator.clipboard.writeText(code).then(function () { document.getElementById('b').textContent = 'Copied!'; });
+      };
+      setInterval(function () { var s = Math.max(0, Math.ceil((end - Date.now()) / 1000)), t = document.getElementById('t'); t.textContent = s; t.className = s < 10 ? 'late' : ''; }, 250);
+    }
   </script>
 </body>
 </html>
