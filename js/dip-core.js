@@ -97,7 +97,7 @@
       var full = decode(pk.data);
       if (pk.upto) full = full.subarray(0, dayNum(pk.upto) - dayNum(pk.data.start) + 1);   // the file as it was that day
       var from = Math.floor(r() * Math.max(1, full.length - MYSTERY_ROOM));
-      var part = full.subarray(from), mch = pk.chain, mfut = scriptedFuture(rng(mch.future.seed || 42), full[full.length - 1], mch.future);
+      var part = full.subarray(from), mch = pk.chain, mf = pk.future || mch.future, mfut = scriptedFuture(rng(mf.seed || 42), full[full.length - 1], mf);
       real = part.length; day0 = dayNum(pk.data.start) + from;
       logs = new Float64Array(real + mfut.length);
       logs.set(part); logs.set(mfut, real);
