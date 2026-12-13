@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Burger DeFi, prototype (Dec 13, 2026). One self-contained page, all drawn in code. Not on the arcade yet. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Burger DeFi · Proof of Fight</title>
+  <meta name="description" content="Got liquidated? Burger DeFi is hiring. Stack the orders, put the fries in the bag, survive the lunch rush.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2a0f0a">
+  <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=JetBrains+Mono:wght@800&display=swap">
+  <style>
+  :root { --red: #d7262b; --mustard: #ffc72c; --cream: #fff4dc; --ink: #2a0f0a; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace; color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--ink); color: var(--cream); font-family: var(--mono); overflow: hidden; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #cv { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+  .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center;
+    background: radial-gradient(circle at 50% 30%, rgba(215, 38, 43, 0.92), rgba(42, 15, 10, 0.97) 70%); z-index: 3; }
+  .panel[hidden] { display: none; }
+  .logo { font: 400 clamp(44px, 13vw, 76px)/0.95 Bungee, var(--mono); color: var(--mustard); text-shadow: 0 5px 0 #8a1014, 0 9px 18px rgba(0,0,0,0.5); margin: 0; letter-spacing: 0.01em; }
+  .logo span { color: var(--cream); }
+  .tag { font-size: 14px; margin: 0; opacity: 0.95; }
+  .how { font-size: 12px; line-height: 1.6; opacity: 0.85; max-width: 330px; margin: 6px 0 0; }
+  .btn { font: 800 15px var(--mono); letter-spacing: 0.06em; color: var(--ink); background: var(--mustard); border: 0; border-radius: 12px; padding: 14px 22px; cursor: pointer; min-width: 220px; box-shadow: 0 4px 0 #b3860c; }
+  .btn.alt { background: var(--cream); box-shadow: 0 4px 0 #b9a98a; }
+  .btn small { display: block; font-size: 11px; opacity: 0.7; margin-top: 2px; }
+  .btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+  .best { font-size: 12px; opacity: 0.8; margin: 0; min-height: 1em; }
+  .big { font: 400 clamp(40px, 12vw, 60px) Bungee, var(--mono); color: var(--mustard); margin: 0; }
+  .stat { font-size: 13px; margin: 0; line-height: 1.7; }
+  .grid { font-size: 22px; letter-spacing: 2px; margin: 4px 0; word-break: break-all; max-width: 340px; }
+  .line { font-size: 13px; font-style: italic; opacity: 0.9; margin: 0; max-width: 320px; }
+  .note { font-size: 12px; min-height: 1em; margin: 0; color: var(--mustard); }
+  .chip { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4; font: 800 11px var(--mono); letter-spacing: 0.08em; color: var(--cream); text-decoration: none;
+    background: rgba(42, 15, 10, 0.75); border: 1px solid rgba(255, 244, 220, 0.3); border-radius: 10px; padding: 8px 11px; cursor: pointer; }
+  #back { left: max(12px, env(safe-area-inset-left, 0px)); }
+  #snd { right: max(12px, env(safe-area-inset-right, 0px)); }
+  </style>
+</head>
+<body>
+  <canvas id="cv" aria-label="Burger DeFi. Tap, click or press space to drop the swinging ingredient."></canvas>
+  <a id="back" class="chip" href="../">&larr; ARCADE</a>
+  <button id="snd" class="chip" aria-label="Sound on">SOUND ON</button>
+
+  <section id="title" class="panel">
+    <p class="tag">NOW HIRING: EX-TRADERS</p>
+    <h1 class="logo">BURGER<br><span>DeFi</span></h1>
+    <p class="tag">Got liquidated? Grab a hat.</p>
+    <button id="b-daily" class="btn">DAILY SHIFT <small id="t-day"></small></button>
+    <button id="b-practice" class="btn alt">PRACTICE SHIFT</button>
+    <p class="how">Tap to drop the swinging ingredient. Stack it straight or it topples.<br>Then put the fries in the bag.<br>Survive the lunch rush and the dinner rush.</p>
+    <p id="t-best" class="best"></p>
+  </section>
+
+  <section id="over" class="panel" hidden>
+    <p id="o-mode" class="tag"></p>
+    <p class="tag">SHIFT OVER · YOU EARNED</p>
+    <p id="o-tips" class="big">$0</p>
+    <p id="o-stats" class="stat"></p>
+    <p id="o-grid" class="grid"></p>
+    <p id="o-line" class="line"></p>
+    <p id="o-best" class="best"></p>
+    <button id="b-share" class="btn">COPY SHARE LINE</button>
+    <button id="b-again" class="btn alt">CLOCK IN AGAIN</button>
+    <p id="o-note" class="note" aria-live="polite"></p>
+  </section>
+
+<script>
+(function () {
+  'use strict';
+  // ---------- setup ----------
+  var W = 360, H = 640;                       // logical size; the canvas scales to fit
+  var cv = document.getElementById('cv'), cx = cv.getContext('2d');
+  var scale = 1, offX = 0, offY = 0;
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = window.innerWidth, h = window.innerHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    scale = Math.min(w / W, h / H) * dpr;
+    offX = (cv.width - W * scale) / 2; offY = (cv.height - H * scale) / 2;
+  }
+  window.addEventListener('resize', resize); resize();
+
+  var SHIFT = 180;                            // seconds, 9 AM to 9 PM
+  var EPOCH = Date.UTC(2026, 11, 14);         // Daily Shift #1 (move to launch day)
+  var dayNo = Math.floor((Date.now() - EPOCH) / 86400000) + 1;
+  var dayKey = new Date().toISOString().slice(0, 10);
+
+  function rng(seed) {                        // mulberry32
+    var a = 0; for (var i = 0; i < seed.length; i++) a = (Math.imul(a ^ seed.charCodeAt(i), 2654435761) + i) | 0;
+    return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+
+  // ---------- ingredients ----------
+  var ING = {
+    bun:     { w: 96, h: 16, c: '#e0a050', d: '#b87428', name: 'bottom bun' },
+    top:     { w: 98, h: 26, c: '#e8a957', d: '#b87428', name: 'top bun' },
+    patty:   { w: 92, h: 15, c: '#6b3a1e', d: '#4a2410', name: 'patty' },
+    cheese:  { w: 100, h: 7, c: '#ffcf33', d: '#e0a800', name: 'cheese' },
+    lettuce: { w: 102, h: 9, c: '#5fc04a', d: '#3a8f2a', name: 'lettuce' },
+    tomato:  { w: 84, h: 9, c: '#e8392f', d: '#a81e17', name: 'tomato' },
+    bacon:   { w: 96, h: 7, c: '#d4524a', d: '#f3b6a0', name: 'bacon' },
+    onion:   { w: 80, h: 7, c: '#efe6f4', d: '#9a6cb0', name: 'onion' },
+    pickle:  { w: 76, h: 6, c: '#7ea33a', d: '#4f6e1c', name: 'pickles' }
+  };
+  var FILL = ['cheese', 'lettuce', 'tomato', 'bacon', 'onion', 'pickle'];
+
+  // ---------- the day's customers ----------
+  var SKIN = ['#f1c7a0', '#e0a77a', '#c68654', '#8d5a36', '#5c3a22', '#f6d8bd'];
+  var HAIR = ['#2b1a10', '#6b3f1d', '#c9a04a', '#111', '#a33a1a', '#888', '#e8d6a0'];
+  var SHIRT = ['#2e6fd6', '#2aa876', '#d6862e', '#7a4fd6', '#444', '#c23b6b', '#1c8aa3'];
+  var HAPPY = ['Thanks!', 'Perfect!', 'Love it.', 'Nice!', 'Yum.', 'Wow, fast!'];
+  var MAD = ['Forget it.', 'I have a train!', 'Unbelievable.', 'Never again.', 'Ugh.'];
+  var LOSS = ['"I was early, not wrong."', '"It\'s not a loss until I sell."', '"Number go up. Eventually."', '"Should have taken profit."', '"Next cycle, for sure."', '"At least the fries are stable."'];
+
+  // Rush curve: how many seconds between customers at shift time t (0..180).
+  function gap(t) {
+    var h = 9 + t / 15;                       // clock hour
+    if (h >= 11.5 && h < 13.5) return 4.2;    // lunch rush
+    if (h >= 17 && h < 19.5) return 3.4;      // dinner rush
+    if (h >= 19.5) return 6.5;
+    return 8.5;
+  }
+  function rushAt(t) { var h = 9 + t / 15; return (h >= 11.5 && h < 13.5) ? 'LUNCH RUSH' : (h >= 17 && h < 19.5) ? 'DINNER RUSH' : ''; }
+
+  function makeDay(seed) {
+    var r = rng(seed), list = [], t = 2, n = 0, mevDue = 40 + r() * 30;
+    while (t < SHIFT - 6) {
+      var rush = rushAt(t), mev = t >= mevDue;
+      if (mev) mevDue = t + 45 + r() * 30;
+      var nf = mev ? 7 + Math.floor(r() * 3) : 1 + Math.floor(r() * (rush ? 3 : 2.4)) + (t > 100 ? 1 : 0);
+      var layers = ['bun'];
+      for (var i = 0; i < nf; i++) layers.push(i % 2 === 0 || r() < 0.35 ? (r() < 0.6 || mev ? 'patty' : FILL[Math.floor(r() * FILL.length)]) : FILL[Math.floor(r() * FILL.length)]);
+      if (layers[1] !== 'patty') layers[1] = 'patty';
+      layers.push('top');
+      list.push({
+        at: t, layers: layers, fries: mev || r() < 0.55, mev: mev, id: n++,
+        patience: (mev ? 34 : 18 + layers.length * 2.2) * (rush ? 0.85 : 1),
+        skin: SKIN[Math.floor(r() * SKIN.length)], hair: HAIR[Math.floor(r() * HAIR.length)], shirt: SHIRT[Math.floor(r() * SHIRT.length)],
+        style: Math.floor(r() * 4), glasses: r() < 0.25
+      });
+      t += gap(t) * (0.7 + r() * 0.6);
+    }
+    return list;
+  }
+
+  // ---------- sound (all code-made) ----------
+  var ac = null, muted = false;
+  try { muted = localStorage.getItem('pof-bd-mute') === '1'; } catch (e) {}
+  var sndBtn = document.getElementById('snd');
+  function sndLabel() { sndBtn.textContent = muted ? 'SOUND OFF' : 'SOUND ON'; sndBtn.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
+  sndLabel();
+  sndBtn.addEventListener('click', function (e) { e.stopPropagation(); muted = !muted; sndLabel(); try { localStorage.setItem('pof-bd-mute', muted ? '1' : '0'); } catch (e2) {} });
+  function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+  function tone(f, dur, type, vol, slide, delay) {
+    if (muted) return; var a = audio(); if (!a) return;
+    var t0 = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
+    g.gain.setValueAtTime(vol || 0.12, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  var SFX = {
+    drop: function () { tone(180, 0.09, 'triangle', 0.2, 90); },
+    perfect: function () { tone(880, 0.08, 'square', 0.08); tone(1320, 0.12, 'square', 0.08, 0, 0.07); },
+    miss: function () { tone(300, 0.35, 'sawtooth', 0.08, 60); },
+    topple: function () { tone(220, 0.6, 'sawtooth', 0.1, 40); tone(160, 0.6, 'square', 0.06, 30, 0.1); },
+    ching: function () { tone(1568, 0.07, 'square', 0.07); tone(2093, 0.25, 'square', 0.07, 0, 0.06); },
+    bell: function () { tone(1046, 0.6, 'sine', 0.18); tone(1046, 0.6, 'sine', 0.18, 0, 0.35); },
+    siren: function () { for (var i = 0; i < 3; i++) { tone(600, 0.32, 'sawtooth', 0.07, 1100, i * 0.62); tone(1100, 0.3, 'sawtooth', 0.07, 600, i * 0.62 + 0.31); } },
+    fries: function () { tone(523, 0.08, 'square', 0.08); tone(659, 0.08, 'square', 0.08, 0, 0.08); tone(784, 0.16, 'square', 0.08, 0, 0.16); },
+    walk: function () { tone(392, 0.2, 'triangle', 0.1, 330); tone(311, 0.35, 'triangle', 0.1, 262, 0.2); }
+  };
+
+  // ---------- game state ----------
+  var S = null, mode = 'title';
+  function newShift(daily) {
+    var seed = daily ? 'bd-' + dayKey : 'bd-p-' + Date.now();
+    S = {
+      daily: daily, day: makeDay(seed), next: 0, t: 0, queue: [], cur: null,
+      stack: [], swing: 0, falling: null, phase: 'stack', crane: 0, fries: null,
+      tips: 0, streak: 0, best: 0, served: 0, perfect: 0, walked: 0, toppled: 0, grid: [],
+      fx: [], banner: null, shake: 0, alarm: 0, lastRush: '', sway: 0, swayV: 0, slide: null
+    };
+    mode = 'intro'; S.introT = 0;
+  }
+
+  function startOrder() {
+    S.cur = S.queue.length ? S.queue[0] : null;
+    S.stack = []; S.phase = 'stack'; S.layer = 0; S.acc = []; S.sway = 0; S.swayV = 0;
+    if (S.cur && S.cur.mev && !S.cur.alarmed) { S.cur.alarmed = true; }
+  }
+  function nextIng() { return S.cur ? S.cur.layers[S.layer] : null; }
+  function stackTopX() { return S.stack.length ? S.stack[S.stack.length - 1].x : 0; }
+  function stackTopY() { var y = PLATE_Y; for (var i = 0; i < S.stack.length; i++) y -= ING[S.stack[i].k].h; return y; }
+  var PLATE_Y = 566, CENTER = 150, CRANE_Y = 226, BAG_X = 290;
+
+  function swingSpeed() {
+    var base = 2.3 + S.t / SHIFT * 0.9;
+    if (rushAt(S.t)) base *= 1.18;
+    if (S.cur && S.cur.mev) base *= 1.08;
+    return base;
+  }
+  function craneX() { return S.phase === 'fries' ? 250 + Math.sin(S.swing) * 75 : CENTER + Math.sin(S.swing) * 105; }
+
+  function popText(txt, x, y, col, size) { S.fx.push({ txt: txt, x: x, y: y, col: col || '#fff4dc', size: size || 18, life: 1.1 }); }
+
+  function tap() {
+    if (mode === 'intro') { mode = 'play'; audio(); return; }
+    if (mode !== 'play' || !S.cur || S.falling || S.slide) return;
+    audio();
+    if (S.phase === 'stack') S.falling = { k: nextIng(), x: craneX() - CENTER, y: CRANE_Y + 20, v: 0 };
+    else if (S.phase === 'fries') S.falling = { k: 'fries', x: craneX(), y: CRANE_Y + 20, v: 0 };
+  }
+
+  function land(f) {
+    if (f.k === 'fries') {
+      var off = Math.abs(f.x - BAG_X);
+      if (off < 24) { S.tips += 2 * (1 + Math.min(S.streak, 8) * 0.1); popText('FRIES IN THE BAG!', BAG_X - 40, 430, '#ffc72c', 20); SFX.fries(); S.cur.friesOk = true; }
+      else { popText('Fries on the floor', BAG_X - 30, 440, '#ff8a80', 15); SFX.miss(); S.cur.friesOk = false; S.spill = { x: f.x, t: 1 }; }
+      finishOrder(true);
+      return;
+    }
+    var ing = ING[f.k], top = S.stack.length ? ING[S.stack[S.stack.length - 1].k] : ING.bun;
+    var tx = S.stack.length ? stackTopX() : 0, off = f.x - tx;
+    var limit = S.stack.length ? (Math.min(ing.w, top.w) / 2) * 0.85 : 44;   // first bun must land on the plate
+    if (Math.abs(off) > limit) {                     // slid off: lose it, try that layer again
+      SFX.miss(); popText('MISS', CENTER + f.x - 18, stackTopY() - 10, '#ff8a80', 18);
+      S.drops = S.drops || []; S.drops.push({ k: f.k, x: CENTER + f.x, y: stackTopY(), v: -120, vx: off > 0 ? 160 : -160, r: 0 });
+      S.acc.push(0); S.streak = 0; S.swayV += off > 0 ? 2 : -2;
+      return;
+    }
+    var x = f.x, acc;
+    if (Math.abs(off) < 4) { x = tx; acc = 1; SFX.perfect(); popText('PERFECT', CENTER + x - 34, stackTopY() - 18, '#ffc72c', 17); }
+    else { acc = 1 - Math.abs(off) / limit; SFX.drop(); }
+    S.acc.push(acc);
+    S.stack.push({ k: f.k, x: x });
+    S.swayV += off * 0.06;
+    // Topple: the stack's center of weight drifts too far from the bottom bun.
+    var com = 0, m = 0; for (var i = 1; i < S.stack.length; i++) { var w = ING[S.stack[i].k].w; com += S.stack[i].x * w; m += w; }
+    if (m && Math.abs(com / m - S.stack[0].x) > 30) { topple(); return; }
+    S.layer++;
+    if (S.layer >= S.cur.layers.length) {
+      if (S.cur.fries) { S.phase = 'fries'; S.swing = Math.PI / 2 * (Math.random() < 0.5 ? 1 : -1); }
+      else finishOrder(false);
+    }
+  }
+
+  function topple() {
+    SFX.topple(); S.shake = 0.5; S.toppled++; S.streak = 0;
+    popText('TOPPLED!', CENTER - 48, 380, '#ff5a4e', 26);
+    S.drops = S.drops || [];
+    S.stack.forEach(function (l, i) { S.drops.push({ k: l.k, x: CENTER + l.x, y: PLATE_Y - i * 12, v: -200 - i * 20, vx: (Math.random() - 0.5) * 340, r: 0 }); });
+    S.stack = []; S.layer = 0; S.acc = [];
+    popText('Start it over', CENTER - 50, 410, '#fff4dc', 14);
+  }
+
+  function finishOrder(withFries) {
+    var o = S.cur, n = S.acc.length ? S.acc.reduce(function (a, b) { return a + b; }, 0) / S.acc.length : 0;
+    var perfect = n > 0.9 && (!o.fries || o.friesOk);
+    var base = (o.mev ? 30 : 0) + o.layers.length * 1.5;
+    var speed = Math.max(0, o.left / o.patience);
+    var tip = base * (0.4 + 0.6 * n) * (0.7 + 0.6 * speed) * (1 + Math.min(S.streak, 8) * 0.1);
+    tip = Math.round(tip * 100) / 100;
+    S.tips += tip; S.served++;
+    if (perfect) { S.perfect++; S.streak++; S.best = Math.max(S.best, S.streak); } else if (n < 0.6) S.streak = 0;
+    S.grid.push(o.mev ? (perfect ? '🥪' : '🍔') : perfect ? '⭐' : '🍔');
+    SFX.ching(); popText('+$' + tip.toFixed(2), 40, 300, '#7dff9a', 22);
+    o.say = HAPPY[o.id % HAPPY.length]; o.sayT = 1.6; o.done = true;
+    S.slide = { stack: S.stack.slice(), t: 0, fries: withFries };
+    S.queue.shift(); S.leaving = S.leaving || []; S.leaving.push(o);
+    S.cur = null; S.stack = [];
+  }
+
+  function walkout(o) {
+    S.walked++; S.streak = 0; S.grid.push('💀'); SFX.walk();
+    o.say = MAD[o.id % MAD.length]; o.sayT = 1.6; o.mad = true;
+    S.leaving = S.leaving || []; S.leaving.push(o);
+    var i = S.queue.indexOf(o); S.queue.splice(i, 1);
+    if (S.cur === o) { S.cur = null; S.stack = []; S.falling = null; popText('WALKED OUT', CENTER - 56, 400, '#ff5a4e', 20); }
+  }
+
+  // ---------- update ----------
+  function update(dt) {
+    if (mode === 'intro') { S.introT += dt; if (S.introT > 3.2) mode = 'play'; return; }
+    if (mode !== 'play') return;
+    S.t += dt;
+    // Customers arrive (up to 4 in line).
+    while (S.next < S.day.length && S.day[S.next].at <= S.t) {
+      var c = S.day[S.next++];
+      if (S.queue.length < 4) { c.left = c.patience; S.queue.push(c); if (c.mev) { S.alarm = 2.6; S.banner = { txt: 'MEV SANDWICH INCOMING', t: 2.6, col: '#ff2b2b' }; SFX.siren(); } }
+      else { S.walked++; S.grid.push('💀'); }
+    }
+    var r = rushAt(S.t);
+    if (r && r !== S.lastRush) { S.banner = { txt: r + '!', t: 2.2, col: '#ffc72c' }; SFX.bell(); }
+    S.lastRush = r;
+    S.queue.slice().forEach(function (o) { o.left -= dt * (o === S.cur ? 0.8 : 1); if (o.left <= 0) walkout(o); });
+    if (!S.cur && S.queue.length && !S.slide) startOrder();
+    if (S.cur) S.swing += dt * swingSpeed();
+    // Falling ingredient.
+    if (S.falling) {
+      var f = S.falling; f.v += 2600 * dt; f.y += f.v * dt;
+      var targetY = f.k === 'fries' ? 470 : stackTopY() - ING[f.k].h;
+      if (f.y >= targetY) { S.falling = null; land(f); }
+    }
+    // Stack sway (a damped spring), tossed by off-center drops.
+    S.swayV += -S.sway * 60 * dt; S.swayV *= Math.pow(0.04, dt); S.sway += S.swayV * dt;
+    (S.drops || []).forEach(function (d) { d.v += 1400 * dt; d.y += d.v * dt; d.x += d.vx * dt; d.r += d.vx * dt * 0.02; });
+    S.drops = (S.drops || []).filter(function (d) { return d.y < H + 60; });
+    if (S.slide) { S.slide.t += dt * 1.8; if (S.slide.t >= 1) S.slide = null; }
+    (S.leaving || []).forEach(function (o) { o.sayT -= dt; });
+    S.leaving = (S.leaving || []).filter(function (o) { return o.sayT > 0; });
+    S.fx.forEach(function (p) { p.life -= dt; p.y -= 30 * dt; });
+    S.fx = S.fx.filter(function (p) { return p.life > 0; });
+    if (S.banner) { S.banner.t -= dt; if (S.banner.t <= 0) S.banner = null; }
+    if (S.alarm > 0) S.alarm -= dt;
+    if (S.shake > 0) S.shake -= dt;
+    if (S.spill) { S.spill.t -= dt * 0.7; if (S.spill.t <= 0) S.spill = null; }
+    if (S.t >= SHIFT) endShift();
+  }
+
+  // ---------- drawing ----------
+  function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
+
+  function drawIng(k, x, y, s, eyes, worry) {           // x = center, y = top of the layer
+    var g = ING[k] || { w: 40, h: 30 }; s = s || 1; var w = g.w * s, h = g.h * s, L = x - w / 2;
+    cx.save();
+    if (k === 'top') {
+      cx.fillStyle = g.c; cx.beginPath(); cx.moveTo(L, y + h); cx.quadraticCurveTo(L, y - 2 * s, x, y - 2 * s); cx.quadraticCurveTo(L + w, y - 2 * s, L + w, y + h); cx.closePath(); cx.fill();
+      cx.fillStyle = g.d; cx.fillRect(L + 2 * s, y + h - 4 * s, w - 4 * s, 4 * s);
+      cx.fillStyle = '#fff6d6'; for (var i = 0; i < 7; i++) { cx.beginPath(); cx.ellipse(L + w * (0.18 + i * 0.11), y + h * (0.35 + (i % 2) * 0.22), 2.6 * s, 1.4 * s, 0.4, 0, 7); cx.fill(); }
+    } else if (k === 'bun') {
+      cx.fillStyle = g.c; rr(L, y, w, h, 6 * s); cx.fill(); cx.fillStyle = g.d; cx.fillRect(L + 3 * s, y + h - 4 * s, w - 6 * s, 3 * s);
+    } else if (k === 'cheese') {
+      cx.fillStyle = g.c; cx.fillRect(L, y, w, h); cx.beginPath(); cx.moveTo(L + w * 0.15, y + h); cx.lineTo(L + w * 0.22, y + h + 8 * s); cx.lineTo(L + w * 0.29, y + h); cx.moveTo(L + w * 0.7, y + h); cx.lineTo(L + w * 0.76, y + h + 11 * s); cx.lineTo(L + w * 0.82, y + h); cx.fill();
+    } else if (k === 'lettuce') {
+      cx.fillStyle = g.c; cx.beginPath(); cx.moveTo(L, y + h * 0.5);
+      for (var j = 0; j <= 10; j++) cx.quadraticCurveTo(L + w * (j - 0.5) / 10, y + (j % 2 ? -2 : h + 3) * s, L + w * j / 10, y + h * 0.5);
+      cx.lineTo(L + w, y + h); cx.lineTo(L, y + h); cx.fill(); cx.fillStyle = g.d; cx.fillRect(L + 4, y + h - 2 * s, w - 8, 2 * s);
+    } else if (k === 'tomato') {
+      cx.fillStyle = g.c; rr(L, y, w / 2 - 1, h, 4 * s); cx.fill(); rr(x + 1, y, w / 2 - 1, h, 4 * s); cx.fill();
+      cx.fillStyle = '#ffd0c0'; cx.fillRect(L + w * 0.2, y + h * 0.4, 3 * s, 2 * s); cx.fillRect(x + w * 0.25, y + h * 0.4, 3 * s, 2 * s);
+    } else if (k === 'bacon') {
+      cx.fillStyle = g.c; cx.beginPath(); cx.moveTo(L, y + h);
+      for (var b = 0; b <= 8; b++) cx.lineTo(L + w * b / 8, y + (b % 2 ? 0 : 3 * s));
+      cx.lineTo(L + w, y + h); cx.closePath(); cx.fill(); cx.fillStyle = g.d; cx.fillRect(L + 2, y + h * 0.45, w - 4, 1.6 * s);
+    } else if (k === 'onion') {
+      cx.strokeStyle = g.d; cx.lineWidth = 2.4 * s; cx.fillStyle = g.c;
+      for (var o2 = 0; o2 < 3; o2++) { cx.beginPath(); cx.ellipse(L + w * (0.2 + o2 * 0.3), y + h / 2, w * 0.16, h / 2, 0, 0, 7); cx.fill(); cx.stroke(); }
+    } else if (k === 'pickle') {
+      cx.fillStyle = g.c; cx.strokeStyle = g.d; cx.lineWidth = 1.4 * s;
+      for (var p = 0; p < 4; p++) { cx.beginPath(); cx.ellipse(L + w * (0.13 + p * 0.25), y + h / 2, w * 0.11, h / 2 + 1, 0, 0, 7); cx.fill(); cx.stroke(); }
+    } else if (k === 'fries') {
+      cx.fillStyle = '#ffd84a'; for (var fr = 0; fr < 7; fr++) cx.fillRect(x - 17 * s + fr * 5 * s, y - 12 * s + (fr % 3) * 3 * s, 4 * s, 20 * s);
+      cx.fillStyle = '#d7262b'; cx.beginPath(); cx.moveTo(x - 20 * s, y + 2 * s); cx.lineTo(x + 20 * s, y + 2 * s); cx.lineTo(x + 15 * s, y + 30 * s); cx.lineTo(x - 15 * s, y + 30 * s); cx.closePath(); cx.fill();
+      cx.fillStyle = '#ffc72c'; cx.font = '800 ' + (9 * s) + 'px ' + 'JetBrains Mono, monospace'; cx.textAlign = 'center'; cx.fillText('B', x, y + 20 * s);
+    } else {                                  // patty
+      cx.fillStyle = g.c; rr(L, y, w, h, 7 * s); cx.fill(); cx.fillStyle = g.d;
+      for (var q = 0; q < 6; q++) cx.fillRect(L + 10 * s + q * 13 * s, y + 4 * s + (q % 2) * 5 * s, 6 * s, 2 * s);
+    }
+    if (eyes) googly(x, y + (k === 'top' ? h * 0.4 : k === 'fries' ? -2 : h / 2), s, worry);
+    cx.restore();
+  }
+  function googly(x, y, s, worry) {
+    var t = performance.now() / 1000, jig = Math.sin(t * 9) * 1.6;
+    [-9, 9].forEach(function (dx, i) {
+      cx.fillStyle = '#fff'; cx.strokeStyle = '#111'; cx.lineWidth = 1.3;
+      cx.beginPath(); cx.arc(x + dx * s, y, 7 * s, 0, 7); cx.fill(); cx.stroke();
+      cx.fillStyle = '#111'; cx.beginPath(); cx.arc(x + dx * s + (worry ? (i ? -2 : 2) : jig), y + (worry ? 3 : 1.5), 3.3 * s, 0, 7); cx.fill();
+    });
+    if (worry) { cx.strokeStyle = '#111'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y + 13 * s, 4 * s, Math.PI, 0); cx.stroke(); }
+  }
+
+  function drawCustomer(o, x, y, s) {
+    var mad = o.mad || (o.left !== undefined && o.left / o.patience < 0.25 && !o.done), happy = o.done;
+    cx.save(); cx.translate(x, y); cx.scale(s, s);
+    cx.fillStyle = o.shirt; rr(-20, 18, 40, 30, 12); cx.fill();
+    cx.fillStyle = o.skin; cx.beginPath(); cx.arc(0, 0, 18, 0, 7); cx.fill();
+    cx.fillStyle = o.hair;
+    if (o.style === 0) { cx.beginPath(); cx.arc(0, -4, 18, Math.PI, 0); cx.fill(); }
+    else if (o.style === 1) { cx.beginPath(); cx.arc(0, -2, 19, Math.PI * 0.9, Math.PI * 2.1); cx.fill(); cx.fillRect(-19, -4, 6, 22); cx.fillRect(13, -4, 6, 22); }
+    else if (o.style === 2) { cx.fillRect(-14, -20, 28, 8); }
+    else { cx.beginPath(); cx.arc(0, -16, 9, 0, 7); cx.fill(); cx.beginPath(); cx.arc(0, -4, 18, Math.PI, 0); cx.fill(); }
+    cx.fillStyle = '#111'; cx.beginPath(); cx.arc(-6, 1, 2.2, 0, 7); cx.arc(6, 1, 2.2, 0, 7); cx.fill();
+    if (o.glasses) { cx.strokeStyle = '#111'; cx.lineWidth = 1.6; cx.strokeRect(-11, -3, 9, 7); cx.strokeRect(2, -3, 9, 7); }
+    cx.strokeStyle = '#111'; cx.lineWidth = 2; cx.beginPath();
+    if (happy) cx.arc(0, 6, 6, 0.2, Math.PI - 0.2); else if (mad) cx.arc(0, 13, 5, Math.PI + 0.3, -0.3); else { cx.moveTo(-4, 9); cx.lineTo(4, 9); }
+    cx.stroke();
+    if (mad && !o.done) { cx.strokeStyle = '#111'; cx.beginPath(); cx.moveTo(-10, -6); cx.lineTo(-3, -3); cx.moveTo(10, -6); cx.lineTo(3, -3); cx.stroke(); }
+    cx.restore();
+  }
+
+  function drawTicket(o, x, y, active) {
+    var w = 78, h = 112;
+    cx.fillStyle = o.mev ? '#ffe2e2' : '#fffaf0'; rr(x, y, w, h, 5); cx.fill();
+    if (active) { cx.strokeStyle = '#ffc72c'; cx.lineWidth = 3; rr(x - 1.5, y - 1.5, w + 3, h + 3, 6); cx.stroke(); }
+    cx.fillStyle = o.mev ? '#d7262b' : '#2a0f0a'; cx.font = '800 9px JetBrains Mono, monospace'; cx.textAlign = 'center';
+    cx.fillText(o.mev ? 'MEV SANDWICH' : '#' + (o.id + 1) + (o.fries ? ' + FRIES' : ''), x + w / 2, y + 12);
+    // the order, drawn as a mini stack (bottom of the ticket = bottom bun)
+    var yy = y + h - 22, n = o.layers.length, sc = Math.min(0.5, 62 / (n * 9));
+    for (var i = 0; i < n; i++) {
+      var k = o.layers[i], hh = Math.max(4, ING[k].h * sc * 0.9);
+      cx.globalAlpha = active && i < S.layer ? 0.25 : 1;
+      drawIng(k, x + w / 2, yy - hh, sc * 0.95);
+      if (active && i === S.layer && S.phase === 'stack') { cx.fillStyle = '#d7262b'; cx.beginPath(); cx.moveTo(x + 6, yy - hh / 2 - 4); cx.lineTo(x + 12, yy - hh / 2); cx.lineTo(x + 6, yy - hh / 2 + 4); cx.fill(); }
+      yy -= hh + 1;
+    }
+    cx.globalAlpha = 1;
+    var p = Math.max(0, o.left / o.patience);
+    cx.fillStyle = '#ddd'; cx.fillRect(x + 6, y + h - 10, w - 12, 5);
+    cx.fillStyle = p > 0.5 ? '#2aa876' : p > 0.25 ? '#ffc72c' : '#d7262b'; cx.fillRect(x + 6, y + h - 10, (w - 12) * p, 5);
+  }
+
+  function clockText(t) {
+    var mins = Math.floor(9 * 60 + t * 4), h = Math.floor(mins / 60), m = mins % 60;
+    var ap = h >= 12 ? 'PM' : 'AM', h12 = ((h + 11) % 12) + 1;
+    return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+  }
+
+  function draw() {
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.fillStyle = '#2a0f0a'; cx.fillRect(0, 0, cv.width, cv.height);
+    var sh = S && S.shake > 0 ? (Math.random() - 0.5) * 10 * S.shake : 0;
+    cx.setTransform(scale, 0, 0, scale, offX + sh * scale, offY);
+    // back wall: tiles
+    cx.fillStyle = '#fff4dc'; cx.fillRect(0, 0, W, H);
+    cx.fillStyle = '#f1e2c4'; for (var ty = 180; ty < 600; ty += 24) for (var tx = (ty / 24 % 2) * 12; tx < W; tx += 24) cx.fillRect(tx, ty, 11, 11);
+    if (!S) return;
+    if (S.alarm > 0 && Math.floor(S.alarm * 6) % 2) { cx.fillStyle = 'rgba(255,30,30,0.28)'; cx.fillRect(0, 0, W, H); }
+    // top bar
+    cx.fillStyle = '#d7262b'; cx.fillRect(0, 0, W, 44);
+    cx.fillStyle = '#ffc72c'; cx.font = '400 16px Bungee, monospace'; cx.textAlign = 'left'; cx.fillText('BURGER DeFi', 10, 28);
+    cx.textAlign = 'right'; cx.fillStyle = '#fff4dc'; cx.font = '800 13px JetBrains Mono, monospace';
+    cx.fillText('$' + S.tips.toFixed(2), W - 10, 20); cx.fillText(clockText(Math.min(S.t, SHIFT)), W - 10, 37);
+    if (S.streak > 1) { cx.textAlign = 'center'; cx.fillStyle = '#ffc72c'; cx.fillText('STREAK x' + S.streak, 196, 28); }
+    // counter with the line of customers and their tickets
+    cx.fillStyle = '#ffc72c'; cx.fillRect(0, 44, W, 136);
+    for (var i = 0; i < 4; i++) {
+      var o = S.queue[i]; if (!o) continue;
+      var x = 8 + i * 88;
+      drawTicket(o, x, 52, o === S.cur);
+      drawCustomer(o, x + 66, 160, 0.55);
+    }
+    (S.leaving || []).forEach(function (o, j) {
+      cx.fillStyle = '#fff'; cx.font = '800 11px JetBrains Mono, monospace'; cx.textAlign = 'center';
+      var bx = 60 + j * 120, by = 196;
+      rr(bx - 52, by - 12, 104, 20, 8); cx.fill(); cx.fillStyle = o.mad ? '#d7262b' : '#2a0f0a'; cx.fillText(o.say, bx, by + 2);
+    });
+    cx.fillStyle = '#b3860c'; cx.fillRect(0, 178, W, 6);
+    // crane rail and hanging ingredient
+    cx.fillStyle = '#555'; cx.fillRect(20, CRANE_Y - 18, W - 40, 5);
+    if (S.cur && !S.falling && !S.slide && mode === 'play') {
+      var hx = craneX(), k = S.phase === 'fries' ? 'fries' : nextIng();
+      cx.strokeStyle = '#555'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(hx, CRANE_Y - 14); cx.lineTo(hx, CRANE_Y + 14); cx.stroke();
+      cx.fillStyle = '#333'; cx.fillRect(hx - 8, CRANE_Y - 20, 16, 8);
+      if (k) drawIng(k, hx, CRANE_Y + 18, 1, true, S.stack.length > 6 || S.cur.mev);
+      // drop guide
+      cx.strokeStyle = 'rgba(42,15,10,0.12)'; cx.setLineDash([4, 6]); cx.beginPath(); cx.moveTo(hx, CRANE_Y + 40); cx.lineTo(hx, S.phase === 'fries' ? 470 : stackTopY()); cx.stroke(); cx.setLineDash([]);
+    }
+    if (S.falling) drawIng(S.falling.k, S.falling.k === 'fries' ? S.falling.x : CENTER + S.falling.x, S.falling.y, 1, true, true);
+    // prep counter, plate and bag
+    cx.fillStyle = '#9aa3ad'; cx.fillRect(0, PLATE_Y + 14, W, H - PLATE_Y); cx.fillStyle = '#c3cbd3'; cx.fillRect(0, PLATE_Y + 10, W, 8);
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.ellipse(CENTER, PLATE_Y + 6, 70, 10, 0, 0, 7); cx.fill(); cx.strokeStyle = '#ccc'; cx.lineWidth = 2; cx.stroke();
+    // bag
+    cx.fillStyle = '#c99a5b'; cx.fillRect(BAG_X - 26, 470, 52, PLATE_Y + 10 - 470); cx.fillStyle = '#a77b40'; cx.fillRect(BAG_X - 26, 470, 52, 6);
+    cx.fillStyle = '#d7262b'; cx.font = '400 10px Bungee, monospace'; cx.textAlign = 'center'; cx.fillText('BD', BAG_X, 530);
+    if (S.cur && S.cur.friesOk) drawIng('fries', BAG_X, 462, 0.9);
+    if (S.spill) { cx.globalAlpha = Math.max(0, S.spill.t); cx.fillStyle = '#ffd84a'; for (var sp = 0; sp < 9; sp++) cx.fillRect(S.spill.x - 30 + sp * 7, PLATE_Y + 18 + (sp % 3) * 4, 12, 4); cx.globalAlpha = 1; }
+    // the stack, swaying
+    var stack = S.slide ? S.slide.stack : S.stack, sx = S.slide ? S.slide.t * 260 : 0;
+    var lean = S.sway * 0.004 + (stack.length > 5 ? Math.sin(performance.now() / 300) * 0.002 * stack.length : 0);
+    var y = PLATE_Y;
+    cx.save(); cx.translate(CENTER + sx, PLATE_Y); cx.rotate(lean); cx.translate(-CENTER, -PLATE_Y);
+    for (var s2 = 0; s2 < stack.length; s2++) { var g = ING[stack[s2].k]; y -= g.h; drawIng(stack[s2].k, CENTER + stack[s2].x, y, 1, s2 === stack.length - 1 && !S.slide, stack.length > 7); }
+    cx.restore();
+    (S.drops || []).forEach(function (d) { cx.save(); cx.translate(d.x, d.y); cx.rotate(d.r); drawIng(d.k, 0, 0, 1, true, true); cx.restore(); });
+    // little cook in a paper hat, bottom left
+    drawCook(42, 600);
+    // pop texts
+    S.fx.forEach(function (p) { cx.globalAlpha = Math.min(1, p.life * 2); cx.fillStyle = '#2a0f0a'; cx.font = '400 ' + p.size + 'px Bungee, monospace'; cx.textAlign = 'left'; cx.fillText(p.txt, p.x + 2, p.y + 2); cx.fillStyle = p.col; cx.fillText(p.txt, p.x, p.y); });
+    cx.globalAlpha = 1;
+    if (S.banner) {
+      var a = Math.min(1, S.banner.t * 3); cx.globalAlpha = a;
+      cx.fillStyle = S.banner.col; cx.fillRect(0, 250, W, 56); cx.fillStyle = '#2a0f0a'; cx.fillRect(0, 250, W, 4); cx.fillRect(0, 302, W, 4);
+      cx.fillStyle = S.banner.col === '#ff2b2b' ? '#fff' : '#2a0f0a'; cx.font = '400 21px Bungee, monospace'; cx.textAlign = 'center'; cx.fillText(S.banner.txt, W / 2, 286);
+      cx.globalAlpha = 1;
+    }
+    if (!S.cur && !S.slide && mode === 'play' && !S.queue.length) { cx.fillStyle = 'rgba(42,15,10,0.6)'; cx.font = '800 13px JetBrains Mono, monospace'; cx.textAlign = 'center'; cx.fillText('Waiting for customers...', CENTER + 20, 400); }
+    if (mode === 'intro') drawIntro();
+  }
+
+  function drawCook(x, y) {
+    var t = performance.now() / 1000;
+    cx.save(); cx.translate(x, y);
+    cx.fillStyle = '#d7262b'; rr(-18, 4, 36, 30, 10); cx.fill();
+    cx.fillStyle = '#f1c7a0'; cx.beginPath(); cx.arc(0, -8, 15, 0, 7); cx.fill();
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(-16, -16); cx.lineTo(16, -16); cx.lineTo(12, -30); cx.lineTo(-12, -30); cx.closePath(); cx.fill();
+    cx.fillStyle = '#d7262b'; cx.fillRect(-16, -19, 32, 4);
+    cx.fillStyle = '#111'; cx.beginPath(); cx.arc(-5, -8, 1.8, 0, 7); cx.arc(5, -8, 1.8, 0, 7); cx.fill();
+    cx.strokeStyle = '#111'; cx.lineWidth = 1.6; cx.beginPath(); cx.arc(0, -1, 4, Math.PI + 0.4, -0.4); cx.stroke();
+    cx.fillStyle = '#7fc8ff'; cx.fillRect(-7, -3 + Math.sin(t * 3) * 0.5, 2, 4);     // a single tear
+    cx.restore();
+  }
+
+  function drawIntro() {
+    var t = S.introT;
+    cx.fillStyle = 'rgba(20,8,6,0.94)'; cx.fillRect(0, 0, W, H);
+    cx.textAlign = 'center'; cx.fillStyle = '#fff4dc'; cx.font = '800 13px JetBrains Mono, monospace';
+    cx.fillText('YOUR PORTFOLIO', W / 2, 200);
+    var v = Math.max(0, 48210 * (1 - t / 1.2));
+    cx.fillStyle = v > 0 ? '#7dff9a' : '#ff4d4d'; cx.font = '400 40px Bungee, monospace'; cx.fillText('$' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','), W / 2, 252);
+    if (t > 1.2) { cx.fillStyle = '#ff4d4d'; cx.font = '400 30px Bungee, monospace'; cx.fillText('LIQUIDATED', W / 2, 310); }
+    if (t > 1.9) { cx.fillStyle = '#ffc72c'; cx.font = '800 14px JetBrains Mono, monospace'; cx.fillText('Manager: "Hat on. You start now."', W / 2, 372); }
+    cx.fillStyle = 'rgba(255,244,220,0.5)'; cx.font = '800 11px JetBrains Mono, monospace'; cx.fillText('tap to clock in', W / 2, 600);
+  }
+
+  // ---------- end of shift ----------
+  function endShift() {
+    mode = 'over';
+    var key = S.daily ? 'pof-bd-daily-' + dayKey : 'pof-bd-best', best = 0, nb = false;
+    try { best = +localStorage.getItem('pof-bd-best') || 0; if (S.tips > best) { localStorage.setItem('pof-bd-best', S.tips.toFixed(2)); nb = true; } if (S.daily) localStorage.setItem(key, S.tips.toFixed(2)); } catch (e) {}
+    $('o-mode').textContent = S.daily ? 'DAILY SHIFT #' + dayNo : 'PRACTICE SHIFT';
+    $('o-tips').textContent = '$' + S.tips.toFixed(2);
+    $('o-stats').innerHTML = S.served + ' orders served · ' + S.perfect + ' perfect · best streak ' + S.best + '<br>' + S.walked + ' walkouts · ' + S.toppled + ' topples';
+    $('o-grid').textContent = S.grid.join('');
+    $('o-line').textContent = LOSS[Math.floor(Math.random() * LOSS.length)];
+    $('o-best').textContent = nb ? 'New personal best!' : best ? 'Your best: $' + (+best).toFixed(2) : '';
+    $('o-note').textContent = '';
+    $('over').hidden = false;
+  }
+  function shareText() {
+    return '🍔 Burger DeFi ' + (S.daily ? '#' + dayNo : '(practice)') + ': $' + S.tips.toFixed(2) + ' in tips\n' + S.grid.join('') + '\nproofoffight.com/burger';
+  }
+
+  // ---------- input and menus ----------
+  function $(id) { return document.getElementById(id); }
+  cv.addEventListener('pointerdown', function (e) { e.preventDefault(); tap(); });
+  window.addEventListener('keydown', function (e) { if ((e.code === 'Space' || e.code === 'Enter') && (mode === 'play' || mode === 'intro')) { e.preventDefault(); tap(); } });
+  $('t-day').textContent = '#' + dayNo + ' · same orders for everyone';
+  try { var b0 = localStorage.getItem('pof-bd-best'); if (b0) $('t-best').textContent = 'Your best shift: $' + (+b0).toFixed(2); var d0 = localStorage.getItem('pof-bd-daily-' + dayKey); if (d0) $('t-best').textContent += ' · Today: $' + (+d0).toFixed(2); } catch (e) {}
+  function go(daily) { audio(); $('title').hidden = true; $('over').hidden = true; newShift(daily); }
+  $('b-daily').addEventListener('click', function () { go(true); });
+  $('b-practice').addEventListener('click', function () { go(false); });
+  $('b-again').addEventListener('click', function () { $('over').hidden = true; $('title').hidden = false; mode = 'title'; });
+  $('b-share').addEventListener('click', function () {
+    var txt = shareText();
+    if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) { navigator.share({ text: txt }).catch(function () {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { $('o-note').textContent = 'Copied. Paste it anywhere.'; }, function () { $('o-note').textContent = txt; });
+  });
+  document.addEventListener('visibilitychange', function () { last = performance.now(); });
+
+  // ---------- loop ----------
+  var last = performance.now();
+  if (/[?&]debug/.test(location.search)) window.BD = { get S() { return S; }, tap: tap };
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (S && mode !== 'title') update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
