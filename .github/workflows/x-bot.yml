@@ -1,0 +1,59 @@
+# Every day: one post on @ProofOfFight, rotating through the games (tools/x-bot.js has the schedule).
+# Until the bot is signed in to X (secrets X_CLIENT_ID + X_CLIENT_SECRET, then the X Connect workflow once;
+# see tools/x-auth.js), it only prints the post.
+# "Run workflow" in the Actions tab previews today's post without sending, unless you untick "Preview only".
+# Each run keeps today's picture as a download (x-bot-picture) on the run's page.
+name: X bot
+on:
+  schedule:
+    - cron: '7 14 * * *'    # 14:07 UTC daily (9:07 AM New York in winter, 10:07 AM in summer), after the 11:17 ratings sync
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: 'Preview only (do not post)'
+        type: boolean
+        default: true
+permissions:
+  contents: write   # to keep the rotating X sign-in token (encrypted) on the x-bot-state branch
+concurrency:
+  group: x-token
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # the history, to spot tier moves in the last 24 hours
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install a browser for the pictures
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Next two weeks (for the log)
+        run: node tools/x-bot.js --week
+      - name: Post today's
+        env:
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          X_LINKS: ${{ vars.X_LINKS }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.preview }}" = "true" ]; then
+            node tools/x-bot.js --images=x-bot-preview
+          else
+            node tools/x-bot.js --post --images=x-bot-preview
+          fi
+      - name: Keep today's picture (download it from this run's page)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x-bot-picture
+          path: x-bot-preview/
+          if-no-files-found: ignore
+          retention-days: 14

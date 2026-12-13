@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /worker/
 Disallow: /tools/
+Disallow: /x-connect/
 
 Sitemap: https://proofoffight.com/sitemap.xml

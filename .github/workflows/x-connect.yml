@@ -1,0 +1,39 @@
+# Signs the X bot in to @ProofOfFight (once; again only if the bot ever reports it is not connected).
+# 1. Start it with the verifier from `node tools/x-auth.js url <client id>`; it waits up to 10 minutes.
+# 2. Open the Authorize link, approve as @ProofOfFight; X redirects to proofoffight.com/x-connect/?code=...
+# 3. Within X's 30 seconds, start it again with only `code` filled in. The waiting run spots that run by its
+#    title, trades the code for tokens, saves the refresh token (encrypted) on x-bot-state, and deletes the run.
+name: X Connect
+run-name: ${{ inputs.code != '' && format('xc {0}', inputs.code) || 'X Connect' }}
+on:
+  workflow_dispatch:
+    inputs:
+      verifier:
+        description: 'Step 1: PKCE verifier from tools/x-auth.js url'
+        required: false
+      code:
+        description: 'Step 3: the code from the x-connect page address'
+        required: false
+permissions:
+  contents: write   # save the sign-in on x-bot-state
+  actions: write    # find, then delete, the run that carried the code
+jobs:
+  connect:
+    if: inputs.verifier != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: x-token
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Wait for the code and sign in
+        env:
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_VERIFIER: ${{ inputs.verifier }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/x-auth.js wait
