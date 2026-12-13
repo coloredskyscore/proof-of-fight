@@ -104,15 +104,20 @@ if (require.main === module) {
       const verifier = process.env.X_VERIFIER, repo = process.env.GITHUB_REPOSITORY, gh = process.env.GITHUB_TOKEN;
       if (!verifier || !repo || !gh) throw new Error('X_VERIFIER, GITHUB_REPOSITORY and GITHUB_TOKEN are needed');
       const api = (p, method) => fetch('https://api.github.com/repos/' + repo + p, { method: method || 'GET', headers: { authorization: 'Bearer ' + gh, accept: 'application/vnd.github+json' } });
-      const end = Date.now() + 10 * 60 * 1000, since = Date.now() - 60 * 1000;
+      const end = Date.now() + 10 * 60 * 1000, since = Date.now() - 60 * 1000, tried = {};
       console.log('Waiting for the one-time code...');
       while (Date.now() < end) {
         const j = await (await api('/actions/workflows/x-connect.yml/runs?event=workflow_dispatch&per_page=10')).json();
-        const run = (j.workflow_runs || []).find((r) => /^xc \S+$/.test(r.display_title || '') && Date.parse(r.created_at) > since);
+        const run = (j.workflow_runs || []).find((r) => /^xc \S+$/.test(r.display_title || '') && Date.parse(r.created_at) > since && !tried[r.id]);
         if (run) {
-          const code = run.display_title.slice(3);
-          await exchange(code, verifier);
-          await api('/actions/runs/' + run.id, 'DELETE').catch(() => {});   // the spent code leaves no trace in the run list
+          tried[run.id] = 1;
+          await api('/actions/runs/' + run.id, 'DELETE').catch(() => {});   // the code leaves no trace in the run list
+          // Accept the bare code, or the whole x-connect address with ?code= in it; anything else is a wrong paste.
+          let code = run.display_title.slice(3);
+          const m = /[?&]code=([^&#\s]+)/.exec(code);
+          if (m) code = decodeURIComponent(m[1]);
+          if (/^https?:/.test(code)) { console.log('That was a link, not the code. Still waiting...'); continue; }
+          try { await exchange(code, verifier); } catch (e) { console.log(e.message + '\nStill waiting, try Authorize again...'); continue; }
           console.log('Connected. The bot can post now.');
           return;
         }
