@@ -203,7 +203,7 @@ async function xPost(url, auth, body) {
   return JSON.parse(txt);
 }
 // Upload the picture (POST /2/media/upload, base64 in JSON), then the post with it. If the picture fails, post the text alone.
-async function send(text, imageFile) {
+async function send(text, imageFile, today) {
   const XA = require('./x-auth.js');
   let auth = null;
   try { auth = XA.creds() ? { bearer: await XA.accessToken() } : keys1(); } catch (e) {
@@ -223,6 +223,7 @@ async function send(text, imageFile) {
     const out = await xPost('https://api.x.com/2/tweets', auth, media ? { text, media: { media_ids: [String(media)] } } : { text });
     console.log('Posted: ' + JSON.stringify(out));
   } catch (e) { console.error(e.message); process.exit(1); }
+  try { XA.markPosted(today); } catch (e) { console.error('Posted, but could not note it on x-bot-state: ' + e.message); }
 }
 
 async function picture(p, file) {
@@ -246,11 +247,15 @@ if (require.main === module) {
       }
       return;
     }
+    if (args.includes('--post') && require('./x-auth.js').postedDay() === day(now)) {
+      console.log('Already posted today (' + day(now) + ' UTC), so nothing was sent.');
+      return;
+    }
     const p = await build(now, getJson);
     console.log('--- ' + day(now) + ' · ' + p.kind + ' · ' + xLength(p.text) + ' chars\n' + p.text + '\n');
     if (xLength(p.text) > 280) { console.error('Too long for X.'); process.exit(1); }
     const file = (args.includes('--post') || dir) ? await picture(p, path.join(dir || require('os').tmpdir(), 'x-post-' + day(now) + '.jpg')) : null;
     if (file) console.log('Picture: ' + file);
-    if (args.includes('--post')) await send(p.text, file);
+    if (args.includes('--post')) await send(p.text, file, day(now));
   })();
 }

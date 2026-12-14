@@ -66,13 +66,28 @@ async function tokenCall(params, c) {
 }
 
 // A fresh access token for this run. Saves the new refresh token before anything else happens.
+let current = null;   // the state as last saved by this run
 async function accessToken() {
   const c = creds(); if (!c) return null;
   const st = loadState(c.secret);
   if (!st || !st.refresh_token) throw new Error('The bot is not connected to X yet (run the X Connect workflow).');
   const t = await tokenCall({ grant_type: 'refresh_token', refresh_token: st.refresh_token, client_id: c.id }, c);
-  saveState({ refresh_token: t.refresh_token || st.refresh_token, saved: new Date().toISOString() }, c.secret);
+  current = { refresh_token: t.refresh_token || st.refresh_token, saved: new Date().toISOString(), posted: st.posted };
+  saveState(current, c.secret);
   return t.access_token;
+}
+
+// The UTC day (YYYY-MM-DD) of the last post that went out, so the backup schedule slots post once a day.
+// Null when not signed in or nothing is recorded yet. Reads the state without refreshing anything.
+function postedDay() {
+  const c = creds(); if (!c) return null;
+  try { const st = loadState(c.secret); return (st && st.posted) || null; } catch (e) { return null; }
+}
+// Call after a post went out (needs accessToken() earlier in the same run).
+function markPosted(dayStr) {
+  const c = creds(); if (!c || !current) return;
+  current = Object.assign({}, current, { posted: dayStr });
+  saveState(current, c.secret);
 }
 
 async function exchange(code, verifier) {
@@ -91,7 +106,7 @@ function authorizeUrl(clientId) {
   return { url: 'https://x.com/i/oauth2/authorize?' + q.toString(), verifier, state };
 }
 
-module.exports = { accessToken, exchange, authorizeUrl, encrypt, decrypt, creds, REDIRECT };
+module.exports = { accessToken, postedDay, markPosted, exchange, authorizeUrl, encrypt, decrypt, creds, REDIRECT };
 
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);
@@ -124,8 +139,11 @@ if (require.main === module) {
         await new Promise((r) => setTimeout(r, 1500));
       }
       throw new Error('No code arrived in 10 minutes.');
+    } else if (cmd === 'posted') {
+      // For the X bot workflow: prints the UTC day of the last post, or nothing.
+      console.log(postedDay() || '');
     } else {
-      console.log('usage: node tools/x-auth.js url <client id> | wait');
+      console.log('usage: node tools/x-auth.js url <client id> | wait | posted');
     }
   })().catch((e) => { console.error(e.message); process.exit(1); });
 }
