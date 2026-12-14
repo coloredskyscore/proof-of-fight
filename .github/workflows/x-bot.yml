@@ -5,9 +5,8 @@
 # Each run keeps today's picture as a download (x-bot-picture) on the run's page.
 name: X bot
 on:
-  # GitHub starts scheduled runs late or skips them on busy days, so there are backup slots. Whichever runs first
-  # posts; the rest see today's post noted on x-bot-state and stop in seconds. A scheduled run that starts outside
-  # 13:00-23:59 UTC (GitHub that late) also stops, so nothing posts overnight in New York.
+  # GitHub starts scheduled runs late (on this repo, up to about 15 hours) or skips them, so there are backup
+  # slots. Whichever runs first posts; the rest see today's post (by UTC day) noted on x-bot-state and stop in seconds.
   schedule:
     - cron: '7 14 * * *'    # 14:07 UTC (9:07 AM New York in winter, 10:07 AM in summer), after the 11:17 ratings sync
     - cron: '37 15 * * *'   # backup slots
@@ -41,15 +40,9 @@ jobs:
           X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
         run: |
           go=true
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            hour=$(date -u +%-H)
-            if [ "$hour" -lt 13 ]; then
-              echo "GitHub started this scheduled run at ${hour}:xx UTC, too late for today's slot. Skipping."
-              go=false
-            elif [ "$(node tools/x-auth.js posted)" = "$(date -u +%F)" ]; then
-              echo "Today's post already went out. Skipping."
-              go=false
-            fi
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(node tools/x-auth.js posted)" = "$(date -u +%F)" ]; then
+            echo "Today's post already went out. Skipping."
+            go=false
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
       - name: Install a browser for the pictures
