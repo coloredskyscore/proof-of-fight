@@ -1,0 +1,12 @@
+# X bot timer: starts the X bot workflow at 9:07 AM New York every day, because GitHub's own schedule
+# skips or delays it. Separate from the score Worker (pof-dip) so nothing here touches the games.
+# Deploy by hand from this folder: npx wrangler deploy, then npx wrangler secret put GITHUB_TOKEN (see README).
+name = "pof-x-timer"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[triggers]
+# Cloudflare crons are UTC. 13:07 UTC is 9:07 AM New York in summer, 14:07 UTC in winter;
+# the code starts the bot only from the one that falls at 9 AM New York time.
+crons = ["7 13 * * *", "7 14 * * *"]
