@@ -292,14 +292,14 @@ function tone(fr, dur, type, vol, when) {
 const tick = (p, wob) => tone(p * (wob ? 0.9 + Math.random() * 0.2 : 1), .025, 'square', .025);
 const ping = () => tone(880, .12, 'sine', .05);
 function paperSfx() { if (!ac) return; const n = ac.createBuffer(1, ac.sampleRate * .18, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); const s = ac.createBufferSource(); s.buffer = n; const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; const g = ac.createGain(); g.gain.value = .35; s.connect(f).connect(g).connect(sfxBus); s.start(); }
-// rain: a looping recording if a/au/rain.mp3 exists, otherwise silence (the generated noise sounded like static)
+// rain: a looping recording (a/au/rain.mp3, light rain, made seamless offline), played gapless from a buffer
 let rainG = null;
 function rainNoise() {
-  const el = new Audio(A + 'au/rain.mp3'); el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
-  el.addEventListener('error', () => { rainG = null; });
-  try { const src = ac.createMediaElementSource(el); rainG = ac.createGain(); rainG.gain.value = 0; src.connect(rainG).connect(sfxBus); rainG.el = el; } catch (e) { rainG = null; }
+  rainG = ac.createGain(); rainG.gain.value = 0; rainG.connect(sfxBus);
+  fetch(A + 'au/rain.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
+    .then(buf => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(rainG); s.start(); }).catch(() => {});
 }
-const rain = v => { if (!rainG) return; if (v > 0 && rainG.el.paused) rainG.el.play().catch(() => {}); rainG.gain.setTargetAtTime(v * 4, ac.currentTime, .6); };
+const rain = v => { if (rainG) rainG.gain.setTargetAtTime(v * 6, ac.currentTime, .8); };
 
 // ---------------------------------------------------------------- crypto layer: cipher roll
 const GLY = '0123456789abcdef#$%&*+=?';
