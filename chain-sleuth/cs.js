@@ -66,7 +66,7 @@ const DIFF = [
   { day: 'Saturday', h: 10, stops: 6, liars: 2, herr: 2, inf: 3 }
 ];
 const PRICE = { ETH: 3000, BTC: 60000, SOL: 150, USDC: 1 };
-const NAMES = { ray: ['Ray', 'Jack', 'Walt', 'Leo'], vivian: ['Vivian', 'June', 'Kit', 'Lena'] };
+const NAMES = { ray: ['Ray'], vivian: ['Vivian'] };
 const EPOCH = new Date(2026, 11, 19); // Case #1
 
 // ---------------------------------------------------------------- helpers
@@ -310,7 +310,7 @@ const ad = a => a && a.startsWith('0x') ? `<b data-roll="${short(a)}">${short(a)
 // ---------------------------------------------------------------- state
 let C = null; // the case
 let G = null; // play state
-const det = () => store.det ? { id: store.det, name: store.name || NAMES[store.det][0], he: store.det === 'ray' ? 'he' : 'she', sir: store.det === 'ray' ? 'Mister' : 'Miss' } : null;
+const det = () => store.det ? { id: store.det, name: NAMES[store.det][0], he: store.det === 'ray' ? 'he' : 'she', sir: store.det === 'ray' ? 'Mister' : 'Miss' } : null;
 const hoursLeft = () => C.D.h - G.used;
 const nowT = () => C.start + G.used * 60;
 
@@ -433,15 +433,10 @@ function settings() {
 
 // ---------------------------------------------------------------- detective pick
 function pickDet(then) {
-  show('pick'); let d = store.det || null, n = store.name || null;
-  const draw = () => {
-    document.querySelectorAll('.det').forEach(b => b.classList.toggle('sel', b.dataset.d === d));
-    const nm = $('names'); nm.innerHTML = '';
-    if (d) NAMES[d].forEach(x => { const b = document.createElement('button'); b.textContent = x; b.classList.toggle('sel', x === n); b.onclick = () => { n = x; ping(); draw(); }; nm.appendChild(b); });
-    $('pickGo').disabled = !(d && n);
-  };
-  document.querySelectorAll('.det').forEach(b => b.onclick = () => { d = b.dataset.d; if (!NAMES[d].includes(n)) n = NAMES[d][0]; paperSfx(); draw(); });
-  $('pickGo').onclick = () => { store.det = d; store.name = n; save(); ping(); then(); };
+  show('pick'); let d = store.det || null;
+  const draw = () => { document.querySelectorAll('.det').forEach(b => b.classList.toggle('sel', b.dataset.d === d)); $('pickGo').disabled = !d; };
+  document.querySelectorAll('.det').forEach(b => b.onclick = () => { d = b.dataset.d; paperSfx(); draw(); });
+  $('pickGo').onclick = () => { store.det = d; save(); ping(); then(); };
   draw();
 }
 
