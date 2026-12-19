@@ -85,15 +85,23 @@ const HOME = () => page(1200, 630,
   '.band h1{margin:0;font-size:92px;transform:rotate(-2deg)}.band .of{font-size:.45em;color:#fff;-webkit-text-stroke:0;text-shadow:0 4px 0 #07060b;vertical-align:middle}' +
   '.band p{margin:0;font-size:28px;font-weight:700}');
 
-// X header: 1500x500. X puts the profile photo over the bottom-left corner and trims the top and bottom on phones,
-// so the words sit top-left and the tiles stay in the middle band on the right.
+// X header: 1500x500. No headline: the profile photo already says PROOF OF FIGHT, so the header is the games themselves,
+// a tilted wall of their cards running off every edge. X trims about 125px off each side on some screens (it shows the
+// header near 2.5:1) and puts the profile photo over the bottom-left, so the one line of text sits right of centre,
+// well inside that safe area, and the wall fades behind the photo.
+// 56 tiles, each row of 8 shifted so the same game never sits beside, above or diagonal to itself.
+const WALL = Array.from({ length: 56 }, (_, i) => TILES[(i + Math.floor(i / 8) * 9) % TILES.length]);
 const BANNER = () => page(1500, 500,
-  '<div class="bg" style="background:radial-gradient(ellipse at 70% 40%,#3a1d5c,#0b0a12 75%)"></div>' + tilesHtml('b') +
-  '<div class="words"><h1 class="t logo">THE CRYPTO<br>ARCADE</h1><p>Fight founders. Rank chains.<br>Outrun the quantum monster.</p><p class="small">Free in your browser. No wallet.</p></div>' +
-  '<div class="url" style="right:34px;bottom:20px;font-size:24px">PROOFOFFIGHT.COM</div>',
-  tileCss + '.tiles.b{left:520px;right:34px;top:58px;gap:12px}' +
-  '.words{position:absolute;left:56px;top:62px;width:440px}.words h1{margin:0 0 14px;font-size:62px;transform:rotate(-2deg);transform-origin:left}' +
-  '.words p{margin:0;font-size:24px;font-weight:700;line-height:1.3}.words .small{margin-top:10px;font-size:19px;color:#c9c2dc}');
+  '<div class="bg" style="background:#0b0a12"></div><div class="tiles w">' +
+  WALL.map(([f, n]) => '<div><img src="art/social/' + f + '" alt=""></div>').join('') + '</div>' +
+  '<div class="fade"></div>' +
+  '<div class="pill"><b class="t">12 FREE GAMES</b><span>PROOFOFFIGHT.COM</span></div>',
+  tileCss + '.tiles.w{left:-170px;right:-170px;top:-330px;grid-template-columns:repeat(8,1fr);gap:16px;transform:rotate(-8deg)}' +
+  '.tiles.w div{box-shadow:0 0 0 2px #ffd23f44,0 6px 0 #07060b}' +
+  '.fade{position:absolute;inset:0;background:radial-gradient(ellipse 420px 300px at 300px 520px,#0b0a12f2 30%,#0b0a1200 100%),linear-gradient(#0b0a1233,#0b0a1266)}' +
+  '.pill{position:absolute;right:170px;top:50%;transform:translateY(-50%) rotate(-2deg);display:grid;justify-items:center;gap:6px;padding:18px 36px 16px;' +
+  'background:#0b0a12f0;border:4px solid #ffd23f;border-radius:18px;box-shadow:0 0 0 4px #07060b,0 10px 0 #07060b}' +
+  '.pill b{font-size:34px;color:#ffd23f;text-shadow:0 4px 0 #b3261e}.pill span{font:800 22px "JetBrains Mono",monospace;letter-spacing:.06em;color:#f6f3ff}');
 
 // ---- Rendering ------------------------------------------------------------------------------------
 async function main(what) {

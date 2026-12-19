@@ -12,7 +12,7 @@ Everything here is ready to paste. The images are in this folder; the launch cli
 | Location | The mempool |
 | Website | proofoffight.com |
 | Profile photo | `x-profile.png` (800×800; X shows it as a circle) |
-| Header | `x-banner.jpg` (1500×500, "The Crypto Arcade": a wall of the games' own link cards; the bottom-left corner is kept clear for the profile photo). Drawn by `node tools/social-cards.js banner` |
+| Header | `x-banner.jpg` (1500×500, no headline: a tilted wall of the games' own link cards with one "12 free games" label. X trims about 125px off each side on some screens (Brave on Mac shows it near 2.5:1), so the label sits well inside that, and the wall fades behind the profile photo at the bottom left). Drawn by `node tools/social-cards.js banner` |
 | Pinned post | Post 1 below |
 
 The accounts sign in with the project's own Gmail (kept out of this public repo on purpose; the public contact will be hello@proofoffight.com). Turn on two-factor login with an authenticator app on each, and save the backup codes somewhere safe.
