@@ -46,6 +46,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .det{padding:8px 8px 6px;background:#d9d2c2;border:0;transform:rotate(-2deg);box-shadow:0 8px 24px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:4px;width:min(230px,42vw);transition:transform .25s,box-shadow .25s}
 .det+.det{transform:rotate(2.5deg)}
 .det img{width:100%;display:block;filter:grayscale(1)}
+.det span{font:22px var(--type);color:#1b1914;padding:6px 0 4px;letter-spacing:.04em}
 @media(hover:hover){.det:not(.sel):hover{background:#d9d2c2;box-shadow:0 0 0 2px rgba(212,168,67,.7),0 10px 30px rgba(0,0,0,.7);transform:rotate(0) scale(1.02)}}
 .det.sel{transform:rotate(0) scale(1.04);box-shadow:0 0 0 3px var(--gold),0 10px 30px rgba(0,0,0,.7)}
 #pickGo{min-width:200px;text-align:center;margin-top:24px}
@@ -102,6 +103,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 /* dialogue */
 #box{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;width:min(760px,calc(100% - 20px));background:rgba(8,8,8,.9);border:1px solid rgba(236,232,223,.22);border-top:2px solid var(--gold);padding:14px 16px 12px;display:none;z-index:7;max-height:70vh;overflow:auto}
 #box.on{display:block}
+#pic{display:none;float:left;width:64px;height:64px;margin:2px 12px 4px 0;border:1px solid var(--gold);background:#1a1a1a no-repeat;background-size:210% auto;filter:grayscale(1) contrast(1.05)}
+#pic.on{display:block}
+#choices{clear:both}
 #who{font:13px var(--type);color:var(--gold);letter-spacing:.04em;margin-bottom:4px}
 #line{font-size:17px;min-height:2.6em}
 #line i{color:var(--dim)}

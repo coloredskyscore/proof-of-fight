@@ -30,6 +30,8 @@ const LOCS = {
   pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .3, y: .59, h: .23 }, inf: { x: .56, y: .84, h: .42 }, rain: 2 }
 };
 const LOC_IDS = Object.keys(LOCS);
+// where each face sits in its portrait (x, top of head), for the small caller portrait
+const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.456, .111], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
 // w = width of the face images at 1100px tall; pitch = typewriter tick
 const CH = {
   sal: { name: 'Sal', w: 746, pitch: 170, greet: "We're closed. Unless you got quarters, beat it." },
@@ -290,9 +292,14 @@ function tone(fr, dur, type, vol, when) {
 const tick = (p, wob) => tone(p * (wob ? 0.9 + Math.random() * 0.2 : 1), .025, 'square', .025);
 const ping = () => tone(880, .12, 'sine', .05);
 function paperSfx() { if (!ac) return; const n = ac.createBuffer(1, ac.sampleRate * .18, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); const s = ac.createBufferSource(); s.buffer = n; const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; const g = ac.createGain(); g.gain.value = .35; s.connect(f).connect(g).connect(sfxBus); s.start(); }
+// rain: a looping recording (a/au/rain.mp3, light rain, made seamless offline), played gapless from a buffer
 let rainG = null;
-function rainNoise() { const n = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(); s.buffer = n; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1300; rainG = ac.createGain(); rainG.gain.value = 0; s.connect(f).connect(rainG).connect(sfxBus); s.start(); }
-const rain = v => { if (rainG) rainG.gain.setTargetAtTime(v, ac.currentTime, .6); };
+function rainNoise() {
+  rainG = ac.createGain(); rainG.gain.value = 0; rainG.connect(sfxBus);
+  fetch(A + 'au/rain.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
+    .then(buf => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(rainG); s.start(); }).catch(() => {});
+}
+const rain = v => { if (rainG) rainG.gain.setTargetAtTime(v * 6, ac.currentTime, .8); };
 
 // ---------------------------------------------------------------- crypto layer: cipher roll
 const GLY = '0123456789abcdef#$%&*+=?';
@@ -629,7 +636,9 @@ let typer = null;
 function closeBox() { $('box').classList.remove('on'); clearInterval(typer); }
 function say(who, text, choices, after, pitchKey, opt) {
   opt = opt || {};
-  const box = $('box'); box.classList.add('on'); $('who').textContent = who; const line = $('line'), ch = $('choices'); ch.innerHTML = '';
+  const box = $('box'); box.classList.add('on'); $('who').textContent = who; const pic = $('pic'), pk = CH[pitchKey] && !interview ? pitchKey : null; pic.classList.toggle('on', !!pk);
+  if (pk) { const [fx, fy] = FACE[pk] || [.46, .11], hh = 2.1 * 1100 / CH[pk].w; pic.style.backgroundImage = `url(${A}ch/${pk}-neutral.webp)`;
+    pic.style.backgroundPosition = `${(2.1 * fx - .5) / 1.1 * 100}% ${((fy + .075) * hh - .5) / (hh - 1) * 100}%`; } const line = $('line'), ch = $('choices'); ch.innerHTML = '';
   clearInterval(typer); let i = 0; const plain = text; line.innerHTML = '';
   const p = (CH[pitchKey] && CH[pitchKey].pitch) || 240;
   const finish = () => { clearInterval(typer); typer = null; line.innerHTML = plain; showChoices(); };
