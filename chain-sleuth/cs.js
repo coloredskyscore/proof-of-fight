@@ -1,0 +1,902 @@
+// Chain Sleuth, first playable (Dec 19, 2026). One generated daily case, end to end.
+// Design doc: the "Chain Sleuth design" Claude Doc. Everything here is fictional.
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const A = 'a/';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------------------------------------------------------------- storage
+const KEY = 'chainSleuth1';
+const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+store.played = store.played || {};
+store.vol = store.vol || { music: 0.7, sfx: 0.8 };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+
+// ---------------------------------------------------------------- data
+// Map positions are % of the city map. Scene spots are fractions of the background:
+// spot = where a resident stands (x centre, y = counter line that hides the lower body, h = visible height).
+// inf = where an informant stands or sits (x centre, y = feet, h = full height of a standing person).
+const LOCS = {
+  tower: { name: 'Halcyon Tower', type: 'theft', bg: 'halcyon-tower', map: [30, 41], res: 'kenji', spot: { x: .755, y: .615, h: .25 }, inf: { x: .33, y: .9, h: .5 }, rain: 0 },
+  hotel: { name: 'Starlight Hotel', type: 'theft', bg: 'starlight-hotel', map: [59, 24], res: 'danny', spot: { x: .25, y: .505, h: .22 }, inf: { x: .6, y: .86, h: .48 }, rain: 0 },
+  ticker: { name: 'Ticker Bar', type: 'swap', bg: 'ticker-bar', map: [21, 22], res: 'mags', spot: { x: .3, y: .525, h: .24 }, inf: { x: .63, y: .92, h: .52 }, rain: 0 },
+  laundromat: { name: 'Ninth St. Laundromat', type: 'wash', bg: 'laundromat', map: [14, 53], res: 'sal', spot: { x: .694, y: .555, h: .2 }, inf: { x: .3, y: .93, h: .56 }, rain: 1, depth: true },
+  bridge: { name: 'Docks Bridge', type: 'wash', bg: 'docks-bridge', map: [50, 46], res: 'tomas', spot: { x: .727, y: .56, h: .1 }, inf: { x: .2, y: .88, h: .5 }, rain: 2 },
+  deli: { name: "Benny's Deli", type: 'off', bg: 'bennys-deli', map: [69, 42], res: 'benny', spot: { x: .45, y: .47, h: .21 }, inf: { x: .73, y: .94, h: .52 }, rain: 0 },
+  bank: { name: 'Union Bank', type: 'off', bg: 'union-bank', map: [82, 27], res: 'hale', spot: { x: .38, y: .5, h: .2 }, inf: { x: .14, y: .93, h: .56 }, rain: 0, grille: true },
+  casino: { name: 'Gilded Ace Casino', type: 'cash', bg: 'gilded-ace-casino', map: [84, 54], res: 'lou', spot: { x: .81, y: .615, h: .22 }, inf: { x: .45, y: .95, h: .5 }, rain: 0 },
+  pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .3, y: .59, h: .23 }, inf: { x: .56, y: .84, h: .42 }, rain: 2 }
+};
+const LOC_IDS = Object.keys(LOCS);
+// w = width of the face images at 1100px tall; pitch = typewriter tick
+const CH = {
+  sal: { name: 'Sal', w: 746, pitch: 170, greet: "We're closed. Unless you got quarters, beat it." },
+  kenji: { name: 'Kenji Mori', w: 763, pitch: 300, greet: 'You are the Ledger. Agent Doyle said you would come.' },
+  danny: { name: 'Danny Peele', w: 674, pitch: 430, greet: 'Evening! Luggage, a cab, or trouble? I do all three.' },
+  mags: { name: 'Mags Delaney', w: 672, pitch: 360, greet: "What'll it be? And don't say information, that's extra." },
+  tomas: { name: 'Old Tomas', w: 841, pitch: 135, greet: 'Toll is a nickel, friend. Questions are free. For now.' },
+  benny: { name: 'Benny Kalinsky', w: 827, pitch: 115, greet: "Kitchen's closed. Pickles I got. What else you want?" },
+  hale: { name: 'Ms. Hale', w: 760, pitch: 390, greet: 'The bank is closed. State your business, briefly.', third: 'stern' },
+  lou: { name: 'Lou Castellano', w: 721, pitch: 190, greet: 'Friend! Table, drink, or a quiet word?' },
+  brandt: { name: 'Capt. Carl Brandt', w: 884, pitch: 95, greet: 'Ship leaves at dawn. Make it quick.' },
+  theo: { name: 'Theo Park', w: 704, pitch: 330, greet: '' },
+  nadia: { name: 'Nadia Voss', w: 738, pitch: 280, greet: '' },
+  doyle: { name: 'Agent Frank Doyle', w: 758, pitch: 160, greet: '' }
+};
+// sc = height relative to a standing person (sitting, kids, the dog)
+const INF = {
+  hollis: { name: 'Hollis', price: 10, sc: .58, w: 890, cw: 880, quirk: 'Always right about what happened. Always an hour off on the time.' },
+  rosie: { name: 'Rosie', price: 20, sc: 1, w: 378, cw: 795, quirk: 'Knows who went where. Never how much.' },
+  pip: { name: 'Pip', price: 20, sc: .72, w: 689, cw: 719, quirk: 'Knows amounts exactly, but always from one stop earlier.' },
+  eddie: { name: 'Slick Eddie', price: 20, sc: 1, w: 421, cw: 638, quirk: 'Half his tip is true, half is planted. Pay double and he says which.' },
+  agnes: { name: 'Agnes', price: 40, sc: 1, w: 714, cw: 729, quirk: 'Finds what people threw away. Always genuine.' },
+  bones: { name: 'Bones', price: 0, sc: .36, w: 591, cw: 793, quirk: 'Free. Finds one thing someone dropped. Always genuine, never explained.' }
+};
+const OBJ = { tower: 'a Halcyon Tower visitor badge', hotel: 'a Starlight Hotel key card', ticker: 'a Ticker Bar coaster', laundromat: 'a laundromat token', bridge: 'a Docks Bridge toll ticket', deli: "a Benny's Deli cash band", bank: 'a Union Bank deposit slip', casino: 'a Gilded Ace chip', pier: 'a Pier 9 cargo tag' };
+// getDay(): 0 = Sunday
+const DIFF = [
+  { day: 'Sunday', h: 10, stops: 6, liars: 2, herr: 2, fake: true, inf: 3 },
+  { day: 'Monday', h: 8, stops: 4, liars: 1, herr: 0, inf: 2 },
+  { day: 'Tuesday', h: 8, stops: 4, liars: 1, herr: 1, inf: 2 },
+  { day: 'Wednesday', h: 8, stops: 5, liars: 1, herr: 1, inf: 2 },
+  { day: 'Thursday', h: 8, stops: 5, liars: 2, herr: 1, inf: 2 },
+  { day: 'Friday', h: 10, stops: 6, liars: 2, herr: 1, inf: 3 },
+  { day: 'Saturday', h: 10, stops: 6, liars: 2, herr: 2, inf: 3 }
+];
+const PRICE = { ETH: 3000, BTC: 60000, SOL: 150, USDC: 1 };
+const NAMES = { ray: ['Ray', 'Jack', 'Walt', 'Leo'], vivian: ['Vivian', 'June', 'Kit', 'Lena'] };
+const EPOCH = new Date(2026, 11, 19); // Case #1
+
+// ---------------------------------------------------------------- helpers
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const dayKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const caseNo = d => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5) + 1;
+function fmtT(t) { // minutes after 6 PM
+  let m = ((18 * 60 + Math.round(t)) % 1440 + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60;
+  return `${(h % 12) || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+function amt(a, c) {
+  if (c === 'USDC') return money(a).slice(1) + ' USDC';
+  const d = c === 'BTC' ? 2 : c === 'ETH' ? 1 : 0;
+  return a.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' ' + c;
+}
+const rnd = (a, c) => { const d = c === 'BTC' ? 100 : c === 'ETH' ? 10 : 1; return Math.round(a * d) / d; };
+
+// ---------------------------------------------------------------- the case generator
+function makeCase(date, practice) {
+  const no = caseNo(date), R = rng(no * 7919 + 13);
+  const pick = a => a[Math.floor(R() * a.length)], rint = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const hex = () => { let s = ''; for (let i = 0; i < 40; i++) s += '0123456789abcdef'[Math.floor(R() * 16)]; return '0x' + s; };
+  const D = DIFF[date.getDay()];
+  const start = 720 - D.h * 60; // dawn is 6 AM = 720 minutes after 6 PM
+  const coin = pick(['ETH', 'BTC', 'SOL']);
+  const theft = pick(['tower', 'hotel']);
+  const swap = D.stops >= 5 ? 'ticker' : null;
+  const wash = D.stops === 6 ? shuffle(['laundromat', 'bridge']) : [D.stops === 4 ? 'laundromat' : pick(['laundromat', 'bridge'])];
+  const offs = ['deli', 'bank'].concat(wash.includes('laundromat') ? [] : ['laundromat']);
+  const off = pick(offs), cash = pick(['casino', 'pier']);
+  const route = [theft].concat(swap ? [swap] : [], wash, [off, cash]);
+  // times: forward with gaps, then shifted so the last payment lands 15-40 min before the night starts
+  const gaps = route.map(() => rint(14, 34));
+  let tt = 0; const T = route.map((_, i) => (tt += i ? gaps[i] : 0));
+  const shift = start - rint(15, 40) - T[T.length - 1];
+  for (let i = 0; i < T.length; i++) T[i] += shift;
+  const E = []; let eid = 0;
+  const add = (loc, o) => { const e = Object.assign({ id: 'e' + (eid++), loc }, o); E.push(e); return e; };
+  const usd0 = rint(12, 48) * 100000;
+  const victim = theft === 'tower' ? 'the Halcyon exchange' : 'Theo Park';
+  const method = theft === 'tower' ? pick(['a night-desk signer who clicked a fake security alert', 'a signer who approved a transaction he never read', 'a fake job offer that put a bad file on a signer\u2019s laptop'])
+    : pick(['a fake job offer with a bad file in it', 'a laptop someone opened while he was at dinner', 'a phony support call that asked for one signature']);
+  const hold = coin && D.stops >= 5 ? Math.round(usd0 * 0.12 / 1000) * 1000 : Math.round(usd0 * 0.1 / 1000) * 1000;
+  const addr = [hex()];
+  const route_in = {}, route_out = {}, links = [];
+  // theft
+  const victimWallet = hex();
+  route_out[theft] = add(theft, { t: T[0], dir: 'out', a: usd0, c: 'USDC', usd: usd0, from: victimWallet, to: addr[0], note: `${victim} hot wallet`, route: 1 });
+  let cur = { c: 'USDC', a: usd0, usd: usd0, addr: addr[0] };
+  let i = 1, swapLoc = theft, swapEntry;
+  const swapped = (usd0 - hold) * 0.997, coinAmt = rnd(swapped / PRICE[coin], coin);
+  if (swap) {
+    route_in.ticker = add('ticker', { t: T[1], dir: 'in', a: usd0, c: 'USDC', usd: usd0, from: addr[0], to: 'Ticker Bar market', route: 1 });
+    addr.push(hex());
+    swapEntry = route_out.ticker = add('ticker', { t: T[1] + rint(2, 6), dir: 'out', a: coinAmt, c: coin, usd: swapped, from: 'Ticker Bar market', to: addr[1], note: `swapped ${amt(usd0 - hold, 'USDC')}`, route: 1 });
+    swapLoc = 'ticker'; i = 2;
+  } else {
+    addr.push(hex());
+    swapEntry = add(theft, { t: T[0] + rint(3, 7), dir: 'out', a: coinAmt, c: coin, usd: swapped, from: addr[0], to: addr[1], note: `swapped ${amt(usd0 - hold, 'USDC')} on the spot`, route: 1 });
+    route_out[theft] = swapEntry;
+  }
+  cur = { c: coin, a: coinAmt, usd: swapped, addr: addr[1] };
+  const loads = pick([40, 48, 50, 60]);
+  for (const w of wash) {
+    const t = T[i];
+    route_in[w] = add(w, { t, dir: 'in', a: cur.a, c: cur.c, usd: cur.usd, from: cur.addr || `${loads} fresh wallets`, to: LOCS[w].name, route: 1, gap: !cur.addr });
+    if (w === 'laundromat') {
+      route_out[w] = add(w, { t: t + rint(12, 22), dir: 'out', a: cur.a, c: cur.c, usd: cur.usd, from: 'the machines', to: `${loads} fresh wallets`, note: `${loads} loads of ${amt(rnd(cur.a / loads, cur.c), cur.c)}`, route: 1 });
+      cur = { c: cur.c, a: cur.a, usd: cur.usd, addr: null };
+    } else {
+      const c2 = pick(['ETH', 'BTC', 'SOL'].filter(x => x !== cur.c)), usd2 = cur.usd * 0.995, a2 = rnd(usd2 / PRICE[c2], c2), ad = hex();
+      route_out[w] = add(w, { t: t + rint(6, 12), dir: 'out', a: a2, c: c2, usd: usd2, from: 'far side of the bridge', to: ad, note: `crossed as ${amt(cur.a, cur.c)}`, route: 1 });
+      cur = { c: c2, a: a2, usd: usd2, addr: ad };
+    }
+    i++;
+  }
+  // off-ramp
+  const pay = Math.round(cur.usd * 0.94 / 1000) * 1000;
+  route_in[off] = add(off, { t: T[i], dir: 'in', a: cur.a, c: cur.c, usd: cur.usd, from: cur.addr || `${loads} fresh wallets`, to: LOCS[off].name, note: cur.addr ? '' : `${loads} deposits, one total`, route: 1, gap: !cur.addr });
+  route_out[off] = add(off, { t: T[i] + rint(8, 16), dir: 'out', cash: pay, usd: pay, from: LOCS[off].name, to: 'a courier', note: 'paid out in cash', route: 1 });
+  i++;
+  const payT = route_out[off].t;
+  const cashText = l => l === 'casino' ? 'high-roller chips bought for cash' : 'passage and a container booked on the 6:00 AM sailing, paid in cash';
+  route_in[cash] = add(cash, { t: Math.max(T[i], payT + rint(12, 25)), dir: 'in', cash: pay, usd: pay, from: 'a courier', to: LOCS[cash].name, note: cashText(cash), route: 1, final: 1 });
+  // links between consecutive stops; direct = the next stop names the same wallet
+  for (let k = 0; k < route.length - 1; k++) {
+    const a = route[k], b = route[k + 1];
+    const outE = a === theft ? route_out[theft] : route_out[a], inE = route_in[b];
+    links.push({ a, b, out: outE.id, in: inE.id, direct: !!(outE.to && outE.to === inE.from && outE.to.startsWith('0x')) });
+  }
+  // red herrings: the same kind of place, a believable entry that doesn't fit
+  const decoyPool = shuffle([].concat(
+    offs.filter(o => o !== off && !(o === 'laundromat' && wash.includes('laundromat'))).map(l => ({ k: 'off', l })),
+    [{ k: 'cash', l: cash === 'casino' ? 'pier' : 'casino' }],
+    wash.length === 1 ? [{ k: 'wash', l: wash[0] === 'laundromat' ? 'bridge' : 'laundromat' }] : []
+  ));
+  const decoys = {};
+  for (const d of decoyPool.slice(0, D.herr)) {
+    if (d.k === 'cash') {
+      const early = R() < 0.5;
+      decoys[d.l] = add(d.l, { t: early ? payT - rint(25, 55) : payT + rint(10, 30), dir: 'in', cash: early ? pay : Math.round(pay * rint(108, 115) / 100 / 1000) * 1000, usd: pay, from: 'a courier', to: LOCS[d.l].name, note: cashText(d.l), decoy: 1, final: 1 });
+    } else if (d.k === 'off') {
+      const w = route_out[wash[wash.length - 1]];
+      decoys[d.l] = add(d.l, { t: w.t - rint(30, 60), dir: 'in', a: cur.a, c: cur.c, usd: cur.usd, from: hex(), to: LOCS[d.l].name, decoy: 1 });
+    } else {
+      const prev = swapEntry;
+      decoys[d.l] = add(d.l, { t: prev.t - rint(25, 50), dir: 'in', a: rnd(prev.a * 0.98, prev.c), c: prev.c, usd: prev.usd * 0.98, from: hex(), to: LOCS[d.l].name, decoy: 1 });
+    }
+  }
+  // everyday noise, so a ledger never just hands over the answer
+  for (const l of LOC_IDS) {
+    const n = rint(1, 2);
+    for (let k = 0; k < n; k++) {
+      const t = start - rint(30, 300), c = pick(['ETH', 'BTC', 'SOL']);
+      if (LOCS[l].type === 'cash' || LOCS[l].type === 'off') {
+        const c$ = rint(3, 90) * 100;
+        add(l, { t, dir: 'in', cash: c$, usd: c$, from: pick(['a regular', 'the night shift payroll', 'a sailor on leave', 'a dentist from uptown']), to: LOCS[l].name, note: LOCS[l].type === 'cash' ? (l === 'casino' ? 'chips bought' : 'cargo fee') : 'cash deposit' });
+      } else {
+        const usd = rint(2, 60) * 1000, a = rnd(usd / PRICE[c], c) || (c === 'BTC' ? 0.01 : 1);
+        add(l, { t, dir: R() < .5 ? 'in' : 'out', a, c, usd, from: hex(), to: hex() });
+      }
+    }
+  }
+  E.sort((x, y) => x.t - y.t);
+  // who lies tonight (Ms. Hale never lies)
+  const liarPool = shuffle(route.slice(1).filter(l => l !== 'bank'));
+  const liars = new Set(liarPool.slice(0, D.liars));
+  // statements
+  const nextOf = l => route[route.indexOf(l) + 1];
+  const typeHint = { swap: 'where a fella swaps coins at this hour', wash: 'somewhere to get money cleaned', off: 'where you turn coins into cash with no questions asked', cash: 'how to make a pile of cash disappear by morning' };
+  const S = {};
+  for (const l of LOC_IDS) {
+    const r = LOCS[l].res, inE = route_in[l];
+    if (l === theft) {
+      const nx = nextOf(l);
+      S[l] = { honest: 1, text: `It happened at ${fmtT(T[0])}. ${victim === 'Theo Park' ? 'Mr. Park in 6B' : 'Our night desk'} fell for ${method}. ${amt(usd0, 'USDC')}, gone. ` +
+        (nx === 'ticker' ? 'The thief\u2019s wallet went straight to the Ticker Bar market. That is where coins get swapped.' : `They swapped most of it to ${coin} on the spot, then went looking for ${typeHint.wash}.`), lead: nx === 'ticker' ? 'ticker' : null };
+    } else if (route.includes(l)) {
+      const nx = nextOf(l);
+      if (liars.has(l)) {
+        S[l] = { liar: 1, contra: inE.id, text: l === cash ? pick(['Big cash tonight? Not here. Slow as a Monday.', 'Nobody paid anything big in cash tonight. I\u2019d remember.']) : pick(['Nothing that size came through here tonight. I\u2019d know.', 'Quiet night. Small change, regulars. Nothing like what you\u2019re after.', 'Never saw it. Whatever you\u2019re chasing, it didn\u2019t come through me.']),
+          confess: l === cash ? `...Fine. The courier paid ${money(inE.cash)} cash at ${fmtT(inE.t)}. He's gone at dawn.` : `...Okay. It came in at ${fmtT(inE.t)}. ${inE.gap ? 'In little pieces, from wallets nobody ever used before. ' : ''}Then he went to ${LOCS[nx].name}. That's all I know.`, lead: nx };
+      } else if (r === 'hale') {
+        S[l] = { honest: 1, text: `If there was a deposit, it is in the ledger. I do not gossip about customers.${nx ? '' : ''}` };
+      } else {
+        S[l] = { honest: 1, text: l === cash ? `Sure, big cash came through around ${fmtT(inE.t)}. ${l === 'casino' ? 'Bought chips and never played them.' : 'Paid for a container. Didn\u2019t want a receipt.'}` :
+          `Yeah, it came through around ${fmtT(inE.t + rint(-6, 6))}. ${inE.gap ? 'In pieces, from wallets I never saw before. ' : ''}He asked about ${typeHint[LOCS[nx].type] || 'the morning ship'}.` };
+      }
+    } else if (decoys[l]) {
+      const d = decoys[l];
+      S[l] = { honest: 1, herring: 1, text: d.cash ? `A fella paid ${money(d.cash)} cash around ${fmtT(d.t)}. Nervous type. Had to be your man.` : `Somebody moved ${amt(d.a, d.c)} through here around ${fmtT(d.t)}. Looked like your guy, if you ask me.` };
+    } else {
+      S[l] = { honest: 1, text: pick(['Quiet night. Nothing big. Regulars and the rain.', 'Nothing worth your time came through here tonight.', 'Slow night. If your money was here, I\u2019d have noticed.']) };
+    }
+  }
+  if (D.fake) {
+    const wrong = cash === 'casino' ? 'pier' : 'casino';
+    S[theft].text += ` And this was on the desk: a matchbook from ${LOCS[wrong].name}, with \u201Cdawn\u201D written inside. A little too easy to find, if you ask me.`;
+  }
+  // informants
+  const infIds = shuffle(['hollis', 'rosie', 'pip', 'eddie', 'agnes']).slice(0, D.inf);
+  if (R() < 0.5) infIds.push('bones');
+  const spots = shuffle(LOC_IDS);
+  const inf = {};
+  infIds.forEach((id, k) => { inf[spots[k]] = id; });
+  const tip = {};
+  for (const [l, id] of Object.entries(inf)) {
+    const st = route.slice(1), rs = st[Math.floor(R() * st.length)];
+    if (id === 'hollis') tip[l] = `Saw a fella in a gray coat walk out of ${LOCS[rs].name} at ${fmtT(route_in[rs].t + 60)}. Carrying something heavy.`;
+    if (id === 'rosie') { const k = rint(1, route.length - 2); tip[l] = `Drove a fella from ${LOCS[route[k]].name} to ${LOCS[route[k + 1]].name} tonight. Tipped lousy. Don't ask me how much he carried.`; }
+    if (id === 'pip') { const k = rint(2, route.length - 2); const pe = route_in[route[k - 1]]; tip[l] = `Fella outside ${LOCS[route[k]].name} kept muttering a number: ${pe.cash ? money(pe.cash) : amt(pe.a, pe.c)}. Over and over.`; }
+    if (id === 'eddie') { const tr = st[Math.floor(R() * (st.length - 1))]; const fl = pick(LOC_IDS.filter(x => !route.includes(x))) || 'pier'; const two = R() < .5 ? [tr, fl] : [fl, tr]; tip[l] = { half: `Your money went through ${LOCS[two[0]].name} or ${LOCS[two[1]].name}. One of those is true.`, full: `It's ${LOCS[tr].name}. The other one I made up.` }; }
+    if (id === 'agnes') tip[l] = `Found this in the trash at ${LOCS[off].name}: a cash band, stamped ${money(pay)}, tonight's date.`;
+    if (id === 'bones') { tip[l] = `Bones drops ${OBJ[rs]} at your feet, still wet. Whoever carried the money was at ${LOCS[rs].name} tonight.`; }
+  }
+  return { no, date: dayKey(date), D, start, coin, theft, route, E, links, route_in, route_out, swapLoc, swapEntry, hold, usd0, victim, method, liars, S, inf, tip, pay, cash, off, practice, decoys };
+}
+
+// ---------------------------------------------------------------- audio
+let ac = null, musicBus = null, sfxBus = null, curTrack = null;
+const tracks = {};
+function audioInit() {
+  if (ac) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    musicBus = ac.createGain(); musicBus.gain.value = store.vol.music; musicBus.connect(ac.destination);
+    sfxBus = ac.createGain(); sfxBus.gain.value = store.vol.sfx; sfxBus.connect(ac.destination);
+    rainNoise();
+  } catch (e) { ac = null; }
+}
+function track(name, loop) {
+  if (tracks[name]) return tracks[name];
+  const el = new Audio(A + 'au/' + name + '.mp3'); el.loop = !!loop; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+  const t = { el, g: null };
+  if (ac) { try { const src = ac.createMediaElementSource(el); t.g = ac.createGain(); t.g.gain.value = 0; src.connect(t.g).connect(musicBus); } catch (e) {} }
+  tracks[name] = t; return t;
+}
+function fadeTo(t, v, s) { if (!t) return; if (t.g) { t.g.gain.cancelScheduledValues(ac.currentTime); t.g.gain.setTargetAtTime(v, ac.currentTime, s / 3); } else t.el.volume = v; }
+function music(name) {
+  const loops = { 'main-title': 1, 'city-map': 1, interview: 1 };
+  if (curTrack && curTrack.name === name) return;
+  if (curTrack) { const old = curTrack; fadeTo(old, 0, 1.2); setTimeout(() => { if (curTrack !== old) old.el.pause(); }, 1600); }
+  if (!name) { curTrack = null; return; }
+  const t = track(name, loops[name]); t.name = name;
+  if (!loops[name]) t.el.currentTime = 0;
+  t.el.play().catch(() => {});
+  fadeTo(t, 1, 1.5); curTrack = t;
+}
+function sting(name, vol) {
+  const t = track(name, false);
+  if (curTrack) { fadeTo(curTrack, 0.25, .15); setTimeout(() => curTrack && fadeTo(curTrack, 1, 1.5), 1800); }
+  t.el.currentTime = 0; if (t.g) t.g.gain.value = vol == null ? 1 : vol; t.el.play().catch(() => {});
+}
+function tone(fr, dur, type, vol, when) {
+  if (!ac) return; const t0 = ac.currentTime + (when || 0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'square'; o.frequency.value = fr; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .004); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(sfxBus); o.start(t0); o.stop(t0 + dur + .02);
+}
+const tick = (p, wob) => tone(p * (wob ? 0.9 + Math.random() * 0.2 : 1), .025, 'square', .025);
+const ping = () => tone(880, .12, 'sine', .05);
+function paperSfx() { if (!ac) return; const n = ac.createBuffer(1, ac.sampleRate * .18, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); const s = ac.createBufferSource(); s.buffer = n; const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; const g = ac.createGain(); g.gain.value = .35; s.connect(f).connect(g).connect(sfxBus); s.start(); }
+let rainG = null;
+function rainNoise() { const n = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(); s.buffer = n; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1300; rainG = ac.createGain(); rainG.gain.value = 0; s.connect(f).connect(rainG).connect(sfxBus); s.start(); }
+const rain = v => { if (rainG) rainG.gain.setTargetAtTime(v, ac.currentTime, .6); };
+
+// ---------------------------------------------------------------- crypto layer: cipher roll
+const GLY = '0123456789abcdef#$%&*+=?';
+function roll(el, final, ms) {
+  const n = final.length, t0 = performance.now(); ms = ms || 700;
+  const step = now => { const k = Math.min(1, (now - t0) / ms); let s = '';
+    for (let i = 0; i < n; i++) s += (i < k * n || final[i] === ' ' || final[i] === '\u2026') ? final[i] : GLY[Math.floor(Math.random() * GLY.length)];
+    el.textContent = s; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const short = a => a && a.startsWith('0x') ? a.slice(0, 6) + '\u2026' + a.slice(-4) : a;
+function rollAll(root) { root.querySelectorAll('[data-roll]').forEach((el, i) => setTimeout(() => roll(el, el.dataset.roll, 600), i * 90)); }
+const ad = a => a && a.startsWith('0x') ? `<b data-roll="${short(a)}">${short(a)}</b>` : esc(a);
+
+// ---------------------------------------------------------------- state
+let C = null; // the case
+let G = null; // play state
+const det = () => store.det ? { id: store.det, name: store.name || NAMES[store.det][0], he: store.det === 'ray' ? 'he' : 'she', sir: store.det === 'ray' ? 'Mister' : 'Miss' } : null;
+const hoursLeft = () => C.D.h - G.used;
+const nowT = () => C.start + G.used * 60;
+
+// ---------------------------------------------------------------- screens
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function toast(t, ms) { const el = $('toast'); el.innerHTML = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 3200); }
+function hud(on) { $('hud').classList.toggle('on', on); if (on) updHud(); }
+function updHud() {
+  const h = hoursLeft();
+  $('clock').innerHTML = `${fmtT(nowT())} \u00B7 <b>${h}h</b> to dawn`;
+  $('cash').textContent = money(G.cash);
+}
+
+// ---------------------------------------------------------------- title screen
+const CLIPS = [
+  ['DOCKS BRIDGE TOLLS DRAINED OVERNIGHT', 'Harbor authority "baffled" as passes appear from nowhere.'],
+  ['TOWER EXCHANGE CLERK "GOT A CALL FROM IT"', 'Night desk handed over a login. Firm says funds are "safe".'],
+  ['TELLER\'S KEY OPENS MORE THAN ONE VAULT', 'Union Bank reviews who signed what, and when.'],
+  ['CASINO CHIP TOKEN GOES TO ZERO IN AN HOUR', 'Holders left with "souvenirs", says one.'],
+  ['FAKE JOB OFFER COSTS DEVELOPER EVERYTHING', 'The file looked like a coding test.'],
+  ['LAUNDROMAT OWNER: "I JUST WASH SHIRTS"', 'Police note unusual traffic at 3 AM.'],
+  ['MILLIONS MOVE AT NIGHT, CITY SLEEPS', 'Who signs the time cards? Nobody will say.'],
+  ['MORNING SHIP SAILS WITH MYSTERY CARGO', 'Harbor master: "Paperwork was in order."']
+];
+let clipTimer = null;
+function startClips() {
+  const box = $('clips'); box.innerHTML = ''; let k = 0;
+  const one = () => {
+    const solved = Object.values(store.played).filter(p => p.solved && !p.practice).slice(-3);
+    const useLedger = solved.length && Math.random() < .35;
+    const el = document.createElement('div'); el.className = 'clip' + (useLedger ? ' ledger' : '');
+    if (useLedger) { const p = solved[Math.floor(Math.random() * solved.length)]; el.innerHTML = `<i>THE LEDGER \u00B7 CASE #${p.no}</i><b>${esc(p.headline || 'Case closed')}</b>${esc(p.sub || 'Doyle made the arrest at dawn.')}`; }
+    else { const c = CLIPS[k++ % CLIPS.length]; el.innerHTML = `<i>THE EVENING LEDGER \u00B7 ${['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][k % 7]}</i><b>${esc(c[0])}</b>${esc(c[1])}`; }
+    const bw = box.clientWidth, bh = box.clientHeight;
+    el.style.left = Math.random() * Math.max(10, bw - 270) + 'px'; el.style.top = (bh < 400 ? Math.random() * Math.max(4, bh - 120) : 40 + Math.random() * Math.max(10, bh - 220)) + 'px';
+    el.style.rotate = (Math.random() * 8 - 4) + 'deg';
+    box.appendChild(el);
+    requestAnimationFrame(() => { el.classList.add('on'); el.style.transform = `translate(${Math.random() * 30 - 15}px,${10 + Math.random() * 20}px)`; });
+    setTimeout(() => el.classList.remove('on'), 6500); setTimeout(() => el.remove(), 9500);
+  };
+  one(); setTimeout(one, 2600); clearInterval(clipTimer); clipTimer = setInterval(one, 4200);
+}
+// title rain, with a few drops that carry faint characters
+let trainOn = false;
+function titleRain() {
+  const cv = $('train'), x = cv.getContext('2d'); trainOn = true;
+  const drops = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), v: .6 + Math.random() * .8, l: .02 + Math.random() * .04, g: Math.random() < .05 ? GLY[Math.floor(Math.random() * 16)] : '' }));
+  const fr = () => {
+    if (!trainOn) return;
+    const W = cv.width = innerWidth, H = cv.height = innerHeight; x.clearRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(220,220,230,.22)'; x.lineWidth = 1; x.font = '11px "Special Elite", monospace'; x.fillStyle = 'rgba(212,168,67,.35)';
+    for (const d of drops) {
+      d.y += d.v * .012; d.x -= d.v * .0015; if (d.y > 1.05) { d.y = -.05; d.x = Math.random() * 1.1; }
+      if (d.g) x.fillText(d.g, d.x * W, d.y * H);
+      else { x.beginPath(); x.moveTo(d.x * W, d.y * H); x.lineTo(d.x * W - 3, d.y * H + d.l * H); x.stroke(); }
+    }
+    requestAnimationFrame(fr);
+  };
+  fr();
+}
+let artTimer = null;
+function titleArt() {
+  clearInterval(artTimer);
+  const d = store.det;
+  if (d) { $('tRay').classList.toggle('show', d === 'ray'); $('tViv').classList.toggle('show', d === 'vivian'); return; }
+  let r = true; $('tRay').classList.add('show'); $('tViv').classList.remove('show');
+  artTimer = setInterval(() => { r = !r; $('tRay').classList.toggle('show', r); $('tViv').classList.toggle('show', !r); }, 7000);
+}
+function todayStatus() { const p = store.played[dayKey(new Date())]; return p ? (p.solved ? 'Solved' : 'Gone cold') : ''; }
+function titleScreen() {
+  hud(false); closeBox(); $('board').classList.remove('on'); $('panel').classList.remove('on');
+  show('title'); titleArt(); startClips(); if (!trainOn) titleRain(); music('main-title'); rain(.03);
+  const d = new Date(), D = DIFF[d.getDay()], st = todayStatus();
+  const items = [
+    { t: "Tonight's Case", s: `#${caseNo(d)} \u00B7 ${D.day}${st ? ' \u00B7 ' + st : ''}`, f: () => startCase(!!st), gold: 1 },
+    { t: 'Story', s: 'Coming soon', f: () => info('Story', '<p>Five hand-written cases, starting with "The Toll" at the Docks Bridge, are being written now. This first build is the daily case.</p>') },
+    { t: 'The Board', s: 'Your record', f: boardRecord },
+    { t: 'How to Play', s: '1 minute', f: howTo },
+    { t: 'Settings', s: '', f: settings }
+  ];
+  const m = $('menu'); m.innerHTML = '';
+  items.forEach((it, k) => { const b = document.createElement('button'); if (it.gold) b.className = 'gold'; b.innerHTML = `<span></span><small>${esc(it.s)}</small>`; b.onclick = () => { ping(); it.f(); }; m.appendChild(b); setTimeout(() => roll(b.firstChild, it.t, 500), 300 + k * 160); });
+}
+function info(h, html, after) {
+  const p = $('pin'); p.innerHTML = `<h2>${h}</h2>${html}<div class="row"><button class="gold" id="pOk">Close</button></div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; $('pOk').onclick = () => { $('panel').classList.remove('on'); after && after(); };
+}
+function howTo() {
+  info('How to Play', `<p>Someone stole a pile of crypto tonight. Follow the money through the city before dawn, when it cashes out and the thief skips town.</p>
+  <h3>The city</h3><p class="muted">Every place stands for a piece of crypto. The Ticker Bar is where coins get swapped. The laundromat and the Docks Bridge clean money. Benny's Deli, Union Bank and the laundromat's ATM turn coins into cash. The Gilded Ace and Pier 9 are where cash disappears.</p>
+  <h3>Each hour</h3><p class="muted">Travel is free. <b>Pulling a ledger</b> or <b>talking to someone</b> costs one hour. Street informants cost cash instead.</p>
+  <h3>People lie. The chain doesn't.</h3><p class="muted">When a statement doesn't match the ledger, show them the entry. Catch a lie and you get the hour back plus a lead. A wrong challenge costs an extra hour, and they stop talking.</p>
+  <h3>The board</h3><p class="muted">Everything you find lands on your case board. Matching wallets join in gold string. Where the trail breaks, compare amounts and times yourself.</p>
+  <h3>Accuse</h3><p class="muted">Pick the cash-out entry you think is the thief's. One try. Wrong, and the case goes cold.</p>
+  <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>`);
+}
+function boardRecord() {
+  const all = Object.values(store.played).filter(p => !p.practice), solved = all.filter(p => p.solved);
+  const best = all.reduce((m, p) => Math.max(m, p.score || 0), 0);
+  info('The Board', `<p>Played ${all.length} \u00B7 Solved ${solved.length} \u00B7 Streak ${streak()} \u00B7 Best score ${best}</p>
+  <p class="muted">${all.slice(-10).reverse().map(p => `Case #${p.no}: ${p.solved ? 'closed, ' + p.score + ' points' : 'gone cold'}`).join('<br>') || 'No cases yet.'}</p>
+  <p class="muted">The online board with everyone's initials comes in the next build.</p>`);
+}
+function streak() { let s = 0; const d = new Date(); for (;;) { const p = store.played[dayKey(d)]; if (p && p.solved && !p.practice) { s++; d.setDate(d.getDate() - 1); } else break; } return s; }
+function settings() {
+  const p = $('pin');
+  p.innerHTML = `<h2>Settings</h2>
+  <label>Music <input type="range" min="0" max="1" step="0.05" id="vM" value="${store.vol.music}"></label>
+  <label>Sound <input type="range" min="0" max="1" step="0.05" id="vS" value="${store.vol.sfx}"></label>
+  <label>Text <select id="tSp"><option value="n">Normal speed</option><option value="f">Fast</option></select></label>
+  <div class="row"><button id="chDet">Change detective</button><button class="gold" id="pOk">Done</button></div>`;
+  $('tSp').value = store.fast ? 'f' : 'n';
+  $('panel').classList.add('on');
+  $('vM').oninput = e => { store.vol.music = +e.target.value; if (musicBus) musicBus.gain.value = store.vol.music; save(); };
+  $('vS').oninput = e => { store.vol.sfx = +e.target.value; if (sfxBus) sfxBus.gain.value = store.vol.sfx; save(); };
+  $('tSp').onchange = e => { store.fast = e.target.value === 'f'; save(); };
+  $('chDet').onclick = () => { $('panel').classList.remove('on'); pickDet(titleScreen); };
+  $('pOk').onclick = () => $('panel').classList.remove('on');
+}
+
+// ---------------------------------------------------------------- detective pick
+function pickDet(then) {
+  show('pick'); let d = store.det || null, n = store.name || null;
+  const draw = () => {
+    document.querySelectorAll('.det').forEach(b => b.classList.toggle('sel', b.dataset.d === d));
+    const nm = $('names'); nm.innerHTML = '';
+    if (d) NAMES[d].forEach(x => { const b = document.createElement('button'); b.textContent = x; b.classList.toggle('sel', x === n); b.onclick = () => { n = x; ping(); draw(); }; nm.appendChild(b); });
+    $('pickGo').disabled = !(d && n);
+  };
+  document.querySelectorAll('.det').forEach(b => b.onclick = () => { d = b.dataset.d; if (!NAMES[d].includes(n)) n = NAMES[d][0]; paperSfx(); draw(); });
+  $('pickGo').onclick = () => { store.det = d; store.name = n; save(); ping(); then(); };
+  draw();
+}
+
+// ---------------------------------------------------------------- start a case
+function startCase(practice) {
+  if (!store.det) return pickDet(() => startCase(practice));
+  clearInterval(clipTimer); clearInterval(artTimer); trainOn = false;
+  C = makeCase(window.__csDate || new Date(), practice);
+  G = { used: 0, cash: 100, pulled: new Set(), talked: new Set(), clammed: new Set(), caught: new Set(), tipped: new Set(), cards: [], theory: [], frozen: 0, tiles: [], wrong: 0, lies: 0, ended: false, seen: new Set() };
+  hud(true); showMap();
+  const dd = det();
+  setTimeout(() => {
+    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Sorry about the hour. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. Somewhere in this city it turns into cash by dawn, and then it sails. You've got until 6. Find me the cash-out and I'll make the arrest.`,
+      [{ t: 'Head to ' + LOCS[C.theft].name, f: () => goScene(C.theft) }, { t: 'Look at the map first', f: () => {} }], null, 'doyle');
+  }, 500);
+}
+
+// ---------------------------------------------------------------- map
+let mapRaf = 0;
+function showMap() {
+  if (G.ended) return;
+  sceneOff(); show('map'); music('city-map'); rain(.05); updHud();
+  const iw = 1920, ih = 1080, sc = Math.max(innerWidth / iw, innerHeight / ih) * 1.0, fit = Math.min(innerWidth / iw, (innerHeight - 10) / ih);
+  const s = innerWidth < 700 ? sc : Math.max(fit, sc * .9);
+  const w = iw * s, h = ih * s, mw = $('mapwrap'); mw.style.width = w + 'px'; mw.style.height = h + 'px';
+  const mk = $('marks'); mk.innerHTML = '';
+  for (const l of LOC_IDS) {
+    const L = LOCS[l], b = document.createElement('button'); b.className = 'mk';
+    const seen = G.seen.has(l), todo = seen && (!G.pulled.has(l) || (!G.talked.has(l) && !G.clammed.has(l)));
+    if (seen) b.classList.add('seen'); if (todo) b.classList.add('todo');
+    b.style.left = L.map[0] + '%'; b.style.top = L.map[1] + '%';
+    b.innerHTML = `<i></i><span>${esc(L.name)}</span>`; b.onclick = () => { ping(); goScene(l); };
+    mk.appendChild(b);
+  }
+  drawTrail();
+}
+function goldLinks() {
+  return C.links.filter(k => (k.direct && G.pulled.has(k.a) && G.pulled.has(k.b)) || G.caught.has(k.b) && G.pulled.has(k.a));
+}
+function drawTrail() {
+  const svg = $('trail'), mw = $('mapwrap'), W = mw.clientWidth, H = mw.clientHeight;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let s = '';
+  goldLinks().forEach((k, i) => {
+    const a = LOCS[k.a].map, b = LOCS[k.b].map, x1 = a[0] / 100 * W, y1 = a[1] / 100 * H, x2 = b[0] / 100 * W, y2 = b[1] / 100 * H;
+    const mx = (x1 + x2) / 2 + (y2 - y1) * .12, my = (y1 + y2) / 2 - (x2 - x1) * .12;
+    let hx = ''; for (let j = 0; j < 60; j++) hx += '0123456789abcdef'[Math.floor(Math.random() * 16)];
+    s += `<path id="tp${i}" d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" stroke="#d4a843" stroke-width="2.5" fill="none" opacity=".85" stroke-linecap="round"/>
+    <text><textPath href="#tp${i}" startOffset="0">${hx}</textPath></text>`;
+  });
+  svg.innerHTML = s;
+  cancelAnimationFrame(mapRaf); let off = 0;
+  const step = () => { off = (off + .4) % 100; svg.querySelectorAll('textPath').forEach(t => t.setAttribute('startOffset', (off - 60) + '%')); if ($('map').classList.contains('on')) mapRaf = requestAnimationFrame(step); };
+  if (s) step();
+}
+
+// ---------------------------------------------------------------- scene (WebGL background with depth, rain, flicker)
+const cv = $('gl'), gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+let U = {}, sceneLoc = null, sceneRaf = 0, depthData = null, DW = 0, DH = 0;
+const IW = 1920, IH = 1080;
+if (gl) {
+  const vs = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0,1);}';
+  const fs = `precision mediump float;varying vec2 v;
+  uniform sampler2D img,dep;uniform vec2 c,s,par;uniform float t,blur,dark,flick,rmode;
+  float h(float n){return fract(sin(n)*43758.5453);}
+  vec2 map(vec2 q){vec2 u=c+(q-.5)*s;float d=texture2D(dep,u).r;return u+par*(d-.3);}
+  float win(vec2 u){float a=step(.384,u.x)*step(u.x,.53)*step(.28,u.y)*step(u.y,.55);float b=step(.292,u.x)*step(u.x,.375)*step(.28,u.y)*step(u.y,.62);return max(a,b);}
+  float rain(vec2 u,float dens){vec2 g=u*vec2(420.,14.);float col=floor(g.x);float sp=1.4+h(col)*1.2;
+    float y=fract(g.y*.35-t*sp+h(col*7.));float streak=smoothstep(.0,.02,y)*smoothstep(.12,.0,y);
+    return streak*step(dens,h(col*3.1))*(1.-smoothstep(.05,.2,abs(fract(g.x)-.5)));}
+  void main(){vec2 q=vec2(v.x,1.-v.y);vec2 u=map(q);
+    vec3 col=texture2D(img,u).rgb;
+    if(blur>0.01){vec3 acc=col;float r=blur*.0045;
+      for(int i=0;i<20;i++){float a=float(i)*2.39996;float rr=r*sqrt(float(i+1)/20.);acc+=texture2D(img,u+vec2(cos(a),sin(a))*rr*vec2(1.,1.78)).rgb;}
+      col=acc/21.;}
+    if(rmode>.5&&rmode<1.5)col+=win(u)*rain(u,.6)*.35*(1.-blur*.6);
+    if(rmode>1.5)col+=rain(q+vec2(q.y*.05,0.),.72)*.22*(1.-blur*.6);
+    col*=mix(.7,1.,flick);
+    vec2 vq=q-.5;col*=1.-dot(vq,vq)*1.1;
+    col*=1.-dark;
+    float gr=h(dot(q*vec2(913.,577.),vec2(1.,1.3))+t*17.)-.5;col+=gr*.045;
+    gl_FragColor=vec4(col,1.);}`;
+  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.log(gl.getShaderInfoLog(o)); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const pl = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
+  ['img', 'dep', 'c', 's', 'par', 't', 'blur', 'dark', 'flick', 'rmode'].forEach(n => U[n] = gl.getUniformLocation(pr, n));
+  gl.uniform1i(U.img, 0); gl.uniform1i(U.dep, 1);
+}
+function tex(unit, im) {
+  const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tx);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+  [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+}
+const imgCache = {};
+const load = src => imgCache[src] || (imgCache[src] = new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }));
+function genDepth() { // far at the top, near at the bottom: enough for a gentle sense of room
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#202020'); g.addColorStop(.45, '#4a4a4a'); g.addColorStop(1, '#dcdcdc'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c;
+}
+const cam = { cx: .5, cy: .5, tx: .5, ty: .5, px: 0, py: 0, zoom: 1.08, tz: 1.08, blur: 0, tb: 0, dark: 0, td: 0 };
+let W = 0, H = 0, sw = 1, shh = 1, mx = 0, my = 0, lastInput = 0, drag = null, interview = false;
+function resize() { if (!gl) return; const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height); layoutOwner(); }
+addEventListener('resize', () => { resize(); if ($('map').classList.contains('on')) showMap(); });
+function frameCam() { const Ar = W / H, I = IW / IH; if (Ar < I) { sw = Ar / I; shh = 1; } else { sw = 1; shh = I / Ar; } sw /= cam.zoom; shh /= cam.zoom;
+  cam.tx = Math.min(1 - sw / 2 - .01, Math.max(sw / 2 + .01, cam.tx)); cam.ty = Math.min(1 - shh / 2 - .01, Math.max(shh / 2 + .01, cam.ty)); }
+function depthAt(u, v) { if (!depthData) return Math.min(1, Math.max(0, .16 + v * .7)); const x = Math.max(0, Math.min(DW - 1, u * DW | 0)), y = Math.max(0, Math.min(DH - 1, v * DH | 0)); return depthData[(y * DW + x) * 4] / 255; }
+function place(el, u, v, w, h, du, dv) {
+  const d = depthAt(du, dv), sx = cam.px * (d - .3), sy = cam.py * (d - .3);
+  el.style.left = ((u - sx - cam.cx) / sw + .5) * W + 'px'; el.style.top = ((v - sy - cam.cy) / shh + .5) * H + 'px';
+  el.style.width = (w / sw * W) + 'px'; el.style.height = (h / shh * H) + 'px';
+}
+const scene = $('scene');
+scene.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = { x: e.clientX, y: e.clientY, cx: cam.tx, cy: cam.ty }; lastInput = performance.now(); });
+addEventListener('pointermove', e => { mx = e.clientX / W - .5; my = e.clientY / H - .5; lastInput = performance.now();
+  if (drag && !interview) { cam.tx = drag.cx - (e.clientX - drag.x) / W * sw * 1.2; cam.ty = drag.cy - (e.clientY - drag.y) / H * shh * 1.2; } });
+addEventListener('pointerup', () => drag = null); addEventListener('pointercancel', () => drag = null);
+let actors = [];
+async function goScene(l) {
+  if (G.ended) return;
+  closeBox(); sceneLoc = l; G.seen.add(l); const L = LOCS[l];
+  show('scene'); $('placename').textContent = L.name; $('placename').classList.add('on'); setTimeout(() => $('placename').classList.remove('on'), 1800);
+  music('city-map'); rain(L.rain === 2 ? .14 : L.rain === 1 ? .08 : .03);
+  $('dock').innerHTML = ''; $('actors').innerHTML = ''; actors = [];
+  $('owner').classList.remove('in'); interview = false; cam.tb = 0; cam.td = 0; cam.tz = 1.08;
+  try {
+    const [bg, dp] = await Promise.all([load(A + 'bg/' + L.bg + '.webp'), L.depth ? load(A + 'bg/laundromat-depth.png') : Promise.resolve(null)]);
+    if (sceneLoc !== l || !gl) return;
+    tex(0, bg); const dimg = dp || genDepth(); tex(1, dimg);
+    if (dp) { const c2 = document.createElement('canvas'); DW = c2.width = dp.width; DH = c2.height = dp.height; const x = c2.getContext('2d'); x.drawImage(dp, 0, 0); depthData = x.getImageData(0, 0, DW, DH).data; } else depthData = null;
+  } catch (e) { toast('This place could not load. Check your connection.'); }
+  resize(); cam.tx = cam.cx = L.spot.x > .6 ? .6 : L.spot.x < .4 ? .4 : .5; cam.ty = cam.cy = .5;
+  gl && gl.uniform1f(U.rmode, L.rain || 0);
+  // the resident, behind their counter at room scale
+  const r = L.res, R = CH[r], vis = .74, hv = L.spot.h / vis, wu = hv * (R.w / 1100) * (IH / IW);
+  const ra = document.createElement('button'); ra.className = 'actor res'; ra.setAttribute('aria-label', 'Talk to ' + R.name);
+  ra.innerHTML = `<img src="${A}ch/${r}-neutral.webp" alt="">${L.grille ? '<div class="grille"></div>' : ''}<p class="tag">${esc(R.name)}</p>`;
+  ra.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
+  ra.onclick = e => { e.stopPropagation(); talk(); };
+  $('actors').appendChild(ra); actors.push({ el: ra, u: L.spot.x - wu / 2, v: L.spot.y - L.spot.h, w: wu, h: hv, du: L.spot.x, dv: L.spot.y });
+  // an informant, if one is here tonight
+  const iid = C.inf[l];
+  if (iid) {
+    const I = INF[iid], hh = L.inf.h * I.sc, iw = hh * (I.w / 1100) * (IH / IW);
+    const ia = document.createElement('button'); ia.className = 'actor'; ia.setAttribute('aria-label', I.name);
+    ia.innerHTML = `<img src="${A}inf/${iid}-scene.webp" alt=""><p class="tag">${esc(I.name)}</p>`;
+    ia.onclick = e => { e.stopPropagation(); tipTalk(); };
+    $('actors').appendChild(ia); actors.push({ el: ia, u: L.inf.x - iw / 2, v: L.inf.y - hh, w: iw, h: hh, du: L.inf.x, dv: Math.min(.98, L.inf.y) });
+  }
+  dock();
+  cancelAnimationFrame(sceneRaf); sceneRaf = requestAnimationFrame(loop);
+}
+function dock() {
+  const l = sceneLoc, L = LOCS[l], R = CH[L.res], d = $('dock'); d.innerHTML = '';
+  const btn = (t, s, f, done) => { const b = document.createElement('button'); b.innerHTML = `${t}<small>${s}</small>`; if (done) b.classList.add('done'); b.onclick = e => { e.stopPropagation(); ping(); f(); }; d.appendChild(b); return b; };
+  btn('Pull the ledger', G.pulled.has(l) ? 'On your board' : '1 hour', ledger, G.pulled.has(l));
+  btn('Talk to ' + R.name.split(' ')[0].replace('Capt.', 'the Captain').replace('Ms.', 'Ms. Hale').replace('Old', 'Tomas'), G.clammed.has(l) ? 'Not talking' : G.talked.has(l) ? 'Talk again' : '1 hour', talk, G.clammed.has(l));
+  const iid = C.inf[l]; if (iid) btn(iid === 'bones' ? 'Pet Bones' : 'Tip ' + INF[iid].name, G.tipped.has(l) ? 'Done' : iid === 'bones' ? 'Free' : (iid === 'eddie' ? '$20 or $40' : money(INF[iid].price)), tipTalk, G.tipped.has(l));
+  btn('Back to the map', '', showMap);
+}
+function sceneOff() { cancelAnimationFrame(sceneRaf); sceneLoc = null; }
+let t0 = performance.now(), flick = 1, nextFlick = 0;
+function loop(now) {
+  if (!sceneLoc || !gl) return;
+  const t = (now - t0) / 1000, k = .06;
+  const idle = now - lastInput > 2500; const ix = idle ? Math.sin(t * .35) * .25 : mx, iy = idle ? Math.sin(t * .27) * .12 : my;
+  cam.zoom += (cam.tz - cam.zoom) * k; frameCam(); cam.cx += (cam.tx - cam.cx) * k; cam.cy += (cam.ty - cam.cy) * k;
+  const ps = interview ? .0012 : .003; cam.px += (-ix * ps - cam.px) * k; cam.py += (-iy * ps * .6 - cam.py) * k;
+  cam.blur += (cam.tb - cam.blur) * .05; cam.dark += (cam.td - cam.dark) * .05;
+  if (now > nextFlick) { flick = Math.random() < .25 ? .4 + Math.random() * .3 : 1; nextFlick = now + (flick < 1 ? 40 + Math.random() * 90 : 400 + Math.random() * 3000); }
+  gl.uniform2f(U.c, cam.cx, cam.cy); gl.uniform2f(U.s, sw, shh); gl.uniform2f(U.par, cam.px, cam.py); gl.uniform1f(U.t, t); gl.uniform1f(U.blur, cam.blur); gl.uniform1f(U.dark, cam.dark); gl.uniform1f(U.flick, flick);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  for (const a of actors) { place(a.el, a.u, a.v, a.w, a.h, a.du, a.dv); a.el.style.opacity = interview ? 0 : 1; }
+  $('owner').style.transform = `translate(${ix * -4}px,${iy * -1.5}px)`;
+  sceneRaf = requestAnimationFrame(loop);
+}
+// interview portrait
+let ownerAR = .68;
+function layoutOwner() { const o = $('owner'); const h = W < 700 ? Math.min(H * .7, W * 1.3) : H * .92; const w = h * ownerAR; o.style.height = h + 'px'; o.style.width = w + 'px'; o.style.left = (W < 700 ? (W - w) / 2 : Math.min(W * .55, W - w - 10)) + 'px'; }
+function ownerShow(srcs, ar) {
+  ownerAR = ar; const b = $('owner').querySelector('.body'); b.innerHTML = '';
+  srcs.forEach((s, i) => { const im = document.createElement('img'); im.src = s; im.alt = ''; im.style.opacity = i ? 0 : 1; im.dataset.f = i; b.appendChild(im); });
+  layoutOwner(); $('owner').classList.add('in'); scene.classList.add('talking'); interview = true; cam.tz = 1.2; cam.tb = 1; cam.td = .3;
+}
+function face(i) { $('owner').querySelectorAll('img').forEach(im => im.style.opacity = +im.dataset.f === i ? 1 : 0); }
+function ownerHide() { $('owner').classList.remove('in'); scene.classList.remove('talking'); interview = false; cam.tz = 1.08; cam.tb = 0; cam.td = 0; music('city-map'); }
+
+// ---------------------------------------------------------------- dialogue
+let typer = null;
+function closeBox() { $('box').classList.remove('on'); clearInterval(typer); }
+function say(who, text, choices, after, pitchKey, opt) {
+  opt = opt || {};
+  const box = $('box'); box.classList.add('on'); $('who').textContent = who; const line = $('line'), ch = $('choices'); ch.innerHTML = '';
+  clearInterval(typer); let i = 0; const plain = text; line.innerHTML = '';
+  const p = (CH[pitchKey] && CH[pitchKey].pitch) || 240;
+  const finish = () => { clearInterval(typer); typer = null; line.innerHTML = plain; showChoices(); };
+  const showChoices = () => {
+    ch.innerHTML = '';
+    const list = choices && choices.length ? choices : [{ t: 'Continue', f: () => after && after() }];
+    list.forEach(c => { const b = document.createElement('button'); b.innerHTML = c.t; if (c.ev) b.className = 'ev'; if (c.dis) b.disabled = true;
+      b.onclick = e => { e.stopPropagation(); ping(); if (!c.keep) closeBox(); c.f(); }; ch.appendChild(b); });
+    rollAll(ch);
+  };
+  const sp = store.fast ? 4 : 2;
+  typer = setInterval(() => {
+    i += sp; if (i >= plain.length) return finish();
+    let s = plain.slice(0, i); if (s.lastIndexOf('<') > s.lastIndexOf('>')) return;
+    line.innerHTML = s; if (i % 4 < sp) tick(p, opt.wobble);
+  }, 24);
+  line.onclick = () => typer && finish();
+}
+function stutter(s) { const w = s.split(' '); if (w[0] && /^[A-Za-z]/.test(w[0])) w[0] = w[0][0] + '-' + w[0]; return w.join(' '); }
+
+// spend an hour; dawn ends the investigation
+function spend(n) { G.used += n; updHud(); }
+function afterAction() { updHud(); if (hoursLeft() <= 0 && !G.ended) { setTimeout(lastCall, 400); return true; } return false; }
+
+// ---------------------------------------------------------------- ledger
+function entryLine(e, withLoc) {
+  const what = e.cash != null ? `<b>${money(e.cash)} cash</b>` : `<b>${amt(e.a, e.c)}</b>`;
+  return `${fmtT(e.t)} \u00B7 ${what}${withLoc ? ' \u00B7 ' + esc(LOCS[e.loc].name) : ''}<br>${ad(e.from)} \u2192 ${ad(e.to)}${e.note ? `<br><em>${esc(e.note)}</em>` : ''}`;
+}
+function ledger() {
+  const l = sceneLoc;
+  if (G.pulled.has(l)) return showLedger(l, false);
+  spend(1); G.pulled.add(l);
+  const es = C.E.filter(e => e.loc === l);
+  es.forEach(e => G.cards.push({ id: e.id, kind: 'led', loc: l, e }));
+  const routeHit = C.route.includes(l);
+  G.tiles.push(routeHit ? '\uD83D\uDFE8' : '\u2B1B');
+  paperSfx(); showLedger(l, true); dock();
+}
+function showLedger(l, fresh) {
+  const es = C.E.filter(e => e.loc === l);
+  const early = l === C.swapLoc && G.used <= 2;
+  let extra = '';
+  if (l === C.swapLoc) {
+    if (G.frozen) extra = `<div class="slip"><b>FROZEN</b> \u00B7 ${amt(C.hold, 'USDC')} held by the issuer on your call.</div>`;
+    else if (early && !G.freezeMissed) extra = `<div class="slip">Still swapping: <b>${amt(C.hold, 'USDC')}</b> sitting in ${ad(C.swapEntry.from === 'Ticker Bar market' ? C.route_in.ticker.from : C.swapEntry.from)}, not yet turned into ${C.coin}.</div>`;
+    else { G.freezeMissed = true; extra = `<div class="slip"><em>The last batch was swapped before you got here. Nothing left to freeze.</em></div>`; }
+  }
+  const p = $('pin');
+  p.innerHTML = `<h2>${esc(LOCS[l].name)} \u00B7 ledger</h2><p class="muted">${fresh ? 'Pinned to your case board.' : 'Already on your case board.'} The ledger never lies, but it has gaps.</p>
+    ${es.map(e => `<div class="slip">${entryLine(e)}</div>`).join('')}${extra}
+    <div class="row">${early && !G.frozen && l === C.swapLoc ? '<button class="gold" id="frz">Call the issuer: freeze it</button>' : ''}<button id="pOk" class="gold">Back to the scene</button></div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
+  const f = $('frz'); if (f) f.onclick = () => { G.frozen = C.hold; ping(); toast(`Frozen: ${amt(C.hold, 'USDC')}. The issuer owes you one.`); showLedger(l, false); };
+  $('pOk').onclick = () => { $('panel').classList.remove('on'); afterAction(); };
+}
+
+// ---------------------------------------------------------------- interviews
+function talk() {
+  const l = sceneLoc, L = LOCS[l], r = L.res, R = CH[r], st = C.S[l];
+  if (G.clammed.has(l)) return say(R.name, `${R.name.split(' ')[0]} looks right through you. Not another word tonight.`, [], null, r);
+  const first = !G.talked.has(l);
+  if (first) { spend(1); G.talked.add(l); }
+  const faces = ['neutral', 'nervous', R.third || 'smug'].map(f => `${A}ch/${r}-${f}.webp`);
+  ownerShow(faces, R.w / 1100); music('interview');
+  const dd = det();
+  const caught = G.caught.has(l);
+  const statement = () => {
+    if (caught) { face(1); return say(R.name, stutter(st.confess), choicesAfter(), null, r, { wobble: 1 }); }
+    face(st.liar ? 2 : 0);
+    const text = st.text.replace(/Ledger/g, 'Ledger');
+    say(R.name, text, choicesAfter(), null, r);
+  };
+  const choicesAfter = () => {
+    const list = [];
+    if (!caught) list.push({ t: 'Show them a ledger entry\u2026', ev: 1, f: present });
+    list.push({ t: 'Thank them and leave', f: endTalk });
+    return list;
+  };
+  const record = () => { if (!G.cards.find(c => c.kind === 'stmt' && c.loc === l)) G.cards.push({ id: 's' + l, kind: 'stmt', loc: l, who: R.name, text: st.text }); };
+  setTimeout(() => {
+    if (first) { record(); say(R.name, R.greet.replace('the Ledger', dd.sir === 'Miss' ? 'the Ledger' : 'the Ledger'), [{ t: '"Tell me about tonight."', f: statement }], null, r); }
+    else statement();
+  }, 600);
+  if (first && !st.liar && C.route.includes(l)) G.tiles.push('\uD83D\uDFE8'); else if (first && !st.liar) G.tiles.push('\u2B1B');
+}
+function present() {
+  const l = sceneLoc, st = C.S[l], R = CH[LOCS[l].res];
+  const mine = G.cards.filter(c => c.kind === 'led');
+  if (!mine.length) return say('You', 'You have nothing from the ledger to show yet. Pull a ledger first.', [{ t: 'Back', f: () => talkBack() }], null);
+  const here = mine.filter(c => c.loc === l), other = mine.filter(c => c.loc !== l);
+  const opts = here.concat(other).slice(0, 10).map(c => ({ t: `<span class="slip">${entryLine(c.e, c.loc !== l)}</span>`, ev: 1, f: () => challenge(c.e) }));
+  opts.push({ t: 'Never mind', f: () => talkBack() });
+  say('Present evidence', 'Which entry proves the statement wrong?', opts, null);
+}
+function talkBack() { const l = sceneLoc, st = C.S[l], R = CH[LOCS[l].res]; say(R.name, st.text, [{ t: 'Show them a ledger entry\u2026', ev: 1, f: present }, { t: 'Thank them and leave', f: endTalk }], null, LOCS[l].res); }
+async function challenge(e) {
+  const l = sceneLoc, st = C.S[l], r = LOCS[l].res, R = CH[r];
+  if (st.liar && st.contra === e.id) {
+    G.caught.add(l); G.lies++; G.used = Math.max(0, G.used - 1); updHud(); G.tiles.push('\uD83D\uDFE8');
+    sting('sting-short', .55); face(1);
+    $('stamp').textContent = 'LIE CAUGHT'; $('stamp').classList.add('on'); setTimeout(() => $('stamp').classList.remove('on'), 1500);
+    const dc = $('decode'); dc.innerHTML = ''; const sp = document.createElement('div'); dc.appendChild(sp); dc.classList.add('on');
+    roll(sp, `${fmtT(e.t)} \u00B7 ${e.cash != null ? money(e.cash) + ' cash' : amt(e.a, e.c)} \u00B7 ${LOCS[e.loc].name}`, 900);
+    setTimeout(() => dc.classList.remove('on'), 2300);
+    const c = G.cards.find(c => c.kind === 'stmt' && c.loc === l); if (c) { c.caught = 1; c.text = st.confess; }
+    toast('Lie caught. The hour is refunded.');
+    await sleep(1300);
+    say(R.name, stutter(st.confess), [{ t: 'Thank them and leave', f: endTalk }], null, r, { wobble: 1 });
+  } else {
+    G.wrong++; G.clammed.add(l); spend(1); G.tiles.push('\uD83D\uDFE5'); face(R.third === 'stern' ? 2 : 2);
+    toast('Wrong challenge. One more hour gone.');
+    say(R.name, st.liar ? 'That? That proves nothing. We\u2019re done talking.' : 'I told you the truth. We\u2019re done here.', [{ t: 'Leave', f: endTalk }], null, r);
+  }
+}
+function endTalk() { ownerHide(); dock(); if (afterAction()) return; }
+
+// ---------------------------------------------------------------- informants
+function tipTalk() {
+  const l = sceneLoc, id = C.inf[l], I = INF[id], tp = C.tip[l];
+  ownerShow([`${A}inf/${id}-closeup.webp`], I.cw / 1100);
+  if (G.tipped.has(l)) return say(I.name, id === 'bones' ? 'Bones thumps his tail. That was his one find tonight.' : 'Already told you what I know.', [{ t: 'Leave', f: endTip }], null);
+  if (id === 'bones') {
+    G.tipped.add(l); G.cards.push({ id: 't' + l, kind: 'tip', loc: l, who: 'Bones', text: tp });
+    return say('Bones', tp, [{ t: 'Good boy', f: endTip }], null);
+  }
+  const ch = [];
+  if (id === 'eddie') {
+    ch.push({ t: 'Pay $20', dis: G.cash < 20, f: () => payTip(20, tp.half) });
+    ch.push({ t: 'Pay $40 (tell me which half)', dis: G.cash < 40, f: () => payTip(40, tp.half + ' ' + tp.full) });
+  } else ch.push({ t: `Pay ${money(I.price)}`, dis: G.cash < I.price, f: () => payTip(I.price, tp) });
+  ch.push({ t: 'Not tonight', f: endTip });
+  say(I.name, `${['For a little something, I\u2019ll tell you what I saw.', 'Information ain\u2019t free, Ledger.', 'You buying?'][id.length % 3]} <i>(${I.quirk})</i>`, ch, null);
+}
+function payTip(p, text) {
+  const l = sceneLoc, id = C.inf[l]; G.cash -= p; G.tipped.add(l); updHud();
+  G.cards.push({ id: 't' + l, kind: 'tip', loc: l, who: INF[id].name, text, quirk: INF[id].quirk });
+  say(INF[id].name, text, [{ t: 'Leave', f: endTip }], null);
+}
+function endTip() { ownerHide(); dock(); }
+
+// ---------------------------------------------------------------- case board
+let bSel = null;
+function board() {
+  $('board').classList.add('on'); bSel = null; calcMsg();
+  const cols = $('bcols'); cols.innerHTML = '';
+  const locs = [...new Set(G.cards.filter(c => c.kind !== 'tip').map(c => c.loc))];
+  const order = [...G.pulled]; locs.sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
+  const gold = new Set(); goldLinks().forEach(k => { gold.add(k.out); gold.add(k.in); });
+  const mkCard = c => {
+    const b = document.createElement('button'); b.className = 'card ' + (c.kind === 'stmt' ? 'stmt' : c.kind === 'tip' ? 'tip' : ''); b.dataset.id = c.id;
+    if (c.kind === 'led') { if (gold.has(c.id)) b.classList.add('gold'); b.innerHTML = `<span class="k">ledger</span>${entryLine(c.e)}`; }
+    else if (c.kind === 'stmt') b.innerHTML = `<span class="k">${esc(c.who)}${c.caught ? ' \u00B7 lie caught' : ''}</span>\u201C${esc(c.text)}\u201D`;
+    else b.innerHTML = `<span class="k">${esc(c.who)} \u00B7 tip</span>${esc(c.text)}`;
+    b.onclick = () => selCard(c, b); return b;
+  };
+  locs.forEach(l => { const col = document.createElement('div'); col.className = 'bcol'; col.innerHTML = `<h3>${esc(LOCS[l].name)}</h3>`;
+    G.cards.filter(c => c.loc === l && c.kind !== 'tip').sort((a, b) => (a.e ? a.e.t : 99999) - (b.e ? b.e.t : 99999)).forEach(c => col.appendChild(mkCard(c))); cols.appendChild(col); });
+  const tips = G.cards.filter(c => c.kind === 'tip');
+  if (tips.length) { const col = document.createElement('div'); col.className = 'bcol'; col.innerHTML = '<h3>The street</h3>'; tips.forEach(c => col.appendChild(mkCard(c))); cols.appendChild(col); }
+  if (!G.cards.length) cols.innerHTML = '<p style="font:14px var(--type);color:#d9d2c2">Nothing yet. Pull a ledger or talk to someone, and it lands here.</p>';
+  requestAnimationFrame(strings);
+}
+function strings() {
+  const svg = $('bsvg'), wrap = $('bwrap'), cols = $('bcols');
+  svg.setAttribute('width', cols.scrollWidth + 28); svg.setAttribute('height', cols.scrollHeight + 28);
+  const pos = id => { const el = cols.querySelector(`[data-id="${id}"]`); if (!el) return null; const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect(); return [r.left - w.left + wrap.scrollLeft + r.width / 2, r.top - w.top + wrap.scrollTop + 6]; };
+  let s = '';
+  const line = (a, b, col, wd) => { const p = pos(a), q = pos(b); if (!p || !q) return; const sag = Math.abs(p[0] - q[0]) * .12 + 18; s += `<path d="M${p[0]},${p[1]} Q${(p[0] + q[0]) / 2},${Math.max(p[1], q[1]) + sag} ${q[0]},${q[1]}" stroke="${col}" stroke-width="${wd}" fill="none" opacity=".9"/>`; };
+  G.theory.forEach(([a, b]) => line(a, b, '#f4f1ea', 1.6));
+  goldLinks().forEach(k => line(k.out, k.in, '#d4a843', 2.6));
+  svg.innerHTML = s;
+}
+function selCard(c, el) {
+  ping();
+  if (!bSel) { bSel = c; el.classList.add('sel'); calcMsg(c); return; }
+  if (bSel.id === c.id) { el.classList.remove('sel'); bSel = null; calcMsg(); return; }
+  const a = bSel, b = c; document.querySelectorAll('.card.sel').forEach(x => x.classList.remove('sel')); bSel = null;
+  const k = G.theory.findIndex(([x, y]) => (x === a.id && y === b.id) || (x === b.id && y === a.id));
+  if (k >= 0) G.theory.splice(k, 1); else G.theory.push([a.id, b.id]);
+  calcMsg(null, a, b); strings();
+}
+function calcMsg(one, a, b) {
+  const el = $('bcalc');
+  if (one) { el.innerHTML = 'Now tap a second card to pin them together. The board does the math.'; return; }
+  if (a && b && a.e && b.e) {
+    const [x, y] = a.e.t <= b.e.t ? [a.e, b.e] : [b.e, a.e];
+    const dv = (y.usd - x.usd) / x.usd * 100, dt = y.t - x.t;
+    const sameW = x.to && y.from && x.to === y.from && x.to.startsWith('0x');
+    el.innerHTML = `${money(x.usd)} \u2192 ${money(y.usd)} <b>(${dv >= 0 ? '+' : ''}${dv.toFixed(1)}%)</b> \u00B7 ${dt === 0 ? 'same minute' : dt + ' min later'}${sameW ? ' \u00B7 <b>same wallet</b>' : ''}. ${Math.abs(dv) < 7 ? 'The totals match. Whether it\u2019s the same money is your call.' : 'The totals don\u2019t match.'}`;
+    return;
+  }
+  if (a && b) { el.innerHTML = 'Pinned in white string. Compare what they say with what the ledger shows.'; return; }
+  el.innerHTML = `${goldLinks().length} proven link${goldLinks().length === 1 ? '' : 's'} so far. Tap two cards to compare them.`;
+}
+
+// ---------------------------------------------------------------- accusation and endings
+function accuse(forced) {
+  const cands = G.cards.filter(c => c.kind === 'led' && LOCS[c.loc].type === 'cash');
+  const p = $('pin');
+  p.innerHTML = `<h2>${forced ? 'Dawn. Last call.' : 'Name the cash-out'}</h2>
+  <p class="muted">${forced ? 'No more investigating. Make your call from what\u2019s on your board.' : 'Pick the entry where the stolen money cashes out. You get one accusation.'}</p>
+  <div class="pickrow">${cands.map(c => `<button class="ev" data-id="${c.id}"><span class="slip">${entryLine(c.e, true)}</span></button>`).join('') || '<p class="muted">You haven\u2019t pulled a ledger at the Gilded Ace Casino or Pier 9 yet. The cash-out entry is in one of those.</p>'}</div>
+  <div class="row">${forced ? '<button id="giveup">I don\u2019t know</button>' : '<button id="pOk">Not yet</button>'}</div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
+  p.querySelectorAll('.pickrow button').forEach(b => b.onclick = () => { const c = G.cards.find(x => x.id === b.dataset.id); confirmAccuse(c.e, forced); });
+  if ($('pOk')) $('pOk').onclick = () => $('panel').classList.remove('on');
+  if ($('giveup')) $('giveup').onclick = () => finish(null);
+}
+function confirmAccuse(e, forced) {
+  const p = $('pin');
+  p.innerHTML = `<h2>Your accusation</h2><div class="slip">${entryLine(e, true)}</div><p class="muted">Doyle moves at dawn on your word. Sure?</p>
+  <div class="row"><button class="gold" id="yes">That's the one</button><button id="no">Let me look again</button></div>`;
+  rollAll(p); $('yes').onclick = () => finish(e); $('no').onclick = () => accuse(forced);
+}
+function lastCall() { if (G.ended) return; closeBox(); ownerHide(); toast('Dawn is coming. Last call.'); accuse(true); }
+function score(ok) { if (!ok) return 0; return 1000 + Math.max(0, hoursLeft()) * 100 + G.lies * 100 + (G.frozen ? 150 : 0) - G.wrong * 100; }
+function finish(e) {
+  G.ended = true; closeBox(); sceneOff(); hud(false);
+  const ok = !!(e && e.route && e.final);
+  G.tiles.push(ok ? '\u2705' : '\u274C');
+  const sc = score(ok), dd = det(), route = C.route.map(l => LOCS[l].name);
+  const headline = ok ? `${money(C.pay)} STOPPED AT ${LOCS[C.cash].name.toUpperCase()}` : `${money(C.pay)} SAILS AT DAWN`;
+  const sub = ok ? `Followed from ${route[0]} through ${route.slice(1, -1).join(', ')}.` : 'The trail went cold.';
+  if (!C.practice && !store.played[C.date]) { store.played[C.date] = { no: C.no, solved: ok, score: sc, tiles: G.tiles.join(''), headline, sub }; save(); }
+  const share = `Chain Sleuth #${C.no} \u00B7 ${C.D.day}\n${G.tiles.join('')}\n${ok ? `Case closed with ${hoursLeft()}h to spare` : 'Gone cold'}\nproofoffight.com/chain-sleuth/`;
+  const why = !e ? 'You didn\u2019t name anyone.' : !e.route && !e.decoy && e.cash != null ? 'That was somebody else\u2019s money, a regular\u2019s night out.' : !e.final ? 'That entry wasn\u2019t a cash-out at all.' : e.decoy ? (e.t < C.route_out[C.off].t ? 'That cash was paid before the stolen money had even turned into cash. Wrong time.' : 'That amount doesn\u2019t match what came out of the off-ramp.') : 'That was somebody else\u2019s money.';
+  const routeHtml = C.route.map((l, i) => { const ent = i === 0 ? C.route_out[l] : C.route_in[l]; return `<div class="slip"><b>${i + 1}. ${esc(LOCS[l].name)}</b><br>${entryLine(ent)}</div>`; }).join('');
+  show('title'); $('clips').innerHTML = '';
+  const p = $('pin');
+  const go = () => {
+    p.innerHTML = ok ? `<h2>Case closed</h2>
+      <div class="paper"><div class="mast">The Ledger</div><div class="by">Case #${C.no} \u00B7 by the Ledger</div>
+      <p><b>${esc(headline)}.</b> ${esc(C.victim.replace(/^the/, 'The'))} lost ${amt(C.usd0, 'USDC')} tonight to ${esc(C.method)}. The money ran ${route.join(' \u2192 ')}. ${G.frozen ? `${amt(C.hold, 'USDC')} was frozen before it could be swapped. ` : ''}Agent Doyle made the arrest at dawn and, as usual, took the credit.</p></div>
+      <p>Score <b>${sc}</b> \u00B7 ${hoursLeft()}h to spare \u00B7 ${G.lies} lie${G.lies === 1 ? '' : 's'} caught${G.wrong ? ` \u00B7 ${G.wrong} wrong challenge${G.wrong === 1 ? '' : 's'}` : ''}${C.practice ? ' \u00B7 practice, not counted' : ''}</p>`
+      : `<h2>Gone cold</h2>
+      <div class="paper"><div class="mast">The Evening Ledger</div><div class="by">Case #${C.no}</div>
+      <p>At 6:00 AM ${C.cash === 'pier' ? 'the morning ship slipped out past the breakwater' : 'the high-roller cage at the Gilded Ace cashed out its chips'}, and ${money(C.pay)} went with it. ${esc(why)}</p></div>
+      <h3>The real route</h3>${routeHtml}`;
+    p.innerHTML += `<div class="tiles">${G.tiles.join('')}</div>
+      ${!store.ini && !C.practice ? `<label>Your initials <input class="ini" id="ini" maxlength="3" autocomplete="off"></label>` : ''}
+      <div class="row"><button class="gold" id="shr">Share</button><button id="rt">${ok ? 'See the route' : 'Back to the title'}</button></div>`;
+    $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
+    const ini = $('ini'); if (ini) ini.oninput = () => { ini.value = ini.value.replace(/[^a-z]/gi, '').toUpperCase(); if (ini.value.length === 3) { store.ini = ini.value; save(); toast('Saved, ' + ini.value + '.'); } };
+    $('shr').onclick = async () => { try { if (navigator.share) await navigator.share({ text: share }); else { await navigator.clipboard.writeText(share); toast('Copied. Paste it anywhere.'); } } catch (err) {} };
+    $('rt').onclick = () => { if (ok && $('rt').textContent === 'See the route') { p.querySelector('.row').insertAdjacentHTML('beforebegin', `<h3>The route</h3>${routeHtml}`); $('rt').textContent = 'Back to the title'; rollAll(p); } else { $('panel').classList.remove('on'); titleScreen(); } };
+  };
+  if (ok) { music(null); sting('sting-long', .9); $('stamp').textContent = 'CASE CLOSED'; $('stamp').classList.add('on'); setTimeout(() => { $('stamp').classList.remove('on'); music('case-solved'); go(); }, 2600); }
+  else { music('case-cold'); go(); }
+}
+
+// ---------------------------------------------------------------- wiring
+$('bMap').onclick = () => { ping(); closeBox(); ownerHide(); showMap(); };
+$('bBoard').onclick = () => { ping(); board(); };
+$('bAccuse').onclick = () => { ping(); accuse(false); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.remove('on'));
+$('enterBtn').onclick = () => { audioInit(); titleScreen(); };
+resize();
+// warm the cache for the title art
+load(A + 'det/ray-title.webp'); load(A + 'det/vivian-title.webp');
+// test hook: ?case=YYYY-MM-DD plays that day's case
+const q = new URLSearchParams(location.search).get('case');
+if (q) { const [y, m, d] = q.split('-').map(Number); const real = Date; window.__csDate = new real(y, m - 1, d); }
+window.__cs = { makeCase, goScene: l => goScene(l), showMap: () => showMap(), board: () => board(), accuse: () => accuse(), ledger: l => ledger(l), talk: l => talk(l), get C() { return C; }, get G() { return G; } };
+})();

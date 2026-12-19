@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Chain Sleuth, first playable (Dec 19, 2026): one daily case end to end. Hidden: not on the arcade, not in the sitemap. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chain Sleuth · Proof of Fight</title>
+<meta name="description" content="A film noir detective game about tracing stolen crypto through a rainy city. People lie. The chain doesn't.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#080808">
+<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cs.css">
+</head>
+<body>
+<!-- tap to enter: browsers need a tap before music can play -->
+<div id="enter" class="screen on"><button id="enterBtn">Tap to enter</button></div>
+
+<!-- title screen -->
+<div id="title" class="screen">
+  <img class="tart" id="tRay" src="a/det/ray-title.webp" alt="">
+  <img class="tart" id="tViv" src="a/det/vivian-title.webp" alt="">
+  <canvas id="train"></canvas>
+  <div id="clips"></div>
+  <div class="tside">
+    <h1 class="logo">Chain <em>Sleuth</em></h1>
+    <p class="tag">People lie. The chain doesn't.</p>
+    <nav id="menu"></nav>
+  </div>
+</div>
+
+<!-- detective pick -->
+<div id="pick" class="screen">
+  <div class="pickin">
+    <h2>Who's working tonight?</h2>
+    <div class="dets">
+      <button class="det" data-d="ray"><img src="a/det/ray-column.webp" alt="The detective, a man in a fedora"><span>He</span></button>
+      <button class="det" data-d="vivian"><img src="a/det/vivian-column.webp" alt="The detective, a woman in a fedora"><span>She</span></button>
+    </div>
+    <div id="names"></div>
+    <button id="pickGo" class="gold" disabled>Start</button>
+  </div>
+</div>
+
+<!-- city map -->
+<div id="map" class="screen">
+  <div id="mapwrap"><img id="mapimg" src="a/bg/city-map.webp" alt="The city at night"><svg id="trail"></svg><div id="marks"></div></div>
+</div>
+
+<!-- scene -->
+<div id="scene" class="screen">
+  <canvas id="gl"></canvas>
+  <div id="actors"></div>
+  <div id="owner"><div class="body"></div></div>
+  <div id="dock"></div>
+  <div id="placename"></div>
+</div>
+
+<!-- always-on HUD while a case runs -->
+<div id="hud">
+  <div id="clock"></div>
+  <div id="cash"></div>
+  <div class="hb">
+    <button id="bMap">Map</button>
+    <button id="bBoard">Board</button>
+    <button id="bAccuse" class="gold">Accuse</button>
+  </div>
+</div>
+
+<div id="box"><div id="who"></div><div id="line"></div><div id="choices"></div></div>
+<div id="stamp">LIE CAUGHT</div>
+<div id="decode"></div>
+<div id="toast"></div>
+
+<!-- case board -->
+<div id="board" class="modal">
+  <div class="mhead"><h2>Case board</h2><p id="bhint">Gold string is proven. Tap two cards to pin your own theory in white string.</p><button class="x" data-close="board">Close</button></div>
+  <div id="bwrap"><svg id="bsvg"></svg><div id="bcols"></div></div>
+  <div id="bcalc"></div>
+</div>
+
+<!-- generic panel: ledger slips, accusation, how to play, settings, endings -->
+<div id="panel" class="modal"><div id="pin"></div></div>
+
+<script src="cs.js"></script>
+</body>
+</html>
