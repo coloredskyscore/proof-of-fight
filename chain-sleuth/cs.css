@@ -103,6 +103,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 /* dialogue */
 #box{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;width:min(760px,calc(100% - 20px));background:rgba(8,8,8,.9);border:1px solid rgba(236,232,223,.22);border-top:2px solid var(--gold);padding:14px 16px 12px;display:none;z-index:7;max-height:70vh;overflow:auto}
 #box.on{display:block}
+#pic{display:none;float:left;width:64px;height:64px;margin:2px 12px 4px 0;border:1px solid var(--gold);background:#1a1a1a no-repeat;background-size:230% auto;background-position:50% 4%;filter:grayscale(1) contrast(1.05)}
+#pic.on{display:block}
+#choices{clear:both}
 #who{font:13px var(--type);color:var(--gold);letter-spacing:.04em;margin-bottom:4px}
 #line{font-size:17px;min-height:2.6em}
 #line i{color:var(--dim)}

@@ -629,7 +629,7 @@ let typer = null;
 function closeBox() { $('box').classList.remove('on'); clearInterval(typer); }
 function say(who, text, choices, after, pitchKey, opt) {
   opt = opt || {};
-  const box = $('box'); box.classList.add('on'); $('who').textContent = who; const line = $('line'), ch = $('choices'); ch.innerHTML = '';
+  const box = $('box'); box.classList.add('on'); $('who').textContent = who; const pic = $('pic'), pk = CH[pitchKey] && !interview ? pitchKey : null; pic.classList.toggle('on', !!pk); if (pk) pic.style.backgroundImage = `url(${A}ch/${pk}-neutral.webp)`; const line = $('line'), ch = $('choices'); ch.innerHTML = '';
   clearInterval(typer); let i = 0; const plain = text; line.innerHTML = '';
   const p = (CH[pitchKey] && CH[pitchKey].pitch) || 240;
   const finish = () => { clearInterval(typer); typer = null; line.innerHTML = plain; showChoices(); };
