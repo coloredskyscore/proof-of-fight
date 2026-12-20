@@ -25,7 +25,7 @@ const LOCS = {
   laundromat: { name: 'Ninth St. Laundromat', type: 'wash', bg: 'laundromat', map: [14, 53], res: 'sal', spot: { x: .694, y: .555, h: .2 }, inf: { x: .3, y: .93, h: .56 }, rain: 1, depth: true },
   bridge: { name: 'Docks Bridge', type: 'wash', bg: 'docks-bridge', map: [50, 46], res: 'tomas', spot: { x: .727, y: .56, h: .1 }, inf: { x: .2, y: .88, h: .5 }, rain: 2 },
   deli: { name: "Benny's Deli", type: 'off', bg: 'bennys-deli', map: [69, 42], res: 'benny', spot: { x: .45, y: .47, h: .21 }, inf: { x: .73, y: .94, h: .52 }, rain: 0 },
-  bank: { name: 'Union Bank', type: 'off', bg: 'union-bank', map: [82, 27], res: 'hale', spot: { x: .39, y: .54, h: .105 }, inf: { x: .14, y: .93, h: .56 }, rain: 0 },
+  bank: { name: 'Union Bank', type: 'off', bg: 'union-bank', map: [82, 27], res: 'hale', spot: { x: .384, y: .537, h: .105 }, sharp: 1, fg: { src: 'union-bank-fg.png', box: [660, 515, 800, 582] }, inf: { x: .14, y: .93, h: .56 }, rain: 0 },
   casino: { name: 'Gilded Ace Casino', type: 'cash', bg: 'gilded-ace-casino', map: [84, 54], res: 'lou', spot: { x: .81, y: .615, h: .22 }, inf: { x: .45, y: .95, h: .5 }, rain: 0 },
   pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .3, y: .59, h: .23 }, inf: { x: .56, y: .84, h: .42 }, rain: 2 }
 };
@@ -659,6 +659,9 @@ async function goScene(l) {
   if (!F) ra.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
   ra.onclick = e => { e.stopPropagation(); talk(); };
   $('actors').appendChild(ra); actors.push({ el: ra, u: L.spot.x - wu / 2, v: L.spot.y - L.spot.h, w: wu, h: hv, du: L.spot.x, dv: L.spot.y });
+  if (L.sharp) ra.classList.add('sharp');
+  // bits of the room that sit in front of the resident (a lamp, a name plate on the ledge)
+  if (L.fg) { const [x0, y0, x1, y1] = L.fg.box, fe = document.createElement('div'); fe.className = 'fg'; fe.innerHTML = `<img src="${A}bg/${L.fg.src}" alt="">`; $('actors').appendChild(fe); actors.push({ el: fe, u: x0 / 1920, v: y0 / 1080, w: (x1 - x0) / 1920, h: (y1 - y0) / 1080, du: L.spot.x, dv: L.spot.y }); }
   // an informant, if one is here tonight
   const iid = C.inf[l];
   if (iid) {
