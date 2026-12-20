@@ -95,7 +95,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #owner .body{position:absolute;inset:0;transform-origin:50% 100%;animation:breathe 4.2s ease-in-out infinite}
 #owner img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom;transition:opacity .35s}
 @keyframes breathe{50%{transform:scale(1.008,1.012)}}
-#placename{position:absolute;left:50%;top:22%;translate:-50% 0;font:400 clamp(26px,5vw,48px) var(--serif);text-shadow:0 2px 20px #000;opacity:0;transition:opacity 1s;pointer-events:none;text-align:center;white-space:nowrap}
+#placename{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 40px);font:400 clamp(18px,2.2vw,26px) var(--serif);text-shadow:0 1px 3px #000,0 2px 16px #000;opacity:0;transition:opacity .8s;pointer-events:none;white-space:nowrap;z-index:4}
 #placename.on{opacity:1}
 #dock{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(820px,calc(100% - 20px))}
 #dock button{background:rgba(8,8,8,.8)}

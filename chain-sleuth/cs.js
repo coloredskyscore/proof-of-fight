@@ -634,7 +634,7 @@ let actors = [];
 async function goScene(l) {
   if (G.ended) return;
   closeBox(); sceneLoc = l; G.seen.add(l); const L = LOCS[l];
-  scene.classList.add('loading'); show('scene'); $('placename').textContent = L.name; $('placename').classList.add('on'); setTimeout(() => $('placename').classList.remove('on'), 1800);
+  scene.classList.add('loading'); show('scene'); $('placename').textContent = L.name; $('placename').classList.add('on');
   music('city-map'); rain(L.rain === 2 ? .14 : L.rain === 1 ? .08 : .03);
   $('dock').innerHTML = ''; $('actors').innerHTML = ''; actors = [];
   $('owner').classList.remove('in'); interview = false; cam.tb = 0; cam.td = 0; cam.tz = 1.08;
