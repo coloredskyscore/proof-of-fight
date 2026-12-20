@@ -78,11 +78,13 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 /* scene */
 #scene{touch-action:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl,#actors{transition:opacity .5s ease}
+#scene.loading #gl,#scene.loading #actors{opacity:0;transition:none}
 #actors{position:absolute;inset:0;pointer-events:none}
 .actor{position:absolute;pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;min-height:0}
 .actor img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom;pointer-events:none}
 .actor.res{filter:brightness(.8) contrast(.95)}
-.actor.res img{-webkit-mask-image:linear-gradient(#000 66%,transparent 74%);mask-image:linear-gradient(#000 66%,transparent 74%)}
+.actor.res:not(.full):not(.sharp) img{-webkit-mask-image:linear-gradient(#000 66%,transparent 74%);mask-image:linear-gradient(#000 66%,transparent 74%)}
 .actor .grille{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(20,18,14,.85) 0 3px,transparent 3px 17px);pointer-events:none}
 .actor .tag{position:absolute;left:50%;top:-6px;translate:-50% -100%;font:12px var(--type);color:var(--gold);white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;margin:0}
 .actor.used .tag{opacity:.45}
@@ -93,7 +95,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #owner .body{position:absolute;inset:0;transform-origin:50% 100%;animation:breathe 4.2s ease-in-out infinite}
 #owner img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom;transition:opacity .35s}
 @keyframes breathe{50%{transform:scale(1.008,1.012)}}
-#placename{position:absolute;left:50%;top:22%;translate:-50% 0;font:400 clamp(26px,5vw,48px) var(--serif);text-shadow:0 2px 20px #000;opacity:0;transition:opacity 1s;pointer-events:none;text-align:center;white-space:nowrap}
+#placename{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 40px);font:400 clamp(18px,2.2vw,26px) var(--serif);text-shadow:0 1px 3px #000,0 2px 16px #000;opacity:0;transition:opacity .8s;pointer-events:none;white-space:nowrap;z-index:4}
 #placename.on{opacity:1}
 #dock{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(820px,calc(100% - 20px))}
 #dock button{background:rgba(8,8,8,.8)}
@@ -231,3 +233,5 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .opb .pc::before,.opb .clip::before,.opb .tcard::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;border-radius:50%;background:#9b2a1d;translate:-50% 0;box-shadow:0 2px 3px rgba(0,0,0,.6);z-index:3}
 @media(max-width:640px){.opb{margin-bottom:26vh;border-width:6px;aspect-ratio:1/1.05}.opb .pc,.opb .clip,.opb .tcard{font-size:8.5px;padding:.6em .7em}.opb .clip b{font-size:10px}}
 #opCap .gold{color:var(--gold)}
+
+.fg{position:absolute;pointer-events:none}.fg img{width:100%;height:100%;display:block}
