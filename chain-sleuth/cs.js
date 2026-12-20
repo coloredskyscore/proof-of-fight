@@ -30,6 +30,8 @@ const LOCS = {
   pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .3, y: .59, h: .23 }, inf: { x: .56, y: .84, h: .42 }, rain: 2 }
 };
 const LOC_IDS = Object.keys(LOCS);
+// one line per place for the map hover card
+const BLURB = { tower: 'The Halcyon exchange. Big wallets and a night desk.', hotel: 'Rich guests, room safes and laptops left open.', ticker: 'Where coins get swapped. The ticker never sleeps.', laundromat: 'Washes money in little loads. Crypto ATM in the back.', bridge: 'Carries money across to the other side of town.', deli: 'Coins for cash over the counter, no questions asked.', bank: 'Coins in, cash out. Ms. Hale keeps the books.', casino: 'Chips for cash. Big cash disappears here.', pier: 'The 6 AM ship. Cash leaves town on it.' };
 // where each face sits in its portrait (x, top of head), for the small caller portrait
 const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.456, .111], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
 // w = width of the face images at 1100px tall; pitch = typewriter tick
@@ -412,7 +414,9 @@ function howTo() {
   <h3>People lie. The chain doesn't.</h3><p class="muted">When a statement doesn't match the ledger, show them the entry. Catch a lie and you get the hour back plus a lead. A wrong challenge costs an extra hour, and they stop talking.</p>
   <h3>The board</h3><p class="muted">Everything you find lands on your case board. Matching wallets join in gold string. Where the trail breaks, compare amounts and times yourself.</p>
   <h3>Accuse</h3><p class="muted">Pick the cash-out entry you think is the thief's. One try. Wrong, and the case goes cold.</p>
-  <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>`);
+  <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
+  <h3>The Ledger</h3><p class="muted">Who you are, and why you do this.</p><div class="row"><button id="opReplay">Replay the opening</button></div>`);
+  $('opReplay').onclick = () => { $('panel').classList.remove('on'); ping(); if (!store.det) return pickDet(() => opening(titleScreen)); opening(titleScreen); };
 }
 function boardRecord() {
   const all = Object.values(store.played).filter(p => !p.practice), solved = all.filter(p => p.solved);
@@ -447,9 +451,53 @@ function pickDet(then) {
   draw();
 }
 
+
+// ---------------------------------------------------------------- the opening (backstory, plays before the first case, replay from How to Play)
+function opening(done) {
+  clearInterval(clipTimer); clearInterval(artTimer); hud(false); closeBox();
+  show('opening'); music('main-title'); rain(.06);
+  const dd = det(), st = $('opStage'), cap = $('opCap');
+  const hx = n => { let s = ''; for (let i = 0; i < n; i++) s += '0123456789abcdef'[Math.floor(Math.random() * 16)]; return s; };
+  const sigLines = Array.from({ length: 14 }, (_, i) => ['approve(spender=0x' + hx(10) + '\u2026, amount=MAX)', 'setApprovalForAll(0x' + hx(8) + '\u2026, true)', 'transferFrom(you \u2192 0x' + hx(8) + '\u2026)', 'nonce ' + (4100 + i) + ' \u00B7 gas ' + (21000 + i * 917)][i % 4]).join('\n');
+  const P = [
+    { html: `<img class="full" src="${A}bg/city-map.webp" alt="">`, t: 'This city runs on two things: rain, and other people\u2019s money.' },
+    { html: `<div class="opnews"><i>THE EVENING LEDGER \u00B7 CITY DESK</i><b>Local resident loses life savings in four minutes</b><p>Police say the call came from \u201Csupport\u201D.</p><div class="sig"><pre>${sigLines}</pre><span class="ok">APPROVED</span></div></div>`,
+      t: 'A friendly voice from \u201Csupport\u201D. One signature I didn\u2019t read. Four minutes.', after: el => setTimeout(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); tone(120, .25, 'square', .05); }, 3300) },
+    { html: `<img class="full" src="${A}bg/docks-bridge.webp" alt="">`, t: 'The police shrugged, and the exchange sent a form letter. So I learned to read the chain myself. I followed the money all the way here, and then I lost it.' },
+    { html: `<div class="oppair"><div class="photo"><img src="${A}det/${dd.id}-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Followed it through the laundromat and out the other side. Agent Doyle made the arrest, and took the credit.</p></div></div>`,
+      t: 'Then the woman next door got hit the same way. That time I didn\u2019t lose it. Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' },
+    { html: `<div class="opboard"><div style="position:absolute;left:19%;top:24%;width:16%;height:2px;background:#f4f1ea;opacity:.7;rotate:28deg;transform-origin:left"></div>
+        <div class="pc" style="left:8%;top:14%;rotate:-4deg">LEDGER<br>0x9f1c\u20262a0e \u2192 laundromat</div>
+        <div class="pc" style="left:30%;top:30%;rotate:3deg">LEDGER<br>40 loads, one total</div>
+        <div class="pc" style="left:14%;top:48%;rotate:-2deg">\u201CNever saw it.\u201D<br><i>lie caught</i></div>
+        <div class="tcard"><b>TIME CARD</b>NIGHT SHIFT<br>no name<u>02:14 \u00B7 BLOCK 18,402,117</u></div></div>`,
+      t: 'And every case I solve gets me a little closer to the one who took mine.' }
+  ];
+  let k = -1, typing = null, auto = null, over = false;
+  const end = () => { if (over) return; over = true; clearInterval(typing); clearTimeout(auto); st.innerHTML = ''; cap.textContent = ''; store.opened = 1; save(); done(); };
+  const typeOut = (t, then) => {
+    let i = 0; cap.textContent = ''; clearInterval(typing);
+    typing = setInterval(() => { i += store.fast ? 3 : 1; cap.textContent = t.slice(0, i); if (i % 3 === 0) tick(dd.id === 'ray' ? 200 : 330); if (i >= t.length) { clearInterval(typing); typing = null; then(); } }, 38);
+  };
+  const next = () => {
+    clearTimeout(auto); k++;
+    if (k >= P.length) return end();
+    const old = st.querySelector('.op.on'); if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 1500); }
+    const el = document.createElement('div'); el.className = 'op'; el.innerHTML = P[k].html; st.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    if (P[k].after) P[k].after(el);
+    paperSfx();
+    setTimeout(() => !over && typeOut(P[k].t, () => { auto = setTimeout(next, 2600 + P[k].t.length * 12); }), 700);
+  };
+  $('opening').onclick = e => { if (e.target.id === 'opSkip') return; if (typing) { clearInterval(typing); typing = null; cap.textContent = P[k].t; auto = setTimeout(next, 2600); } else next(); };
+  $('opSkip').onclick = e => { e.stopPropagation(); ping(); end(); };
+  next();
+}
+
 // ---------------------------------------------------------------- start a case
 function startCase(practice) {
   if (!store.det) return pickDet(() => startCase(practice));
+  if (!store.opened) return opening(() => startCase(practice));
   clearInterval(clipTimer); clearInterval(artTimer); trainOn = false;
   C = makeCase(window.__csDate || new Date(), practice);
   G = { used: 0, cash: 100, pulled: new Set(), talked: new Set(), clammed: new Set(), caught: new Set(), tipped: new Set(), cards: [], theory: [], frozen: 0, tiles: [], wrong: 0, lies: 0, ended: false, seen: new Set() };
@@ -475,7 +523,10 @@ function showMap() {
     const seen = G.seen.has(l), todo = seen && (!G.pulled.has(l) || (!G.talked.has(l) && !G.clammed.has(l)));
     if (seen) b.classList.add('seen'); if (todo) b.classList.add('todo');
     b.style.left = L.map[0] + '%'; b.style.top = L.map[1] + '%';
-    b.innerHTML = `<i></i><span>${esc(L.name)}</span>`; b.onclick = () => { ping(); goScene(l); };
+    const iid = C.inf[l], st = [G.pulled.has(l) ? 'Ledger pulled' : '', G.caught.has(l) ? 'Lie caught' : G.clammed.has(l) ? 'Not talking' : G.talked.has(l) ? 'Talked' : ''].filter(Boolean).join(' \u00B7 ') || (seen ? 'Visited' : 'Not visited yet');
+    if (L.map[1] < 30) b.classList.add('below'); if (L.map[0] > 75) b.classList.add('right'); if (L.map[0] < 22) b.classList.add('left');
+    b.innerHTML = `<i></i><span>${esc(L.name)}</span><div class="tip"><b>${esc(L.name)}</b><p>${esc(BLURB[l])}</p><p class="who">${esc(CH[L.res].name)}${iid ? ` \u00B7 ${esc(INF[iid].name)} is around` : ''}</p><p class="st">${st}</p></div>`;
+    b.onclick = () => { ping(); goScene(l); };
     mk.appendChild(b);
   }
   drawTrail();
@@ -580,7 +631,7 @@ async function goScene(l) {
   // the resident, behind their counter at room scale
   const r = L.res, R = CH[r], vis = .74, hv = L.spot.h / vis, wu = hv * (R.w / 1100) * (IH / IW);
   const ra = document.createElement('button'); ra.className = 'actor res'; ra.setAttribute('aria-label', 'Talk to ' + R.name);
-  ra.innerHTML = `<img src="${A}ch/${r}-neutral.webp" alt="">${L.grille ? '<div class="grille"></div>' : ''}<p class="tag">${esc(R.name)}</p>`;
+  ra.innerHTML = `<img src="${A}ch/${r}-neutral.webp" alt="">${L.grille ? '<div class="grille"></div>' : ''}`;
   ra.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
   ra.onclick = e => { e.stopPropagation(); talk(); };
   $('actors').appendChild(ra); actors.push({ el: ra, u: L.spot.x - wu / 2, v: L.spot.y - L.spot.h, w: wu, h: hv, du: L.spot.x, dv: L.spot.y });
@@ -589,7 +640,7 @@ async function goScene(l) {
   if (iid) {
     const I = INF[iid], hh = L.inf.h * I.sc, iw = hh * (I.w / 1100) * (IH / IW);
     const ia = document.createElement('button'); ia.className = 'actor'; ia.setAttribute('aria-label', I.name);
-    ia.innerHTML = `<img src="${A}inf/${iid}-scene.webp" alt=""><p class="tag">${esc(I.name)}</p>`;
+    ia.innerHTML = `<img src="${A}inf/${iid}-scene.webp" alt="">`;
     ia.onclick = e => { e.stopPropagation(); tipTalk(); };
     $('actors').appendChild(ia); actors.push({ el: ia, u: L.inf.x - iw / 2, v: L.inf.y - hh, w: iw, h: hh, du: L.inf.x, dv: Math.min(.98, L.inf.y) });
   }
@@ -636,7 +687,7 @@ let typer = null;
 function closeBox() { $('box').classList.remove('on'); clearInterval(typer); }
 function say(who, text, choices, after, pitchKey, opt) {
   opt = opt || {};
-  const box = $('box'); box.classList.add('on'); $('who').textContent = who; const pic = $('pic'), pk = CH[pitchKey] && !interview ? pitchKey : null; pic.classList.toggle('on', !!pk);
+  const box = $('box'); box.classList.add('on'); $('who').textContent = who; const pic = $('pic'), pk = CH[pitchKey] && !interview ? pitchKey : null; pic.classList.toggle('on', !!pk); box.classList.toggle('haspic', !!pk);
   if (pk) { const [fx, fy] = FACE[pk] || [.46, .11], hh = 2.1 * 1100 / CH[pk].w; pic.style.backgroundImage = `url(${A}ch/${pk}-neutral.webp)`;
     pic.style.backgroundPosition = `${(2.1 * fx - .5) / 1.1 * 100}% ${((fy + .075) * hh - .5) / (hh - 1) * 100}%`; } const line = $('line'), ch = $('choices'); ch.innerHTML = '';
   clearInterval(typer); let i = 0; const plain = text; line.innerHTML = '';
