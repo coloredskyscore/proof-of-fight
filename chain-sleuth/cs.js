@@ -38,7 +38,7 @@ const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], do
 const CH = {
   sal: { name: 'Sal', w: 746, pitch: 170, greet: "We're closed. Unless you got quarters, beat it." },
   kenji: { name: 'Kenji Mori', w: 763, pitch: 300, greet: 'You are the Ledger. Agent Doyle said you would come.' },
-  danny: { name: 'Danny Peele', w: 674, pitch: 430, greet: 'Evening! Luggage, a cab, or trouble? I do all three.' },
+  danny: { name: 'Danny Peele', w: 674, pitch: 430, greet: 'Evening! Night clerk went home, so I\u2019m minding the desk too. Luggage, a cab, or trouble? I do all three.' },
   mags: { name: 'Mags Delaney', w: 672, pitch: 360, greet: "What'll it be? And don't say information, that's extra." },
   tomas: { name: 'Old Tomas', w: 841, pitch: 135, greet: 'Toll is a nickel, friend. Questions are free. For now.' },
   benny: { name: 'Benny Kalinsky', w: 827, pitch: 115, greet: "Kitchen's closed. Pickles I got. What else you want?" },
