@@ -25,7 +25,7 @@ const LOCS = {
   laundromat: { name: 'Ninth St. Laundromat', type: 'wash', bg: 'laundromat', map: [14, 53], res: 'sal', spot: { x: .694, y: .555, h: .2 }, inf: { x: .3, y: .93, h: .56 }, rain: 1, depth: true },
   bridge: { name: 'Docks Bridge', type: 'wash', bg: 'docks-bridge', map: [50, 46], res: 'tomas', spot: { x: .727, y: .56, h: .1 }, inf: { x: .2, y: .88, h: .5 }, rain: 2 },
   deli: { name: "Benny's Deli", type: 'off', bg: 'bennys-deli', map: [69, 42], res: 'benny', spot: { x: .45, y: .47, h: .21 }, inf: { x: .73, y: .94, h: .52 }, rain: 0 },
-  bank: { name: 'Union Bank', type: 'off', bg: 'union-bank', map: [82, 27], res: 'hale', spot: { x: .38, y: .5, h: .2 }, inf: { x: .14, y: .93, h: .56 }, rain: 0, grille: true },
+  bank: { name: 'Union Bank', type: 'off', bg: 'union-bank', map: [82, 27], res: 'hale', spot: { x: .38, y: .54, h: .12 }, inf: { x: .14, y: .93, h: .56 }, rain: 0 },
   casino: { name: 'Gilded Ace Casino', type: 'cash', bg: 'gilded-ace-casino', map: [84, 54], res: 'lou', spot: { x: .81, y: .615, h: .22 }, inf: { x: .45, y: .95, h: .5 }, rain: 0 },
   pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .3, y: .59, h: .23 }, inf: { x: .56, y: .84, h: .42 }, rain: 2 }
 };
@@ -37,8 +37,8 @@ const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], do
 // w = width of the face images at 1100px tall; pitch = typewriter tick
 const CH = {
   sal: { name: 'Sal', w: 746, pitch: 170, greet: "We're closed. Unless you got quarters, beat it." },
-  kenji: { name: 'Kenji Mori', w: 763, pitch: 300, greet: 'You are the Ledger. Agent Doyle said you would come.' },
-  danny: { name: 'Danny Peele', w: 674, pitch: 430, greet: 'Evening! Luggage, a cab, or trouble? I do all three.' },
+  kenji: { name: 'Kenji Mori', w: 763, pitch: 300, greet: 'The tower is closed to visitors. Make it quick.', theftGreet: 'Agent Doyle said someone would come. You are the one he sent?' },
+  danny: { name: 'Danny Peele', w: 674, pitch: 430, greet: 'Evening! Luggage, a cab, or trouble? I do all three.', theftGreet: 'You must be the one Agent Doyle sent. Mr. Park has been pacing the lobby all night, poor guy.' },
   mags: { name: 'Mags Delaney', w: 672, pitch: 360, greet: "What'll it be? And don't say information, that's extra." },
   tomas: { name: 'Old Tomas', w: 841, pitch: 135, greet: 'Toll is a nickel, friend. Questions are free. For now.' },
   benny: { name: 'Benny Kalinsky', w: 827, pitch: 115, greet: "Kitchen's closed. Pickles I got. What else you want?" },
@@ -114,7 +114,7 @@ function makeCase(date, practice) {
   const usd0 = rint(12, 48) * 100000;
   const victim = theft === 'tower' ? 'the Halcyon exchange' : 'Theo Park';
   const method = theft === 'tower' ? pick(['a night-desk signer who clicked a fake security alert', 'a signer who approved a transaction he never read', 'a fake job offer that put a bad file on a signer\u2019s laptop'])
-    : pick(['a fake job offer with a bad file in it', 'a laptop someone opened while he was at dinner', 'a phony support call that asked for one signature']);
+    : pick(['a fake job offer that had a bad file in it', 'a laptop someone opened while he was at dinner', 'a phony support call that asked for one signature']);
   const hold = coin && D.stops >= 5 ? Math.round(usd0 * 0.12 / 1000) * 1000 : Math.round(usd0 * 0.1 / 1000) * 1000;
   const addr = [hex()];
   const route_in = {}, route_out = {}, links = [];
@@ -208,8 +208,12 @@ function makeCase(date, practice) {
     const r = LOCS[l].res, inE = route_in[l];
     if (l === theft) {
       const nx = nextOf(l);
-      S[l] = { honest: 1, text: `It happened at ${fmtT(T[0])}. ${victim === 'Theo Park' ? 'Mr. Park in 6B' : 'Our night desk'} fell for ${method}. ${amt(usd0, 'USDC')}, gone. ` +
-        (nx === 'ticker' ? 'The thief\u2019s wallet went straight to the Ticker Bar market. That is where coins get swapped.' : `They swapped most of it to ${coin} on the spot, then went looking for ${typeHint.wash}.`), lead: nx === 'ticker' ? 'ticker' : null };
+      const hotel = victim === 'Theo Park', watcher = hotel ? 'Mr. Park' : 'Our security desk';
+      const parts = [
+        { q: '"That\u2019s me. What happened?"', a: `${hotel ? 'It\u2019s Mr. Park in 6B. ' : ''}It started at ${fmtT(T[0])} with ${method}. ${amt(usd0, 'USDC')}, gone, just like that.` },
+        { q: '"Where did the money go?"', a: `${watcher} watched it leave on the screen. ` + (nx === 'ticker' ? 'First stop was the Ticker Bar market. That is where coins get swapped.' : `It got swapped to ${coin} on the spot. After that, ${hotel ? 'he' : 'we'} lost it. Your ledger will do better than ${hotel ? 'him' : 'us'}.`) },
+        { q: '"Anything left behind?"', a: 'Nothing. Whoever did this never had to set foot in here.' }];
+      S[l] = { honest: 1, parts, text: parts[0].a + ' ' + parts[1].a, lead: nx === 'ticker' ? 'ticker' : null };
     } else if (route.includes(l)) {
       const nx = nextOf(l);
       if (liars.has(l)) {
@@ -230,7 +234,8 @@ function makeCase(date, practice) {
   }
   if (D.fake) {
     const wrong = cash === 'casino' ? 'pier' : 'casino';
-    S[theft].text += ` And this was on the desk: a matchbook from ${LOCS[wrong].name}, with \u201Cdawn\u201D written inside. A little too easy to find, if you ask me.`;
+    S[theft].parts[2].a = `This was on the desk: a matchbook from ${LOCS[wrong].name}, with \u201Cdawn\u201D written inside. A little too easy to find, if you ask me.`;
+    S[theft].text += ' ' + S[theft].parts[2].a;
   }
   // informants
   const infIds = shuffle(['hollis', 'rosie', 'pip', 'eddie', 'agnes']).slice(0, D.inf);
@@ -779,7 +784,14 @@ function talk() {
   ownerShow(faces, R.w / 1100); music('interview');
   const dd = det();
   const caught = G.caught.has(l);
+  const asked = new Set();
+  const ask = (i) => {
+    asked.add(i); face(0);
+    say(R.name, st.parts[i].a, questions().concat(choicesAfter()), null, r);
+  };
+  const questions = () => st.parts.map((p, i) => asked.has(i) ? null : { t: p.q, f: () => ask(i) }).filter(Boolean);
   const statement = () => {
+    if (st.parts) { asked.add(0); return asked.size === 1 && first ? ask(0) : say(R.name, 'Anything else?', st.parts.map((p, i) => ({ t: i ? p.q : '"Tell me again what happened."', f: () => ask(i) })).concat(choicesAfter()), null, r); }
     if (caught) { face(1); return say(R.name, stutter(st.confess), choicesAfter(), null, r, { wobble: 1 }); }
     face(st.liar ? 2 : 0);
     const text = st.text.replace(/Ledger/g, 'Ledger');
@@ -793,7 +805,7 @@ function talk() {
   };
   const record = () => { if (!G.cards.find(c => c.kind === 'stmt' && c.loc === l)) G.cards.push({ id: 's' + l, kind: 'stmt', loc: l, who: R.name, text: st.text }); };
   setTimeout(() => {
-    if (first) { record(); say(R.name, R.greet.replace('the Ledger', dd.sir === 'Miss' ? 'the Ledger' : 'the Ledger'), [{ t: '"Tell me about tonight."', f: statement }], null, r); }
+    if (first) { record(); say(R.name, st.parts ? R.theftGreet : R.greet, [{ t: st.parts ? st.parts[0].q : '"Somebody moved stolen money through town tonight. Seen anything?"', f: statement }], null, r); }
     else statement();
   }, 600);
   if (first && !st.liar && C.route.includes(l)) G.tiles.push('\uD83D\uDFE8'); else if (first && !st.liar) G.tiles.push('\u2B1B');
@@ -807,7 +819,7 @@ function present() {
   opts.push({ t: 'Never mind', f: () => talkBack() });
   say('Present evidence', 'Which entry proves the statement wrong?', opts, null);
 }
-function talkBack() { const l = sceneLoc, st = C.S[l], R = CH[LOCS[l].res]; say(R.name, st.text, [{ t: 'Show them a ledger entry\u2026', ev: 1, f: present }, { t: 'Thank them and leave', f: endTalk }], null, LOCS[l].res); }
+function talkBack() { const l = sceneLoc, st = C.S[l], R = CH[LOCS[l].res]; if (st.parts) return talk(); say(R.name, st.text, [{ t: 'Show them a ledger entry\u2026', ev: 1, f: present }, { t: 'Thank them and leave', f: endTalk }], null, LOCS[l].res); }
 async function challenge(e) {
   const l = sceneLoc, st = C.S[l], r = LOCS[l].res, R = CH[r];
   if (st.liar && st.contra === e.id) {
