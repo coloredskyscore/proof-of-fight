@@ -260,7 +260,7 @@ function audioInit() {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     musicBus = ac.createGain(); musicBus.gain.value = store.vol.music; musicBus.connect(ac.destination);
     sfxBus = ac.createGain(); sfxBus.gain.value = store.vol.sfx; sfxBus.connect(ac.destination);
-    rainNoise();
+    rainNoise(); loadSfx();
   } catch (e) { ac = null; }
 }
 function track(name, loop) {
@@ -291,9 +291,14 @@ function tone(fr, dur, type, vol, when) {
   o.type = type || 'square'; o.frequency.value = fr; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .004); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
   o.connect(g).connect(sfxBus); o.start(t0); o.stop(t0 + dur + .02);
 }
-const tick = (p, wob) => tone(p * (wob ? 0.9 + Math.random() * 0.2 : 1), .025, 'square', .025);
-const ping = () => tone(880, .12, 'sine', .05);
-function paperSfx() { if (!ac) return; const n = ac.createBuffer(1, ac.sampleRate * .18, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); const s = ac.createBufferSource(); s.buffer = n; const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; const g = ac.createGain(); g.gain.value = .35; s.connect(f).connect(g).connect(sfxBus); s.start(); }
+// sound effects: recorded files in a/au/sfx-<name>.mp3 when present. Until then the stamp stays silent
+// (the code-made paper sound was a harsh slap; it is now a soft tick) and the key tick and button click use small code tones.
+const SFX = {};
+function loadSfx() { ['paper', 'stamp', 'key', 'click'].forEach(n => fetch(A + 'au/sfx-' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { SFX[n] = buf; }).catch(() => {})); }
+function sfx(n, vol, rate) { if (!ac || !SFX[n]) return false; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = SFX[n]; s.playbackRate.value = rate || 1; g.gain.value = vol == null ? 1 : vol; s.connect(g).connect(sfxBus); s.start(); return true; }
+const tick = (p, wob) => sfx('key', .4, (wob ? .9 + Math.random() * .2 : .95 + Math.random() * .1) * p / 240) || tone(p * (wob ? 0.9 + Math.random() * 0.2 : 1), .025, 'square', .025);
+const ping = () => sfx('click', .5) || tone(880, .12, 'sine', .05);
+const paperSfx = () => sfx('paper', .6) || tone(1250, .035, 'triangle', .035);
 // rain: a looping recording (a/au/rain.mp3, light rain, made seamless offline), played gapless from a buffer
 let rainG = null;
 function rainNoise() {
@@ -345,6 +350,18 @@ const CLIPS = [
   ['MORNING SHIP SAILS WITH MYSTERY CARGO', 'Harbor master: "Paperwork was in order."']
 ];
 let clipTimer = null;
+// the detective's head and neck in the title art (fractions of the 1920x1080 image, Ray and Vivian together), kept clear of clippings
+const HEAD = [.555, .04, .815, .43];
+function clipSpot(w, h) {
+  const W = innerWidth, H = innerHeight, phone = W < 640, s = Math.max(W / 1920, H / 1080), dw = 1920 * s * 1.05, dh = 1080 * s * 1.05;
+  const ox = (W - dw) * (phone ? .72 : .7), oy = (H - dh) * .5, pad = 14;
+  const keep = [[ox + HEAD[0] * dw - pad, oy + HEAD[1] * dh - pad, ox + HEAD[2] * dw + pad, oy + HEAD[3] * dh + pad]];
+  const side = document.querySelector('.tside').getBoundingClientRect(); keep.push([side.left - pad, side.top - pad, side.right + pad, side.bottom + pad]);
+  document.querySelectorAll('#clips .clip.on').forEach(c => { const r = c.getBoundingClientRect(); keep.push([r.left, r.top, r.right, r.bottom]); });
+  const hit = (x, y) => keep.some(([a, b, c, d]) => x < c && x + w + 30 > a && y < d && y + h + 30 > b);
+  for (let i = 0; i < 60; i++) { const x = 8 + Math.random() * Math.max(1, W - w - 46), y = 50 + Math.random() * Math.max(1, H - h - 90); if (!hit(x, y)) return [x, y]; }
+  return null;
+}
 function startClips() {
   const box = $('clips'); box.innerHTML = ''; let k = 0;
   const one = () => {
@@ -353,10 +370,10 @@ function startClips() {
     const el = document.createElement('div'); el.className = 'clip' + (useLedger ? ' ledger' : '');
     if (useLedger) { const p = solved[Math.floor(Math.random() * solved.length)]; el.innerHTML = `<i>THE LEDGER \u00B7 CASE #${p.no}</i><b>${esc(p.headline || 'Case closed')}</b>${esc(p.sub || 'Doyle made the arrest at dawn.')}`; }
     else { const c = CLIPS[k++ % CLIPS.length]; el.innerHTML = `<i>THE EVENING LEDGER \u00B7 ${['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][k % 7]}</i><b>${esc(c[0])}</b>${esc(c[1])}`; }
-    const bw = box.clientWidth, bh = box.clientHeight;
-    el.style.left = Math.random() * Math.max(10, bw - 270) + 'px'; el.style.top = (bh < 400 ? Math.random() * Math.max(4, bh - 120) : 40 + Math.random() * Math.max(10, bh - 220)) + 'px';
-    el.style.rotate = (Math.random() * 8 - 4) + 'deg';
-    box.appendChild(el);
+    el.style.rotate = (Math.random() * 8 - 4) + 'deg'; el.style.visibility = 'hidden'; box.appendChild(el);
+    const spot = clipSpot(el.offsetWidth, el.offsetHeight);
+    if (!spot) { el.remove(); return; }
+    el.style.left = spot[0] + 'px'; el.style.top = spot[1] + 'px'; el.style.visibility = '';
     requestAnimationFrame(() => { el.classList.add('on'); el.style.transform = `translate(${Math.random() * 30 - 15}px,${10 + Math.random() * 20}px)`; });
     setTimeout(() => el.classList.remove('on'), 6500); setTimeout(() => el.remove(), 9500);
   };
@@ -415,8 +432,8 @@ function howTo() {
   <h3>The board</h3><p class="muted">Everything you find lands on your case board. Matching wallets join in gold string. Where the trail breaks, compare amounts and times yourself.</p>
   <h3>Accuse</h3><p class="muted">Pick the cash-out entry you think is the thief's. One try. Wrong, and the case goes cold.</p>
   <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
-  <h3>The Ledger</h3><p class="muted">Who you are, and why you do this.</p><div class="row"><button id="opReplay">Replay the opening</button></div>`);
-  $('opReplay').onclick = () => { $('panel').classList.remove('on'); ping(); if (!store.det) return pickDet(() => opening(titleScreen)); opening(titleScreen); };
+  ${inCase() ? '' : '<h3>The Ledger</h3><p class="muted">Who you are, and why you do this.</p><div class="row"><button id="opReplay">Replay the opening</button></div>'}`);
+  if ($('opReplay')) $('opReplay').onclick = () => { $('panel').classList.remove('on'); ping(); if (!store.det) return pickDet(() => opening(titleScreen)); opening(titleScreen); };
 }
 function boardRecord() {
   const all = Object.values(store.played).filter(p => !p.practice), solved = all.filter(p => p.solved);
@@ -432,13 +449,13 @@ function settings() {
   <label>Music <input type="range" min="0" max="1" step="0.05" id="vM" value="${store.vol.music}"></label>
   <label>Sound <input type="range" min="0" max="1" step="0.05" id="vS" value="${store.vol.sfx}"></label>
   <label>Text <select id="tSp"><option value="n">Normal speed</option><option value="f">Fast</option></select></label>
-  <div class="row"><button id="chDet">Change detective</button><button class="gold" id="pOk">Done</button></div>`;
+  <div class="row">${inCase() ? '' : '<button id="chDet">Change detective</button>'}<button class="gold" id="pOk">Done</button></div>`;
   $('tSp').value = store.fast ? 'f' : 'n';
   $('panel').classList.add('on');
   $('vM').oninput = e => { store.vol.music = +e.target.value; if (musicBus) musicBus.gain.value = store.vol.music; save(); };
   $('vS').oninput = e => { store.vol.sfx = +e.target.value; if (sfxBus) sfxBus.gain.value = store.vol.sfx; save(); };
   $('tSp').onchange = e => { store.fast = e.target.value === 'f'; save(); };
-  $('chDet').onclick = () => { $('panel').classList.remove('on'); pickDet(titleScreen); };
+  if ($('chDet')) $('chDet').onclick = () => { $('panel').classList.remove('on'); pickDet(titleScreen); };
   $('pOk').onclick = () => $('panel').classList.remove('on');
 }
 
@@ -462,7 +479,7 @@ function opening(done) {
   const P = [
     { html: `<img class="full" src="${A}bg/city-map.webp" alt="">`, t: 'This city runs on two things: rain, and other people\u2019s money.' },
     { html: `<div class="opnews"><i>THE EVENING LEDGER \u00B7 CITY DESK</i><b>Local resident loses life savings in four minutes</b><p>Police say the call came from \u201Csupport\u201D.</p><div class="sig"><pre>${sigLines}</pre><span class="ok">APPROVED</span></div></div>`,
-      t: 'A friendly voice from \u201Csupport\u201D. One signature I didn\u2019t read. Four minutes.', after: el => setTimeout(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); tone(120, .25, 'square', .05); }, 3300) },
+      t: 'A friendly voice from \u201Csupport\u201D. One signature I didn\u2019t read. Four minutes.', after: el => setTimeout(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3300) },
     { html: `<img class="full" src="${A}bg/docks-bridge.webp" alt="">`, t: 'The police shrugged, and the exchange sent a form letter. So I learned to read the chain myself. I followed the money all the way here, and then I lost it.' },
     { html: `<div class="oppair"><div class="photo"><img src="${A}det/${dd.id}-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Followed it through the laundromat and out the other side. Agent Doyle made the arrest, and took the credit.</p></div></div>`,
       t: 'Then the woman next door got hit the same way. That time I didn\u2019t lose it. Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' },
@@ -474,7 +491,7 @@ function opening(done) {
       t: 'And every case I solve gets me a little closer to the one who took mine.' }
   ];
   let k = -1, typing = null, auto = null, over = false;
-  const end = () => { if (over) return; over = true; clearInterval(typing); clearTimeout(auto); st.innerHTML = ''; cap.textContent = ''; store.opened = 1; save(); done(); };
+  const end = () => { if (over) return; over = true; $('opNext').classList.remove('on'); clearInterval(typing); clearTimeout(auto); st.innerHTML = ''; cap.textContent = ''; store.opened = 1; save(); done(); };
   const typeOut = (t, then) => {
     let i = 0; cap.textContent = ''; clearInterval(typing);
     typing = setInterval(() => { i += store.fast ? 3 : 1; cap.textContent = t.slice(0, i); if (i % 3 === 0) tick(dd.id === 'ray' ? 200 : 330); if (i >= t.length) { clearInterval(typing); typing = null; then(); } }, 38);
@@ -487,9 +504,10 @@ function opening(done) {
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
     if (P[k].after) P[k].after(el);
     paperSfx();
-    setTimeout(() => !over && typeOut(P[k].t, () => { auto = setTimeout(next, 2600 + P[k].t.length * 12); }), 700);
+    $('opNext').classList.remove('on');
+    setTimeout(() => !over && typeOut(P[k].t, () => $('opNext').classList.add('on')), 700);
   };
-  $('opening').onclick = e => { if (e.target.id === 'opSkip') return; if (typing) { clearInterval(typing); typing = null; cap.textContent = P[k].t; auto = setTimeout(next, 2600); } else next(); };
+  $('opening').onclick = e => { if (e.target.id === 'opSkip') return; if (typing) { clearInterval(typing); typing = null; cap.textContent = P[k].t; $('opNext').classList.add('on'); } else next(); };
   $('opSkip').onclick = e => { e.stopPropagation(); ping(); end(); };
   next();
 }
@@ -942,6 +960,23 @@ function finish(e) {
 }
 
 // ---------------------------------------------------------------- wiring
+const inCase = () => !!(G && !G.ended && $('hud').classList.contains('on'));
+function pauseMenu() {
+  const p = $('pin');
+  p.innerHTML = `<h2>Menu</h2>
+  <div class="pickrow"><button class="gold" id="pRes">Back to the case</button><button id="pHow">How to Play</button><button id="pSet">Settings</button><button id="pQuit">Quit to the title screen</button></div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0;
+  $('pRes').onclick = () => { ping(); $('panel').classList.remove('on'); };
+  $('pHow').onclick = () => { ping(); howTo(); };
+  $('pSet').onclick = () => { ping(); settings(); };
+  $('pQuit').onclick = () => { ping();
+    p.innerHTML = `<h2>Quit tonight's case?</h2><p class="muted">${C && C.practice ? 'This is a practice run, so nothing is lost.' : 'Your progress on this case won\u2019t be saved. You can start tonight\u2019s case again from the beginning.'}</p>
+    <div class="row"><button class="gold" id="qYes">Quit to the title screen</button><button id="qNo">Keep playing</button></div>`;
+    $('qYes').onclick = () => { ping(); G.ended = true; sceneOff(); ownerHide(); closeBox(); $('board').classList.remove('on'); titleScreen(); };
+    $('qNo').onclick = () => { ping(); $('panel').classList.remove('on'); };
+  };
+}
+$('bMenu').onclick = () => { ping(); pauseMenu(); };
 $('bMap').onclick = () => { ping(); closeBox(); ownerHide(); showMap(); };
 $('bBoard').onclick = () => { ping(); board(); };
 $('bAccuse').onclick = () => { ping(); accuse(false); };
