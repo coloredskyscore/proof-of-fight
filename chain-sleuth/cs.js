@@ -521,7 +521,7 @@ function startCase(practice) {
   hud(true); showMap();
   const dd = det();
   setTimeout(() => {
-    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Sorry about the hour. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. Somewhere in this city it turns into cash by dawn, and then it sails. You've got until 6. Find me the cash-out and I'll make the arrest.`,
+    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Yeah, I know, nobody's supposed to know who the Ledger really is. Your secret's safe with me. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. Somewhere in this city it turns into cash by dawn, and then it sails. You've got until 6. Find me the cash-out and I'll make the arrest.`,
       [{ t: 'Head to ' + LOCS[C.theft].name, f: () => goScene(C.theft) }, { t: 'Look at the map first', f: () => {} }], null, 'doyle');
   }, 500);
 }
