@@ -345,6 +345,18 @@ const CLIPS = [
   ['MORNING SHIP SAILS WITH MYSTERY CARGO', 'Harbor master: "Paperwork was in order."']
 ];
 let clipTimer = null;
+// the detective's head and neck in the title art (fractions of the 1920x1080 image, Ray and Vivian together), kept clear of clippings
+const HEAD = [.555, .04, .815, .43];
+function clipSpot(w, h) {
+  const W = innerWidth, H = innerHeight, phone = W < 640, s = Math.max(W / 1920, H / 1080), dw = 1920 * s * 1.05, dh = 1080 * s * 1.05;
+  const ox = (W - dw) * (phone ? .72 : .7), oy = (H - dh) * .5, pad = 14;
+  const keep = [[ox + HEAD[0] * dw - pad, oy + HEAD[1] * dh - pad, ox + HEAD[2] * dw + pad, oy + HEAD[3] * dh + pad]];
+  const side = document.querySelector('.tside').getBoundingClientRect(); keep.push([side.left - pad, side.top - pad, side.right + pad, side.bottom + pad]);
+  document.querySelectorAll('#clips .clip.on').forEach(c => { const r = c.getBoundingClientRect(); keep.push([r.left, r.top, r.right, r.bottom]); });
+  const hit = (x, y) => keep.some(([a, b, c, d]) => x < c && x + w + 30 > a && y < d && y + h + 30 > b);
+  for (let i = 0; i < 60; i++) { const x = 8 + Math.random() * Math.max(1, W - w - 46), y = 50 + Math.random() * Math.max(1, H - h - 90); if (!hit(x, y)) return [x, y]; }
+  return null;
+}
 function startClips() {
   const box = $('clips'); box.innerHTML = ''; let k = 0;
   const one = () => {
@@ -353,10 +365,10 @@ function startClips() {
     const el = document.createElement('div'); el.className = 'clip' + (useLedger ? ' ledger' : '');
     if (useLedger) { const p = solved[Math.floor(Math.random() * solved.length)]; el.innerHTML = `<i>THE LEDGER \u00B7 CASE #${p.no}</i><b>${esc(p.headline || 'Case closed')}</b>${esc(p.sub || 'Doyle made the arrest at dawn.')}`; }
     else { const c = CLIPS[k++ % CLIPS.length]; el.innerHTML = `<i>THE EVENING LEDGER \u00B7 ${['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][k % 7]}</i><b>${esc(c[0])}</b>${esc(c[1])}`; }
-    const bw = box.clientWidth, bh = box.clientHeight;
-    el.style.left = Math.random() * Math.max(10, bw - 270) + 'px'; el.style.top = (bh < 400 ? Math.random() * Math.max(4, bh - 120) : 40 + Math.random() * Math.max(10, bh - 220)) + 'px';
-    el.style.rotate = (Math.random() * 8 - 4) + 'deg';
-    box.appendChild(el);
+    el.style.rotate = (Math.random() * 8 - 4) + 'deg'; el.style.visibility = 'hidden'; box.appendChild(el);
+    const spot = clipSpot(el.offsetWidth, el.offsetHeight);
+    if (!spot) { el.remove(); return; }
+    el.style.left = spot[0] + 'px'; el.style.top = spot[1] + 'px'; el.style.visibility = '';
     requestAnimationFrame(() => { el.classList.add('on'); el.style.transform = `translate(${Math.random() * 30 - 15}px,${10 + Math.random() * 20}px)`; });
     setTimeout(() => el.classList.remove('on'), 6500); setTimeout(() => el.remove(), 9500);
   };
