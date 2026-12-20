@@ -491,9 +491,10 @@ function opening(done) {
   ];
   let k = -1, typing = null, auto = null, over = false;
   const end = () => { if (over) return; over = true; $('opNext').classList.remove('on'); clearInterval(typing); clearTimeout(auto); st.innerHTML = ''; cap.textContent = ''; store.opened = 1; save(); done(); };
+  const capSet = x => { cap.innerHTML = esc(x).replace(/Ledger/g, '<span class="gold">Ledger</span>'); };
   const typeOut = (t, then) => {
     let i = 0; cap.textContent = ''; clearInterval(typing);
-    typing = setInterval(() => { i += store.fast ? 3 : 1; cap.textContent = t.slice(0, i); if (i % 3 === 0) tick(dd.id === 'ray' ? 200 : 330); if (i >= t.length) { clearInterval(typing); typing = null; then(); } }, 38);
+    typing = setInterval(() => { i += store.fast ? 3 : 1; capSet(t.slice(0, i)); if (i % 3 === 0) tick(dd.id === 'ray' ? 200 : 330); if (i >= t.length) { clearInterval(typing); typing = null; then(); } }, 38);
   };
   const next = () => {
     clearTimeout(auto); k++;
@@ -506,7 +507,7 @@ function opening(done) {
     $('opNext').classList.remove('on');
     setTimeout(() => !over && typeOut(P[k].t, () => $('opNext').classList.add('on')), 700);
   };
-  $('opening').onclick = e => { if (e.target.id === 'opSkip') return; if (typing) { clearInterval(typing); typing = null; cap.textContent = P[k].t; $('opNext').classList.add('on'); } else next(); };
+  $('opening').onclick = e => { if (e.target.id === 'opSkip') return; if (typing) { clearInterval(typing); typing = null; capSet(P[k].t); $('opNext').classList.add('on'); } else next(); };
   $('opSkip').onclick = e => { e.stopPropagation(); ping(); end(); };
   next();
 }

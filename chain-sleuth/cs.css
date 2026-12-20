@@ -230,3 +230,4 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .opb .tcard u{text-decoration:none;display:block;border:1px dashed #1b1914;padding:.3em;margin-top:.5em;color:#5a1610;text-align:center}
 .opb .pc::before,.opb .clip::before,.opb .tcard::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;border-radius:50%;background:#9b2a1d;translate:-50% 0;box-shadow:0 2px 3px rgba(0,0,0,.6);z-index:3}
 @media(max-width:640px){.opb{margin-bottom:26vh;border-width:6px;aspect-ratio:1/1.05}.opb .pc,.opb .clip,.opb .tcard{font-size:8.5px;padding:.6em .7em}.opb .clip b{font-size:10px}}
+#opCap .gold{color:var(--gold)}
