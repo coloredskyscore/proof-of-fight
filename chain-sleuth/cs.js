@@ -434,14 +434,14 @@ function info(h, html, after) {
   $('panel').classList.add('on'); $('panel').scrollTop = 0; $('pOk').onclick = () => { $('panel').classList.remove('on'); after && after(); };
 }
 function howTo() {
-  info('How to Play', `<p>Someone stole a pile of crypto tonight. You follow that crypto on the chain, stop by stop, until somebody sells it for cash. Then a courier carries the cash to the <b>Gilded Ace Casino</b> or <b>Pier 9</b> to make it vanish before dawn.</p>
-  <h3>Your goal</h3><p class="muted">Work out which of those two places the courier goes to, and when, then <b>call Doyle</b>. He\u2019ll be waiting there to grab the courier with the cash.</p>
-  <h3>The trail, in three parts</h3><p class="muted"><b>1. The crypto moves.</b> From the theft it hops across town: swapped for other coins at the Ticker Bar, cleaned at the laundromat or the Docks Bridge. At each stop the same amount shows up again, a little later and a little smaller after fees.<br><b>2. It gets sold for cash.</b> At Benny\u2019s Deli, Union Bank or the laundromat\u2019s ATM, the crypto comes in and cash goes out to a courier. That cash amount and time are what you follow next.<br><b>3. The courier drops the cash.</b> The courier brings that same cash to the Gilded Ace (to buy chips) or Pier 9 (to pay for the 6 AM ship), a little after the payout. That\u2019s the place and time Doyle needs.</p>
-  <h3>Each hour</h3><p class="muted">Travel is free. <b>Checking the chain</b> or <b>talking to someone</b> costs one hour. Street informants cost cash instead.</p>
+  info('How to Play', `<p>Earlier tonight someone stole a pile of crypto. By the time you start, it\u2019s all done: the crypto has been moved, sold for cash, and a courier has dropped that cash at the <b>Gilded Ace Casino</b> or <b>Pier 9</b>. The courier is lying low there until 6 AM, when the cash leaves town for good.</p>
+  <h3>Your goal</h3><p class="muted">Retrace what already happened on the chain, stop by stop, and find the courier\u2019s cash drop: the place, the time and the amount. Then <b>call Doyle</b>. He picks up the courier and the cash before dawn.</p>
+  <h3>The trail, in three parts</h3><p class="muted"><b>1. The crypto moved.</b> From the theft it hopped across town: swapped for other coins at the Ticker Bar, cleaned at the laundromat or the Docks Bridge. At each stop the same amount shows up again, a little later and a little smaller after fees.<br><b>2. It got sold for cash.</b> At Benny\u2019s Deli, Union Bank or the laundromat\u2019s ATM, the crypto came in and cash went out to a courier. That cash amount and time are what you follow next.<br><b>3. The courier dropped the cash.</b> The courier took that same cash to the Gilded Ace (for high-roller chips) or Pier 9 (for a spot on the 6 AM ship), a little after the payout. That drop is what you give Doyle.</p>
+  <h3>Each hour</h3><p class="muted">You\u2019re racing dawn, not the courier. Travel is free. <b>Checking the chain</b> or <b>talking to someone</b> costs one hour. Street informants cost cash instead.</p>
   <h3>Leads</h3><p class="muted">Witnesses point you to places, and those show as gold <b>LEAD</b> tags on the map. Check the chain there before you trust them.</p>
   <h3>People lie. The chain doesn't.</h3><p class="muted">When a statement doesn't match the chain, show them the transaction. Catch a lie and you get the hour back plus a lead. A wrong challenge costs an extra hour, and they stop talking.</p>
   <h3>The board</h3><p class="muted">Everything you find lands on your case board. When you\u2019ve checked the chain at two stops on the trail, gold string joins them on the board and the map. Tap any two cards to compare amounts and times yourself.</p>
-  <h3>Call Doyle</h3><p class="muted">The casino and the pier take in cash from lots of people all night. Pick the one entry that matches the courier: the same cash amount that was paid out in part 2, arriving after it. One call. Wrong, and the case goes cold.</p>
+  <h3>Call Doyle</h3><p class="muted">The casino and the pier took in cash from lots of people tonight. Pick the one entry that was the courier: the same cash amount that was paid out in part 2, a little after it. One call. Wrong, and the case goes cold.</p>
   <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
   ${inCase() ? '' : '<h3>The Ledger</h3><p class="muted">Who you are, and why you do this.</p><div class="row"><button id="opReplay">Replay the opening</button></div>'}`);
   if ($('opReplay')) $('opReplay').onclick = () => { $('panel').classList.remove('on'); ping(); if (!store.det) return pickDet(() => opening(titleScreen)); opening(titleScreen); };
@@ -534,8 +534,8 @@ function startCase(practice) {
   const dd = det();
   setTimeout(() => {
     const go = [{ t: 'Head to ' + LOCS[C.theft].name, f: () => goScene(C.theft) }, { t: 'Look at the map first', f: () => {} }];
-    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Yeah, I know, nobody's supposed to know who the Ledger really is. Your secret's safe with me. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. Somewhere in this city it gets sold for cash, and by 6 that cash leaves town for good.`,
-      [{ t: '"What do you need from me?"', f: () => say('Agent Frank Doyle', `Follow the crypto. Check the chain at each stop and watch for that amount turning up again, a little smaller after fees. Somebody will sell it for cash and hand it to a courier, and the courier takes it to the Gilded Ace or Pier 9. Find out which one and when, then <b>call me with the place and the time</b>. I'll be there to grab the courier.`, go, null, 'doyle') }], null, 'doyle');
+    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Yeah, I know, nobody's supposed to know who the Ledger really is. Your secret's safe with me. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit earlier tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. By now it\u2019s been sold for cash and handed to a courier, and at 6 that cash leaves town for good.`,
+      [{ t: '"What do you need from me?"', f: () => say('Agent Frank Doyle', `Follow the crypto. Check the chain at each stop and watch for that amount turning up again, a little smaller after fees. Somewhere along the way somebody sold it for cash, and a courier took that cash to the Gilded Ace or Pier 9. The courier's lying low there until dawn. Find the drop, <b>call me with the place and the time</b>, and I'll pick him up before 6.`, go, null, 'doyle') }], null, 'doyle');
   }, 500);
 }
 
@@ -805,8 +805,8 @@ function showLedger(l, fresh) {
     coachSeq([
       ['chain', true, 'Those are the moves at this place tonight. Remember the stolen amount. The next stop shows about the same amount, a little later and a little smaller after fees. That\u2019s how you follow it.'],
       ['gold', goldLinks().length > 0, 'See the gold string? The trail really passed through both places, and the chain proves it. It\u2019s on your map and your board. Keep following it.'],
-      ['off', LOCS[l].type === 'off', 'This is where crypto gets sold for cash. If the stolen amount came in here, watch for the cash paid out to a courier right after. That cash amount and time are what you follow next.'],
-      ['cash', LOCS[l].type === 'cash', 'This is where the courier drops the cash. Lots of people bring cash here all night. You want the entry with the same amount that got paid out to the courier, a little after the payout. Found it? Hit <b>Call Doyle</b> and give me the place and the time.']]); };
+      ['off', LOCS[l].type === 'off', 'This is where crypto gets sold for cash. If the stolen amount came in here, look for the cash paid out to a courier right after. That cash amount and time are what you follow next.'],
+      ['cash', LOCS[l].type === 'cash', 'Couriers drop cash here. Lots of people paid cash here tonight. You want the entry with the same amount that got paid out to the courier, a little after the payout. Found it? Hit <b>Call Doyle</b> and give me the place and the time.']]); };
 }
 
 // ---------------------------------------------------------------- interviews
@@ -962,8 +962,8 @@ function accuse(forced) {
   const cands = G.cards.filter(c => c.kind === 'led' && LOCS[c.loc].type === 'cash' && c.e.cash != null).sort((a, b) => a.e.t - b.e.t);
   const p = $('pin');
   p.innerHTML = `<h2>${forced ? 'Dawn. Last call to Doyle.' : 'Call Doyle'}</h2>
-  <p class="muted">${forced ? 'No more digging. ' : ''}Tell Doyle <b>where and when</b> the courier drops the cash: pick the entry that matches the cash paid out for the stolen crypto. He\u2019ll be waiting there. You get one call.</p>
-  <div class="pickrow">${cands.map(c => `<button class="ev call" data-id="${c.id}"><b>${esc(LOCS[c.loc].name)} \u00B7 ${fmtT(c.e.t)}</b><span>${money(c.e.cash)} cash from ${esc(c.e.from)}${c.e.note ? ' \u00B7 ' + esc(c.e.note) : ''}</span></button>`).join('') || '<p class="muted">You haven\u2019t checked the chain at the Gilded Ace Casino or Pier 9 yet. The courier brings the cash to one of those.</p>'}</div>
+  <p class="muted">${forced ? 'No more digging. ' : ''}Tell Doyle <b>where and when</b> the courier dropped the cash: pick the entry that matches the cash paid out for the stolen crypto. The courier is still there until dawn. You get one call.</p>
+  <div class="pickrow">${cands.map(c => `<button class="ev call" data-id="${c.id}"><b>${esc(LOCS[c.loc].name)} \u00B7 ${fmtT(c.e.t)}</b><span>${money(c.e.cash)} cash from ${esc(c.e.from)}${c.e.note ? ' \u00B7 ' + esc(c.e.note) : ''}</span></button>`).join('') || '<p class="muted">You haven\u2019t checked the chain at the Gilded Ace Casino or Pier 9 yet. The courier dropped the cash at one of those.</p>'}</div>
   <div class="row">${forced ? '<button id="giveup">I don\u2019t know</button>' : '<button id="pOk">Not yet</button>'}</div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
   p.querySelectorAll('.pickrow button').forEach(b => b.onclick = () => { const c = G.cards.find(x => x.id === b.dataset.id); confirmAccuse(c.e, forced); });
@@ -973,7 +973,7 @@ function accuse(forced) {
 function confirmAccuse(e, forced) {
   const p = $('pin');
   p.innerHTML = `<h2>Your call to Doyle</h2><div class="slip"><b>${esc(LOCS[e.loc].name)} \u00B7 ${fmtT(e.t)}</b><br>${money(e.cash)} cash from ${esc(e.from)}</div>
-  <p class="muted">Doyle stakes out ${esc(LOCS[e.loc].name)} at ${fmtT(e.t)} and grabs whoever shows up with ${money(e.cash)}. If you\u2019re wrong, the real courier walks.</p>
+  <p class="muted">Doyle goes to ${esc(LOCS[e.loc].name)} and picks up whoever paid ${money(e.cash)} cash at ${fmtT(e.t)}. If you\u2019re wrong, the real courier leaves at dawn.</p>
   <div class="row"><button class="gold" id="yes">Make the call</button><button id="no">Let me look again</button></div>`;
   rollAll(p); $('yes').onclick = () => finish(e); $('no').onclick = () => accuse(forced);
 }
@@ -995,7 +995,7 @@ function finish(e) {
   const go = () => {
     p.innerHTML = ok ? `<h2>Case closed</h2>
       <div class="paper"><div class="mast">The Ledger</div><div class="by">Case #${C.no} \u00B7 by the Ledger</div>
-      <p><b>${esc(headline)}.</b> ${esc(C.victim.replace(/^the/, 'The'))} lost ${amt(C.usd0, 'USDC')} tonight to ${esc(C.method)}. The trail ran ${route.join(' \u2192 ')}. ${G.frozen ? `${amt(C.hold, 'USDC')} was frozen before it could be swapped. ` : ''}Agent Doyle was waiting at ${esc(LOCS[C.cash].name)} at ${fmtT(C.route_in[C.cash].t)} and grabbed the courier with the cash. As usual, he took the credit.</p></div>
+      <p><b>${esc(headline)}.</b> ${esc(C.victim.replace(/^the/, 'The'))} lost ${amt(C.usd0, 'USDC')} tonight to ${esc(C.method)}. The trail ran ${route.join(' \u2192 ')}. ${G.frozen ? `${amt(C.hold, 'USDC')} was frozen before it could be swapped. ` : ''}Before dawn, Agent Doyle walked into ${esc(LOCS[C.cash].name)} and picked up the courier who paid in cash at ${fmtT(C.route_in[C.cash].t)}, cash and all. As usual, he took the credit.</p></div>
       <p>Score <b>${sc}</b> \u00B7 ${hoursLeft()}h to spare \u00B7 ${G.lies} lie${G.lies === 1 ? '' : 's'} caught${G.wrong ? ` \u00B7 ${G.wrong} wrong challenge${G.wrong === 1 ? '' : 's'}` : ''}${C.practice ? ' \u00B7 practice, not counted' : ''}</p>`
       : `<h2>Gone cold</h2>
       <div class="paper"><div class="mast">The Evening Gazette</div><div class="by">Case #${C.no}</div>
