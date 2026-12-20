@@ -631,7 +631,7 @@ async function goScene(l) {
   // the resident, behind their counter at room scale
   const r = L.res, R = CH[r], vis = .74, hv = L.spot.h / vis, wu = hv * (R.w / 1100) * (IH / IW);
   const ra = document.createElement('button'); ra.className = 'actor res'; ra.setAttribute('aria-label', 'Talk to ' + R.name);
-  ra.innerHTML = `<img src="${A}ch/${r}-neutral.webp" alt="">${L.grille ? '<div class="grille"></div>' : ''}<p class="tag">${esc(R.name)}</p>`;
+  ra.innerHTML = `<img src="${A}ch/${r}-neutral.webp" alt="">${L.grille ? '<div class="grille"></div>' : ''}`;
   ra.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
   ra.onclick = e => { e.stopPropagation(); talk(); };
   $('actors').appendChild(ra); actors.push({ el: ra, u: L.spot.x - wu / 2, v: L.spot.y - L.spot.h, w: wu, h: hv, du: L.spot.x, dv: L.spot.y });
@@ -640,7 +640,7 @@ async function goScene(l) {
   if (iid) {
     const I = INF[iid], hh = L.inf.h * I.sc, iw = hh * (I.w / 1100) * (IH / IW);
     const ia = document.createElement('button'); ia.className = 'actor'; ia.setAttribute('aria-label', I.name);
-    ia.innerHTML = `<img src="${A}inf/${iid}-scene.webp" alt=""><p class="tag">${esc(I.name)}</p>`;
+    ia.innerHTML = `<img src="${A}inf/${iid}-scene.webp" alt="">`;
     ia.onclick = e => { e.stopPropagation(); tipTalk(); };
     $('actors').appendChild(ia); actors.push({ el: ia, u: L.inf.x - iw / 2, v: L.inf.y - hh, w: iw, h: hh, du: L.inf.x, dv: Math.min(.98, L.inf.y) });
   }
