@@ -1005,6 +1005,7 @@ function calcMsg(one, a, b) {
   if (one) { el.innerHTML = 'Now tap a second card to pin them together. The board does the math.'; return; }
   if (a && b && a.e && b.e) {
     const [x, y] = a.e.t <= b.e.t ? [a.e, b.e] : [b.e, a.e];
+    if (C.story && (x.cash != null ? 'cash' : x.c) !== (y.cash != null ? 'cash' : y.c)) { const dt = y.t - x.t; el.innerHTML = `${dt === 0 ? 'Same minute' : dt + ' min apart'}. Different coins, so the board can\u2019t compare the amounts. Follow the wallets, and the note on each entry.`; return; }
     const dv = (y.usd - x.usd) / x.usd * 100, dt = y.t - x.t;
     const sameW = x.to && y.from && x.to === y.from && x.to.startsWith('0x');
     el.innerHTML = `${money(x.usd)} \u2192 ${money(y.usd)} <b>(${dv >= 0 ? '+' : ''}${dv.toFixed(1)}%)</b> \u00B7 ${dt === 0 ? 'same minute' : dt + ' min later'}${sameW ? ' \u00B7 <b>same wallet</b>' : ''}. ${Math.abs(dv) < 7 ? 'The totals match. Whether it\u2019s really the stolen amount is your call.' : 'The totals don\u2019t match.'}`;
@@ -1218,27 +1219,26 @@ async function fenChallenge(e) {
 function fenDeal(again) {
   const F = 'Gus Fenwick';
   const offer = G.frozen ? 1620000 : 1920000;
-  const opts = () => [{ t: 'Take the deal', f: () => say('You', `Take the deal? Fenwick sends ${money(offer)} back tonight${G.frozen ? ', on top of the 300,000 USDC you froze' : ''}, and he walks out the door.`, [{ t: 'Yes, take it', f: () => storyFinish(null, 'deal') }, { t: 'Let me think', f: () => fenDeal(true) }], null) },
+  const opts = () => [{ t: 'Take the deal', f: () => say('You', `Take the deal? Fenwick sends ${amt(offer, 'USDC')} back tonight${G.frozen ? ', on top of the 300,000 USDC you froze' : ''}, and he walks out the door.`, [{ t: 'Yes, take it', f: () => storyFinish(null, 'deal') }, { t: 'Let me think', f: () => fenDeal(true) }], null) },
     { t: 'Call Doyle first', f: () => say('Agent Frank Doyle', `Can\u2019t hold him on your word, ${det().name}. Get me the courier with the cash before 6, and that cash ties straight back to Gus\u2019s wallets. Then I freeze every one of them and take him in. Miss, and he\u2019s gone with all of it. Your call.`, [{ t: 'Back to Fenwick', f: () => fenDeal(true) }], null, 'doyle') },
     { t: 'Turn it down', f: () => { face(2); say(F, 'Suit yourself. Forty-two loads, and by six they\u2019re gone. So is your courier.', [{ t: 'Continue', f: () => { G.fenGone = 1; G.refused = 1; ownerHide(); goScene('laundromat').then(() => say('Agent Frank Doyle', 'Good. Now find me that courier before 6, and we take Gus too.', null, null, 'doyle')); } }], null, 'fenwick'); } }];
   fenFaces(); face(0);
-  say(F, again ? 'Well, Ledger? Clock\u2019s running.' : `Here\u2019s how it goes, Ledger. Forty-two loads are still sitting in fresh wallets, about $1.76 million in ETH${G.frozen ? '' : ', plus 300,000 USDC nobody got around to swapping'}, and I hold the keys. I send ${money(offer)} back to the Harbor Authority right now. ${G.frozen ? 'With what you froze, that\u2019s eighty' : 'Eighty'} cents on the dollar, tonight. You let me walk out that door, and you never heard of me.`, opts(), null, 'fenwick');
+  say(F, again ? 'Well, Ledger? Clock\u2019s running.' : `Here\u2019s how it goes, Ledger. Forty-two loads are still sitting in fresh wallets, 586.3 ETH${G.frozen ? '' : ', plus 300,000 USDC nobody got around to swapping'}, and I hold the keys. I swap it back and send ${amt(offer, 'USDC')} to the Harbor Authority right now. ${G.frozen ? 'With what you froze, that\u2019s eighty' : 'Eighty'} cents on the dollar, tonight. You let me walk out that door, and you never heard of me.`, opts(), null, 'fenwick');
 }
 // endings
 function storyFinish(e, how) {
   G.ended = true; closeBox(); ownerHide(); sceneOff(); hud(false); $('board').classList.remove('on');
   const ok = how === 'deal' ? false : !!(e && e.route && e.final);
   const end = how === 'deal' ? 'deal' : ok ? 'caught' : 'cold', known = G.fen >= 2;
-  const fr = G.frozen ? 300000 : 0, loads = 1758900;
-  const back = end === 'deal' ? 1920000 : end === 'caught' ? 315000 + loads + fr : fr;
+  const fr = G.frozen ? 300000 : 0;
   const first = !store.story.c1;
   store.story.c1 = first ? { end, frozen: !!fr } : store.story.c1; store.story.c1last = end; save();
   const why = !e ? 'Nobody called Doyle.' : e.from === 'Lefty Byrne' ? 'Lefty Byrne bought his chips at 6:58, before Benny paid anyone a dime. Somebody else\u2019s cash.' : e.from === 'Edie Novak' ? 'Edie Novak was paid at Benny\u2019s for somebody else\u2019s 120.6 ETH. Wrong courier.' : 'That was somebody else\u2019s cash.';
   const route = C.route.map(l => LOCS[l].name).join(' \u2192 ');
   const H = { deal: '80 CENTS ON THE DOLLAR', caught: 'THE PLUMBER IN CUFFS', cold: 'THE TOLL WENT UNPAID' }[end];
   const body = {
-    deal: `That night, ${money(fr ? 1620000 : 1920000)} landed back in the Harbor Authority vault from wallets nobody could name. The man who sent it walked out of the Ninth St. Laundromat with his toolbag and into the fog. \u201CPleasure doing business,\u201D said Gus Fenwick. \u201CWe\u2019ll run into each other.\u201D${fr ? ' With the 300,000 USDC frozen at the Ticker Bar, that made eighty cents on the dollar.' : ''} At 6:00 AM the courier, Dutch Varga, sailed from Pier 9 with $315,000 cash. Agent Doyle had words for the Ledger: \u201CYou let the plumber walk out the back door.\u201D`,
-    caught: `Before dawn, Agent Doyle walked onto Pier 9 and took the courier, Dutch Varga, off the 6:00 AM ship with $315,000 cash in his bag. ${known ? 'That cash tied straight back to Gus Fenwick\u2019s wallets.' : 'In the bag, under the cash: a Fenwick Plumbing work order. The same wallet that took the Harbor Authority\u2019s heater payment had paid the fees for fifty fresh wallets.'} Doyle froze the 42 loads still sitting in fresh wallets and arrested Fenwick, the Plumber, at the laundromat. About $${(back / 1e6).toFixed(2)} million goes back to the Harbor Authority. As usual, Doyle took the credit.`,
+    deal: `That night, ${amt(fr ? 1620000 : 1920000, 'USDC')} landed back in the Harbor Authority vault from wallets nobody could name. The man who sent it walked out of the Ninth St. Laundromat with his toolbag and into the fog. \u201CPleasure doing business,\u201D said Gus Fenwick. \u201CWe\u2019ll run into each other.\u201D${fr ? ' With the 300,000 USDC frozen at the Ticker Bar, that made eighty cents on the dollar.' : ''} At 6:00 AM the courier, Dutch Varga, sailed from Pier 9 with $315,000 cash. Agent Doyle had words for the Ledger: \u201CYou let the plumber walk out the back door.\u201D`,
+    caught: `Before dawn, Agent Doyle walked onto Pier 9 and took the courier, Dutch Varga, off the 6:00 AM ship with $315,000 cash in his bag. ${known ? 'That cash tied straight back to Gus Fenwick\u2019s wallets.' : 'In the bag, under the cash: a Fenwick Plumbing work order. The same wallet that took the Harbor Authority\u2019s heater payment had paid the fees for fifty fresh wallets.'} Doyle froze the 42 loads still sitting in fresh wallets and arrested Fenwick, the Plumber, at the laundromat. The Harbor Authority gets back the 586.3 ETH and the $315,000 cash${fr ? ', plus the 300,000 USDC frozen at the Ticker Bar' : ''}. As usual, Doyle took the credit.`,
     cold: `At 6:00 AM the morning ship slipped out past the breakwater with the courier, Dutch Varga, and $315,000 cash aboard. ${esc(why)} By noon the 42 loads waiting in fresh wallets were gone too, and so was Gus Fenwick, ${known ? 'the Plumber, who had offered eighty cents on the dollar the night before' : 'the repairman at the laundromat. The heater payment at the bridge went to his wallet, and the same wallet paid the fees for the fifty fresh wallets: he was the Plumber'}.${fr ? ' Only the 300,000 USDC frozen at the Ticker Bar came back.' : ''}`
   }[end];
   const cardTxt = end === 'caught' ? 'In Dutch\u2019s coat pocket, Doyle found a punched time card, stamped 5:36 PM. Signed with one letter: <b>F</b>.' : 'The next morning another time card turned up in the harbor master\u2019s inbox, stamped 5:36 PM. Signed with one letter: <b>F</b>.';
