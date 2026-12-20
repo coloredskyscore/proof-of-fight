@@ -466,7 +466,7 @@ function titleScreen() {
   show('title'); titleArt(); startClips(); if (!trainOn) titleRain(); music('main-title'); rain(.03);
   const d = new Date(), D = DIFF[d.getDay()], st = todayStatus();
   const items = [
-    { t: "Tonight's Case", s: `#${caseNo(d)} \u00B7 ${D.day}${st ? ' \u00B7 ' + st : ''}`, f: () => startCase(!!st), gold: 1 },
+    { t: 'Daily Trace', s: window.__csDaily ? window.__csDaily.menuLine() : '2 minutes', f: () => window.__csDaily && window.__csDaily.open(), gold: 1 },
     { t: 'Story', s: 'Coming soon', f: () => info('Story', '<p>Five hand-written cases, starting with "The Toll" at the Docks Bridge, are being written now. This first build is the daily case.</p>') },
     { t: 'The Board', s: 'Your record', f: boardRecord },
     { t: 'How to Play', s: '1 minute', f: howTo },
@@ -1089,6 +1089,8 @@ $('bBoard').onclick = () => { ping(); board(); };
 $('bAccuse').onclick = () => { ping(); accuse(false); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.remove('on'));
 $('enterBtn').onclick = () => { audioInit(); titleScreen(); };
+// the Daily Trace (daily.js) borrows these
+window.__csKit = { esc, show, toast, info, roll, ping, paperSfx, sfx, sting, music, rain, titleScreen, leaveTitle: () => { clearInterval(clipTimer); clearInterval(artTimer); trainOn = false; } };
 resize();
 // warm the cache for the title art
 load(A + 'det/ray-title.webp'); load(A + 'det/vivian-title.webp');
