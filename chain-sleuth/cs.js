@@ -21,7 +21,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } c
 const LOCS = {
   tower: { name: 'Halcyon Tower', type: 'theft', bg: 'halcyon-tower', map: [30, 41], res: 'kenji', spot: { x: .755, y: .615, h: .276 }, vis: .96, sharp: 1, inf: { x: .33, y: .9, h: .5 }, rain: 0 },
   hotel: { name: 'Starlight Hotel', type: 'theft', bg: 'starlight-hotel', map: [59, 24], res: 'danny', spot: { x: .37, y: .91, h: .6 }, full: { img: 'danny-full', w: 329 }, inf: { x: .6, y: .86, h: .48 }, rain: 0 },
-  ticker: { name: 'Ticker Bar', type: 'swap', bg: 'ticker-bar', map: [21, 22], res: 'mags', spot: { x: .3, y: .497, h: .203 }, vis: .96, sharp: 1, cut: [[.26, .514], [.34, .505]], inf: { x: .63, y: .92, h: .52 }, rain: 0 },
+  ticker: { name: 'Ticker Bar', type: 'swap', bg: 'ticker-bar', map: [21, 22], res: 'mags', spot: { x: .16, y: .516, h: .203 }, vis: .96, sharp: 1, inf: { x: .63, y: .92, h: .52 }, rain: 0 },
   laundromat: { name: 'Ninth St. Laundromat', type: 'wash', bg: 'laundromat', map: [14, 53], res: 'sal', spot: { x: .694, y: .555, h: .221 }, vis: .96, sharp: 1, inf: { x: .3, y: .93, h: .56 }, rain: 1, depth: true },
   bridge: { name: 'Docks Bridge', type: 'wash', bg: 'docks-bridge', map: [50, 46], res: 'tomas', spot: { x: .727, y: .56, h: .1 }, inf: { x: .2, y: .88, h: .5 }, rain: 2 },
   deli: { name: "Benny's Deli", type: 'off', bg: 'bennys-deli', map: [69, 42], res: 'benny', spot: { x: .45, y: .47, h: .21 }, inf: { x: .73, y: .94, h: .52 }, rain: 0 },
