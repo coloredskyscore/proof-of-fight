@@ -25,7 +25,7 @@ const LOCS = {
   laundromat: { name: 'Ninth St. Laundromat', type: 'wash', bg: 'laundromat', map: [14, 53], res: 'sal', spot: { x: .694, y: .555, h: .2 }, inf: { x: .3, y: .93, h: .56 }, rain: 1, depth: true },
   bridge: { name: 'Docks Bridge', type: 'wash', bg: 'docks-bridge', map: [50, 46], res: 'tomas', spot: { x: .727, y: .56, h: .1 }, inf: { x: .2, y: .88, h: .5 }, rain: 2 },
   deli: { name: "Benny's Deli", type: 'off', bg: 'bennys-deli', map: [69, 42], res: 'benny', spot: { x: .45, y: .47, h: .21 }, inf: { x: .73, y: .94, h: .52 }, rain: 0 },
-  bank: { name: 'Union Bank', type: 'off', bg: 'union-bank', map: [82, 27], res: 'hale', spot: { x: .384, y: .537, h: .105 }, sharp: 1, fg: { src: 'union-bank-fg.png', box: [660, 515, 800, 582] }, inf: { x: .14, y: .93, h: .56 }, rain: 0 },
+  bank: { name: 'Union Bank', type: 'off', bg: 'union-bank', map: [82, 27], res: 'hale', spot: { x: .384, y: .537, h: .12 }, vis: .96, sharp: 1, fg: { src: 'union-bank-fg.png', box: [660, 515, 800, 582] }, inf: { x: .14, y: .93, h: .56 }, rain: 0 },
   casino: { name: 'Gilded Ace Casino', type: 'cash', bg: 'gilded-ace-casino', map: [84, 54], res: 'lou', spot: { x: .81, y: .615, h: .22 }, inf: { x: .45, y: .95, h: .5 }, rain: 0 },
   pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .3, y: .59, h: .23 }, inf: { x: .56, y: .84, h: .42 }, rain: 2 }
 };
@@ -653,7 +653,7 @@ async function goScene(l) {
   gl && gl.uniform1f(U.rmode, L.rain || 0);
   // the resident, behind their counter at room scale
   // (or, with L.full, standing full height on the floor with spot.y = feet)
-  const r = L.res, R = CH[r], F = L.full, vis = F ? 1 : .74, hv = L.spot.h / vis, wu = hv * ((F ? F.w : R.w) / 1100) * (IH / IW);
+  const r = L.res, R = CH[r], F = L.full, vis = F ? 1 : L.vis || .74, hv = L.spot.h / vis, wu = hv * ((F ? F.w : R.w) / 1100) * (IH / IW);
   const ra = document.createElement('button'); ra.className = F ? 'actor res full' : 'actor res'; ra.setAttribute('aria-label', 'Talk to ' + R.name);
   ra.innerHTML = `<img src="${A}ch/${F ? F.img : r + '-neutral'}.webp" alt="">${L.grille ? '<div class="grille"></div>' : ''}`;
   if (!F) ra.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
