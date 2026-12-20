@@ -427,8 +427,8 @@ function howTo() {
   <h3>The board</h3><p class="muted">Everything you find lands on your case board. Matching wallets join in gold string. Where the trail breaks, compare amounts and times yourself.</p>
   <h3>Accuse</h3><p class="muted">Pick the cash-out entry you think is the thief's. One try. Wrong, and the case goes cold.</p>
   <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
-  <h3>The Ledger</h3><p class="muted">Who you are, and why you do this.</p><div class="row"><button id="opReplay">Replay the opening</button></div>`);
-  $('opReplay').onclick = () => { $('panel').classList.remove('on'); ping(); if (!store.det) return pickDet(() => opening(titleScreen)); opening(titleScreen); };
+  ${inCase() ? '' : '<h3>The Ledger</h3><p class="muted">Who you are, and why you do this.</p><div class="row"><button id="opReplay">Replay the opening</button></div>'}`);
+  if ($('opReplay')) $('opReplay').onclick = () => { $('panel').classList.remove('on'); ping(); if (!store.det) return pickDet(() => opening(titleScreen)); opening(titleScreen); };
 }
 function boardRecord() {
   const all = Object.values(store.played).filter(p => !p.practice), solved = all.filter(p => p.solved);
@@ -444,13 +444,13 @@ function settings() {
   <label>Music <input type="range" min="0" max="1" step="0.05" id="vM" value="${store.vol.music}"></label>
   <label>Sound <input type="range" min="0" max="1" step="0.05" id="vS" value="${store.vol.sfx}"></label>
   <label>Text <select id="tSp"><option value="n">Normal speed</option><option value="f">Fast</option></select></label>
-  <div class="row"><button id="chDet">Change detective</button><button class="gold" id="pOk">Done</button></div>`;
+  <div class="row">${inCase() ? '' : '<button id="chDet">Change detective</button>'}<button class="gold" id="pOk">Done</button></div>`;
   $('tSp').value = store.fast ? 'f' : 'n';
   $('panel').classList.add('on');
   $('vM').oninput = e => { store.vol.music = +e.target.value; if (musicBus) musicBus.gain.value = store.vol.music; save(); };
   $('vS').oninput = e => { store.vol.sfx = +e.target.value; if (sfxBus) sfxBus.gain.value = store.vol.sfx; save(); };
   $('tSp').onchange = e => { store.fast = e.target.value === 'f'; save(); };
-  $('chDet').onclick = () => { $('panel').classList.remove('on'); pickDet(titleScreen); };
+  if ($('chDet')) $('chDet').onclick = () => { $('panel').classList.remove('on'); pickDet(titleScreen); };
   $('pOk').onclick = () => $('panel').classList.remove('on');
 }
 
@@ -954,6 +954,23 @@ function finish(e) {
 }
 
 // ---------------------------------------------------------------- wiring
+const inCase = () => !!(G && !G.ended && $('hud').classList.contains('on'));
+function pauseMenu() {
+  const p = $('pin');
+  p.innerHTML = `<h2>Menu</h2>
+  <div class="pickrow"><button class="gold" id="pRes">Back to the case</button><button id="pHow">How to Play</button><button id="pSet">Settings</button><button id="pQuit">Quit to the title screen</button></div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0;
+  $('pRes').onclick = () => { ping(); $('panel').classList.remove('on'); };
+  $('pHow').onclick = () => { ping(); howTo(); };
+  $('pSet').onclick = () => { ping(); settings(); };
+  $('pQuit').onclick = () => { ping();
+    p.innerHTML = `<h2>Quit tonight's case?</h2><p class="muted">${C && C.practice ? 'This is a practice run, so nothing is lost.' : 'Your progress on this case won\u2019t be saved. You can start tonight\u2019s case again from the beginning.'}</p>
+    <div class="row"><button class="gold" id="qYes">Quit to the title screen</button><button id="qNo">Keep playing</button></div>`;
+    $('qYes').onclick = () => { ping(); G.ended = true; sceneOff(); ownerHide(); closeBox(); $('board').classList.remove('on'); titleScreen(); };
+    $('qNo').onclick = () => { ping(); $('panel').classList.remove('on'); };
+  };
+}
+$('bMenu').onclick = () => { ping(); pauseMenu(); };
 $('bMap').onclick = () => { ping(); closeBox(); ownerHide(); showMap(); };
 $('bBoard').onclick = () => { ping(); board(); };
 $('bAccuse').onclick = () => { ping(); accuse(false); };
