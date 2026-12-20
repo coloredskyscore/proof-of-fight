@@ -27,7 +27,7 @@ const LOCS = {
   deli: { name: "Benny's Deli", type: 'off', bg: 'bennys-deli', map: [69, 42], res: 'benny', spot: { x: .55, y: .69, h: .44 }, full: { img: 'benny-full', w: 403 }, inf: { x: .8, y: .82, h: .36 }, infAt: { hollis: { x: .8, y: .835, h: .467 } }, rain: 0 },
   bank: { name: 'Union Bank', type: 'off', bg: 'union-bank', map: [82, 27], res: 'hale', spot: { x: .384, y: .537, h: .11 }, vis: .96, sharp: 1, fg: { src: 'union-bank-fg.png', box: [660, 515, 800, 582] }, inf: { x: .14, y: .93, h: .56 }, rain: 0 },
   casino: { name: 'Gilded Ace Casino', type: 'cash', bg: 'gilded-ace-casino', map: [84, 54], res: 'lou', spot: { x: .858, y: .556, h: .15 }, vis: .96, sharp: 1, fg: { src: 'gilded-ace-casino-fg.png', box: [1382, 259, 1900, 621] }, inf: { x: .935, y: .826, h: .374 }, infAt: { eddie: { x: .672, y: .632, h: .24, fg: { src: 'gilded-ace-rope-fg.png', box: [1215, 575, 1395, 820] } } }, rain: 0 },
-  pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .2, y: .77, h: .4 }, full: { img: 'brandt-full', w: 403 }, inf: { x: .6, y: .72, h: .3 }, infAt: { hollis: { x: .6, y: .72, h: .324 }, rosie: { x: .09, y: .695, h: .29 }, bones: { x: .45, y: .655, h: .24 } }, rain: 2 }
+  pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .36, y: .633, h: .2 }, full: { img: 'brandt-full', w: 403 }, inf: { x: .6, y: .72, h: .3 }, infAt: { hollis: { x: .6, y: .72, h: .324 }, rosie: { x: .09, y: .695, h: .29 }, bones: { x: .45, y: .655, h: .24 } }, rain: 2 }
 };
 const LOC_IDS = Object.keys(LOCS);
 // one line per place for the map hover card
