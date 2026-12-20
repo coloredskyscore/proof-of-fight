@@ -47,7 +47,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .det+.det{transform:rotate(2.5deg)}
 .det img{width:100%;display:block;filter:grayscale(1)}
 .det span{font:22px var(--type);color:#1b1914;padding:6px 0 4px;letter-spacing:.04em}
-@media(hover:hover){.det:not(.sel):hover{background:#d9d2c2;box-shadow:0 0 0 2px rgba(212,168,67,.7),0 10px 30px rgba(0,0,0,.7);transform:rotate(0) scale(1.02)}}
+@media(hover:hover){button.det:not(:disabled):hover{background:#d9d2c2}.det.sel:hover{transform:rotate(0) scale(1.07)}.det:not(.sel):hover{background:#d9d2c2;box-shadow:0 0 0 2px rgba(212,168,67,.7),0 10px 30px rgba(0,0,0,.7);transform:rotate(0) scale(1.02)}}
 .det.sel{transform:rotate(0) scale(1.04);box-shadow:0 0 0 3px var(--gold),0 10px 30px rgba(0,0,0,.7)}
 #pickGo{min-width:200px;text-align:center;margin-top:24px}
 
