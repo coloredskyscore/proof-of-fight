@@ -240,9 +240,11 @@ function makeCase(date, practice) {
   // informants
   const infIds = shuffle(['hollis', 'rosie', 'pip', 'eddie', 'agnes']).slice(0, D.inf);
   if (R() < 0.5) infIds.push('bones');
-  const spots = shuffle(LOC_IDS);
+  // each informant only turns up where they'd plausibly be let in
+  const HAUNTS = { hollis: ['bridge', 'pier', 'laundromat', 'deli'], rosie: ['tower', 'hotel', 'ticker', 'casino', 'pier'], pip: ['tower', 'hotel', 'bank', 'deli'],
+    eddie: ['ticker', 'casino', 'hotel', 'deli'], agnes: ['tower', 'bank', 'hotel', 'laundromat'], bones: ['bridge', 'pier', 'laundromat', 'deli'] };
   const inf = {};
-  infIds.forEach((id, k) => { inf[spots[k]] = id; });
+  infIds.forEach(id => { const free = shuffle(HAUNTS[id]).filter(l => !inf[l]); if (free.length) inf[free[0]] = id; });
   const tip = {};
   for (const [l, id] of Object.entries(inf)) {
     const st = route.slice(1), rs = st[Math.floor(R() * st.length)];
