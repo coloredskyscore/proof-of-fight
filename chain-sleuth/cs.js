@@ -211,7 +211,7 @@ function makeCase(date, practice) {
       const hotel = victim === 'Theo Park', watcher = hotel ? 'Mr. Park' : 'Our security desk';
       const parts = [
         { q: '"That\u2019s me. What happened?"', a: `${hotel ? 'It\u2019s Mr. Park in 6B. ' : ''}It started at ${fmtT(T[0])} with ${method}. ${amt(usd0, 'USDC')}, gone, just like that.` },
-        { q: '"Where did the money go?"', a: `${watcher} watched it leave on the screen. ` + (nx === 'ticker' ? 'First stop was the Ticker Bar market. That is where coins get swapped.' : `It got swapped to ${coin} on the spot. After that, ${hotel ? 'he' : 'we'} lost it. Your ledger will do better than ${hotel ? 'him' : 'us'}.`) },
+        { q: '"Where did the money go?"', a: `${watcher} watched it leave on the screen. ` + (nx === 'ticker' ? 'First stop was the Ticker Bar market. That is where coins get swapped.' : `It got swapped to ${coin} on the spot. After that, ${hotel ? 'he' : 'we'} lost it. The chain will tell you more than ${hotel ? 'he' : 'we'} can.`) },
         { q: '"Anything left behind?"', a: 'Nothing. Whoever did this never had to set foot in here.' }];
       S[l] = { honest: 1, parts, text: parts[0].a + ' ' + parts[1].a, lead: nx === 'ticker' ? 'ticker' : null };
     } else if (route.includes(l)) {
@@ -220,7 +220,7 @@ function makeCase(date, practice) {
         S[l] = { liar: 1, contra: inE.id, text: l === cash ? pick(['Big cash tonight? Not here. Slow as a Monday.', 'Nobody paid anything big in cash tonight. I\u2019d remember.']) : pick(['Nothing that size came through here tonight. I\u2019d know.', 'Quiet night. Small change, regulars. Nothing like what you\u2019re after.', 'Never saw it. Whatever you\u2019re chasing, it didn\u2019t come through me.']),
           confess: l === cash ? `...Fine. The courier paid ${money(inE.cash)} cash at ${fmtT(inE.t)}. He's gone at dawn.` : `...Okay. It came in at ${fmtT(inE.t)}. ${inE.gap ? 'In little pieces, from wallets nobody ever used before. ' : ''}Then he went to ${LOCS[nx].name}. That's all I know.`, lead: nx };
       } else if (r === 'hale') {
-        S[l] = { honest: 1, text: `If there was a deposit, it is in the ledger. I do not gossip about customers.${nx ? '' : ''}` };
+        S[l] = { honest: 1, text: `If there was a deposit, the chain will show it. I do not gossip about customers.${nx ? '' : ''}` };
       } else {
         S[l] = { honest: 1, text: l === cash ? `Sure, big cash came through around ${fmtT(inE.t)}. ${l === 'casino' ? 'Bought chips and never played them.' : 'Paid for a container. Didn\u2019t want a receipt.'}` :
           `Yeah, it came through around ${fmtT(inE.t + rint(-6, 6))}. ${inE.gap ? 'In pieces, from wallets I never saw before. ' : ''}He asked about ${typeHint[LOCS[nx].type] || 'the morning ship'}.` };
@@ -432,10 +432,10 @@ function info(h, html, after) {
 function howTo() {
   info('How to Play', `<p>Someone stole a pile of crypto tonight. Follow the money through the city before dawn, when it cashes out and the thief skips town.</p>
   <h3>The city</h3><p class="muted">Every place stands for a piece of crypto. The Ticker Bar is where coins get swapped. The laundromat and the Docks Bridge clean money. Benny's Deli, Union Bank and the laundromat's ATM turn coins into cash. The Gilded Ace and Pier 9 are where cash disappears.</p>
-  <h3>Each hour</h3><p class="muted">Travel is free. <b>Pulling a ledger</b> or <b>talking to someone</b> costs one hour. Street informants cost cash instead.</p>
-  <h3>People lie. The chain doesn't.</h3><p class="muted">When a statement doesn't match the ledger, show them the entry. Catch a lie and you get the hour back plus a lead. A wrong challenge costs an extra hour, and they stop talking.</p>
+  <h3>Each hour</h3><p class="muted">Travel is free. <b>Checking the chain</b> or <b>talking to someone</b> costs one hour. Street informants cost cash instead.</p>
+  <h3>People lie. The chain doesn't.</h3><p class="muted">When a statement doesn't match the chain, show them the transaction. Catch a lie and you get the hour back plus a lead. A wrong challenge costs an extra hour, and they stop talking.</p>
   <h3>The board</h3><p class="muted">Everything you find lands on your case board. Matching wallets join in gold string. Where the trail breaks, compare amounts and times yourself.</p>
-  <h3>Accuse</h3><p class="muted">Pick the cash-out entry you think is the thief's. One try. Wrong, and the case goes cold.</p>
+  <h3>Accuse</h3><p class="muted">Pick the cash-out transaction you think is the thief's. One try. Wrong, and the case goes cold.</p>
   <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
   ${inCase() ? '' : '<h3>The Ledger</h3><p class="muted">Who you are, and why you do this.</p><div class="row"><button id="opReplay">Replay the opening</button></div>'}`);
   if ($('opReplay')) $('opReplay').onclick = () => { $('panel').classList.remove('on'); ping(); if (!store.det) return pickDet(() => opening(titleScreen)); opening(titleScreen); };
@@ -546,7 +546,7 @@ function showMap() {
     const seen = G.seen.has(l), todo = seen && (!G.pulled.has(l) || (!G.talked.has(l) && !G.clammed.has(l)));
     if (seen) b.classList.add('seen'); if (todo) b.classList.add('todo');
     b.style.left = L.map[0] + '%'; b.style.top = L.map[1] + '%';
-    const iid = C.inf[l], st = [G.pulled.has(l) ? 'Ledger pulled' : '', G.caught.has(l) ? 'Lie caught' : G.clammed.has(l) ? 'Not talking' : G.talked.has(l) ? 'Talked' : ''].filter(Boolean).join(' \u00B7 ') || (seen ? 'Visited' : 'Not visited yet');
+    const iid = C.inf[l], st = [G.pulled.has(l) ? 'Chain checked' : '', G.caught.has(l) ? 'Lie caught' : G.clammed.has(l) ? 'Not talking' : G.talked.has(l) ? 'Talked' : ''].filter(Boolean).join(' \u00B7 ') || (seen ? 'Visited' : 'Not visited yet');
     if (L.map[1] < 30) b.classList.add('below'); if (L.map[0] > 75) b.classList.add('right'); if (L.map[0] < 22) b.classList.add('left');
     b.innerHTML = `<i></i><span>${esc(L.name)}</span><div class="tip"><b>${esc(L.name)}</b><p>${esc(BLURB[l])}</p><p class="who">${esc(CH[L.res].name)}${iid ? ` \u00B7 ${esc(INF[iid].name)} is around` : ''}</p><p class="st">${st}</p></div>`;
     b.onclick = () => { ping(); goScene(l); };
@@ -680,7 +680,7 @@ async function goScene(l) {
 function dock() {
   const l = sceneLoc, L = LOCS[l], R = CH[L.res], d = $('dock'); d.innerHTML = '';
   const btn = (t, s, f, done) => { const b = document.createElement('button'); b.innerHTML = `${t}<small>${s}</small>`; if (done) b.classList.add('done'); b.onclick = e => { e.stopPropagation(); ping(); f(); }; d.appendChild(b); return b; };
-  btn('Pull the ledger', G.pulled.has(l) ? 'On your board' : '1 hour', ledger, G.pulled.has(l));
+  btn('Check the chain', G.pulled.has(l) ? 'On your board' : '1 hour', ledger, G.pulled.has(l));
   btn('Talk to ' + R.name.split(' ')[0].replace('Capt.', 'the Captain').replace('Ms.', 'Ms. Hale').replace('Old', 'Tomas'), G.clammed.has(l) ? 'Not talking' : G.talked.has(l) ? 'Talk again' : '1 hour', talk, G.clammed.has(l));
   const iid = C.inf[l]; if (iid) btn(iid === 'bones' ? 'Pet Bones' : 'Tip ' + INF[iid].name, G.tipped.has(l) ? 'Done' : iid === 'bones' ? 'Free' : (iid === 'eddie' ? '$20 or $40' : money(INF[iid].price)), tipTalk, G.tipped.has(l));
   btn('Back to the map', '', showMap);
@@ -769,7 +769,7 @@ function showLedger(l, fresh) {
     else { G.freezeMissed = true; extra = `<div class="slip"><em>The last batch was swapped before you got here. Nothing left to freeze.</em></div>`; }
   }
   const p = $('pin');
-  p.innerHTML = `<h2>${esc(LOCS[l].name)} \u00B7 ledger</h2><p class="muted">${fresh ? 'Pinned to your case board.' : 'Already on your case board.'} The ledger never lies, but it has gaps.</p>
+  p.innerHTML = `<h2>${esc(LOCS[l].name)} \u00B7 on the chain</h2><p class="muted">${fresh ? 'Pinned to your case board.' : 'Already on your case board.'} The chain never lies, but it has gaps.</p>
     ${es.map(e => `<div class="slip">${entryLine(e)}</div>`).join('')}${extra}
     <div class="row">${early && !G.frozen && l === C.swapLoc ? '<button class="gold" id="frz">Call the issuer: freeze it</button>' : ''}<button id="pOk" class="gold">Back to the scene</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
@@ -802,7 +802,7 @@ function talk() {
   };
   const choicesAfter = () => {
     const list = [];
-    if (!caught) list.push({ t: 'Show them a ledger entry\u2026', ev: 1, f: present });
+    if (!caught) list.push({ t: 'Show them a transaction\u2026', ev: 1, f: present });
     list.push({ t: 'Thank them and leave', f: endTalk });
     return list;
   };
@@ -816,13 +816,13 @@ function talk() {
 function present() {
   const l = sceneLoc, st = C.S[l], R = CH[LOCS[l].res];
   const mine = G.cards.filter(c => c.kind === 'led');
-  if (!mine.length) return say('You', 'You have nothing from the ledger to show yet. Pull a ledger first.', [{ t: 'Back', f: () => talkBack() }], null);
+  if (!mine.length) return say('You', 'You have no transactions to show yet. Check the chain first.', [{ t: 'Back', f: () => talkBack() }], null);
   const here = mine.filter(c => c.loc === l), other = mine.filter(c => c.loc !== l);
   const opts = here.concat(other).slice(0, 10).map(c => ({ t: `<span class="slip">${entryLine(c.e, c.loc !== l)}</span>`, ev: 1, f: () => challenge(c.e) }));
   opts.push({ t: 'Never mind', f: () => talkBack() });
-  say('Present evidence', 'Which entry proves the statement wrong?', opts, null);
+  say('Present evidence', 'Which transaction proves the statement wrong?', opts, null);
 }
-function talkBack() { const l = sceneLoc, st = C.S[l], R = CH[LOCS[l].res]; if (st.parts) return talk(); say(R.name, st.text, [{ t: 'Show them a ledger entry\u2026', ev: 1, f: present }, { t: 'Thank them and leave', f: endTalk }], null, LOCS[l].res); }
+function talkBack() { const l = sceneLoc, st = C.S[l], R = CH[LOCS[l].res]; if (st.parts) return talk(); say(R.name, st.text, [{ t: 'Show them a transaction\u2026', ev: 1, f: present }, { t: 'Thank them and leave', f: endTalk }], null, LOCS[l].res); }
 async function challenge(e) {
   const l = sceneLoc, st = C.S[l], r = LOCS[l].res, R = CH[r];
   if (st.liar && st.contra === e.id) {
@@ -859,7 +859,7 @@ function tipTalk() {
     ch.push({ t: 'Pay $40 (tell me which half)', dis: G.cash < 40, f: () => payTip(40, tp.half + ' ' + tp.full) });
   } else ch.push({ t: `Pay ${money(I.price)}`, dis: G.cash < I.price, f: () => payTip(I.price, tp) });
   ch.push({ t: 'Not tonight', f: endTip });
-  say(I.name, `${['For a little something, I\u2019ll tell you what I saw.', 'Information ain\u2019t free, Ledger.', 'You buying?'][id.length % 3]} <i>(${I.quirk})</i>`, ch, null);
+  say(I.name, `${['For a little something, I\u2019ll tell you what I saw.', 'Information ain\u2019t free, pal.', 'You buying?'][id.length % 3]} <i>(${I.quirk})</i>`, ch, null);
 }
 function payTip(p, text) {
   const l = sceneLoc, id = C.inf[l]; G.cash -= p; G.tipped.add(l); updHud();
@@ -878,7 +878,7 @@ function board() {
   const gold = new Set(); goldLinks().forEach(k => { gold.add(k.out); gold.add(k.in); });
   const mkCard = c => {
     const b = document.createElement('button'); b.className = 'card ' + (c.kind === 'stmt' ? 'stmt' : c.kind === 'tip' ? 'tip' : ''); b.dataset.id = c.id;
-    if (c.kind === 'led') { if (gold.has(c.id)) b.classList.add('gold'); b.innerHTML = `<span class="k">ledger</span>${entryLine(c.e)}`; }
+    if (c.kind === 'led') { if (gold.has(c.id)) b.classList.add('gold'); b.innerHTML = `<span class="k">chain</span>${entryLine(c.e)}`; }
     else if (c.kind === 'stmt') b.innerHTML = `<span class="k">${esc(c.who)}${c.caught ? ' \u00B7 lie caught' : ''}</span>\u201C${esc(c.text)}\u201D`;
     else b.innerHTML = `<span class="k">${esc(c.who)} \u00B7 tip</span>${esc(c.text)}`;
     b.onclick = () => selCard(c, b); return b;
@@ -887,7 +887,7 @@ function board() {
     G.cards.filter(c => c.loc === l && c.kind !== 'tip').sort((a, b) => (a.e ? a.e.t : 99999) - (b.e ? b.e.t : 99999)).forEach(c => col.appendChild(mkCard(c))); cols.appendChild(col); });
   const tips = G.cards.filter(c => c.kind === 'tip');
   if (tips.length) { const col = document.createElement('div'); col.className = 'bcol'; col.innerHTML = '<h3>The street</h3>'; tips.forEach(c => col.appendChild(mkCard(c))); cols.appendChild(col); }
-  if (!G.cards.length) cols.innerHTML = '<p style="font:14px var(--type);color:#d9d2c2">Nothing yet. Pull a ledger or talk to someone, and it lands here.</p>';
+  if (!G.cards.length) cols.innerHTML = '<p style="font:14px var(--type);color:#d9d2c2">Nothing yet. Check the chain or talk to someone, and it lands here.</p>';
   requestAnimationFrame(strings);
 }
 function strings() {
@@ -919,7 +919,7 @@ function calcMsg(one, a, b) {
     el.innerHTML = `${money(x.usd)} \u2192 ${money(y.usd)} <b>(${dv >= 0 ? '+' : ''}${dv.toFixed(1)}%)</b> \u00B7 ${dt === 0 ? 'same minute' : dt + ' min later'}${sameW ? ' \u00B7 <b>same wallet</b>' : ''}. ${Math.abs(dv) < 7 ? 'The totals match. Whether it\u2019s the same money is your call.' : 'The totals don\u2019t match.'}`;
     return;
   }
-  if (a && b) { el.innerHTML = 'Pinned in white string. Compare what they say with what the ledger shows.'; return; }
+  if (a && b) { el.innerHTML = 'Pinned in white string. Compare what they say with what the chain shows.'; return; }
   el.innerHTML = `${goldLinks().length} proven link${goldLinks().length === 1 ? '' : 's'} so far. Tap two cards to compare them.`;
 }
 
@@ -928,8 +928,8 @@ function accuse(forced) {
   const cands = G.cards.filter(c => c.kind === 'led' && LOCS[c.loc].type === 'cash');
   const p = $('pin');
   p.innerHTML = `<h2>${forced ? 'Dawn. Last call.' : 'Name the cash-out'}</h2>
-  <p class="muted">${forced ? 'No more investigating. Make your call from what\u2019s on your board.' : 'Pick the entry where the stolen money cashes out. You get one accusation.'}</p>
-  <div class="pickrow">${cands.map(c => `<button class="ev" data-id="${c.id}"><span class="slip">${entryLine(c.e, true)}</span></button>`).join('') || '<p class="muted">You haven\u2019t pulled a ledger at the Gilded Ace Casino or Pier 9 yet. The cash-out entry is in one of those.</p>'}</div>
+  <p class="muted">${forced ? 'No more investigating. Make your call from what\u2019s on your board.' : 'Pick the transaction where the stolen money cashes out. You get one accusation.'}</p>
+  <div class="pickrow">${cands.map(c => `<button class="ev" data-id="${c.id}"><span class="slip">${entryLine(c.e, true)}</span></button>`).join('') || '<p class="muted">You haven\u2019t checked the chain at the Gilded Ace Casino or Pier 9 yet. The cash-out transaction is in one of those.</p>'}</div>
   <div class="row">${forced ? '<button id="giveup">I don\u2019t know</button>' : '<button id="pOk">Not yet</button>'}</div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
   p.querySelectorAll('.pickrow button').forEach(b => b.onclick = () => { const c = G.cards.find(x => x.id === b.dataset.id); confirmAccuse(c.e, forced); });
@@ -953,7 +953,7 @@ function finish(e) {
   const sub = ok ? `Followed from ${route[0]} through ${route.slice(1, -1).join(', ')}.` : 'The trail went cold.';
   if (!C.practice && !store.played[C.date]) { store.played[C.date] = { no: C.no, solved: ok, score: sc, tiles: G.tiles.join(''), headline, sub }; save(); }
   const share = `Chain Sleuth #${C.no} \u00B7 ${C.D.day}\n${G.tiles.join('')}\n${ok ? `Case closed with ${hoursLeft()}h to spare` : 'Gone cold'}\nproofoffight.com/chain-sleuth/`;
-  const why = !e ? 'You didn\u2019t name anyone.' : !e.route && !e.decoy && e.cash != null ? 'That was somebody else\u2019s money, a regular\u2019s night out.' : !e.final ? 'That entry wasn\u2019t a cash-out at all.' : e.decoy ? (e.t < C.route_out[C.off].t ? 'That cash was paid before the stolen money had even turned into cash. Wrong time.' : 'That amount doesn\u2019t match what came out of the off-ramp.') : 'That was somebody else\u2019s money.';
+  const why = !e ? 'You didn\u2019t name anyone.' : !e.route && !e.decoy && e.cash != null ? 'That was somebody else\u2019s money, a regular\u2019s night out.' : !e.final ? 'That transaction wasn\u2019t a cash-out at all.' : e.decoy ? (e.t < C.route_out[C.off].t ? 'That cash was paid before the stolen money had even turned into cash. Wrong time.' : 'That amount doesn\u2019t match what came out of the off-ramp.') : 'That was somebody else\u2019s money.';
   const routeHtml = C.route.map((l, i) => { const ent = i === 0 ? C.route_out[l] : C.route_in[l]; return `<div class="slip"><b>${i + 1}. ${esc(LOCS[l].name)}</b><br>${entryLine(ent)}</div>`; }).join('');
   show('title'); $('clips').innerHTML = '';
   const p = $('pin');
@@ -963,7 +963,7 @@ function finish(e) {
       <p><b>${esc(headline)}.</b> ${esc(C.victim.replace(/^the/, 'The'))} lost ${amt(C.usd0, 'USDC')} tonight to ${esc(C.method)}. The money ran ${route.join(' \u2192 ')}. ${G.frozen ? `${amt(C.hold, 'USDC')} was frozen before it could be swapped. ` : ''}Agent Doyle made the arrest at dawn and, as usual, took the credit.</p></div>
       <p>Score <b>${sc}</b> \u00B7 ${hoursLeft()}h to spare \u00B7 ${G.lies} lie${G.lies === 1 ? '' : 's'} caught${G.wrong ? ` \u00B7 ${G.wrong} wrong challenge${G.wrong === 1 ? '' : 's'}` : ''}${C.practice ? ' \u00B7 practice, not counted' : ''}</p>`
       : `<h2>Gone cold</h2>
-      <div class="paper"><div class="mast">The Evening Ledger</div><div class="by">Case #${C.no}</div>
+      <div class="paper"><div class="mast">The Evening Gazette</div><div class="by">Case #${C.no}</div>
       <p>At 6:00 AM ${C.cash === 'pier' ? 'the morning ship slipped out past the breakwater' : 'the high-roller cage at the Gilded Ace cashed out its chips'}, and ${money(C.pay)} went with it. ${esc(why)}</p></div>
       <h3>The real route</h3>${routeHtml}`;
     p.innerHTML += `<div class="tiles">${G.tiles.join('')}</div>
