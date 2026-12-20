@@ -32,7 +32,7 @@ const LOCS = {
 };
 const LOC_IDS = Object.keys(LOCS);
 // one line per place for the map hover card
-const BLURB = { tower: 'The Halcyon exchange. Big wallets and a night desk.', hotel: 'Rich guests, room safes and laptops left open.', ticker: 'Where coins get swapped. The ticker never sleeps.', laundromat: 'Washes money in little loads. Crypto ATM in the back.', bridge: 'Carries money across to the other side of town.', deli: 'Coins for cash over the counter, no questions asked.', bank: 'Coins in, cash out. Ms. Hale keeps the books.', casino: 'Chips for cash. Big cash disappears here.', pier: 'The 6 AM ship. Cash leaves town on it.' };
+const BLURB = { tower: 'The Halcyon exchange. Big wallets and a night desk.', hotel: 'Rich guests, room safes and laptops left open.', ticker: 'Where coins get swapped. The ticker never sleeps.', laundromat: 'Cleans crypto in little loads. The crypto ATM in back pays out cash.', bridge: 'Carries crypto across to the other side of town.', deli: 'Crypto in, cash out over the counter, no questions asked.', bank: 'Crypto in, cash out. Ms. Hale keeps the books.', casino: 'Chips for cash. Big cash disappears here.', pier: 'The 6 AM ship. Cash leaves town on it.' };
 // where each face sits in its portrait (x, top of head), for the small caller portrait
 const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.456, .111], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
 // w = width of the face images at 1100px tall; pitch = typewriter tick
@@ -204,7 +204,7 @@ function makeCase(date, practice) {
   // statements
   const nextOf = l => route[route.indexOf(l) + 1];
   const ofType = l => LOC_IDS.filter(x => LOCS[x].type === LOCS[l].type);
-  const typeHint = { swap: 'where a fella swaps coins at this hour', wash: 'somewhere to get money cleaned', off: 'where you turn coins into cash with no questions asked', cash: 'how to make a pile of cash disappear by morning' };
+  const typeHint = { swap: 'where a fella swaps coins at this hour', wash: 'somewhere to get crypto cleaned', off: 'where you sell crypto for cash with no questions asked', cash: 'how to make a pile of cash disappear by morning' };
   const S = {};
   for (const l of LOC_IDS) {
     const r = LOCS[l].res, inE = route_in[l];
@@ -213,7 +213,7 @@ function makeCase(date, practice) {
       const hotel = victim === 'Theo Park', watcher = hotel ? 'Mr. Park' : 'Our security desk';
       const parts = [
         { q: '"That\u2019s me. What happened?"', a: `${hotel ? 'It\u2019s Mr. Park in 6B. ' : ''}It started at ${fmtT(T[0])} with ${method}. ${amt(usd0, 'USDC')}, gone, just like that.` },
-        { q: '"Where did the money go?"', a: `${watcher} watched it leave on the screen. ` + (nx === 'ticker' ? 'First stop was the Ticker Bar market. That is where coins get swapped.' : `It got swapped to ${coin} on the spot. After that, ${hotel ? 'he' : 'we'} lost it. The chain will tell you more than ${hotel ? 'he' : 'we'} can.`) },
+        { q: '"Where did the crypto go?"', a: `${watcher} watched it leave on the screen. ` + (nx === 'ticker' ? 'First stop was the Ticker Bar market. That is where coins get swapped.' : `It got swapped to ${coin} on the spot. After that, ${hotel ? 'he' : 'we'} lost it. The chain will tell you more than ${hotel ? 'he' : 'we'} can.`) },
         { q: '"Anything left behind?"', a: 'Nothing. Whoever did this never had to set foot in here.' }];
       S[l] = { honest: 1, parts, text: parts[0].a + ' ' + parts[1].a, lead: nx === 'ticker' ? 'ticker' : null, leads: nx === 'ticker' ? ['ticker'] : ofType(nx), leadPart: 1 };
     } else if (route.includes(l)) {
@@ -231,7 +231,7 @@ function makeCase(date, practice) {
       const d = decoys[l];
       S[l] = { honest: 1, herring: 1, text: d.cash ? `A fella paid ${money(d.cash)} cash around ${fmtT(d.t)}. Nervous type. Had to be your man.` : `Somebody moved ${amt(d.a, d.c)} through here around ${fmtT(d.t)}. Looked like your guy, if you ask me.` };
     } else {
-      S[l] = { honest: 1, text: pick(['Quiet night. Nothing big. Regulars and the rain.', 'Nothing worth your time came through here tonight.', 'Slow night. If your money was here, I\u2019d have noticed.']) };
+      S[l] = { honest: 1, text: pick(['Quiet night. Nothing big. Regulars and the rain.', 'Nothing worth your time came through here tonight.', 'Slow night. If your crypto came through here, I\u2019d have noticed.']) };
     }
   }
   if (D.fake) {
@@ -253,9 +253,9 @@ function makeCase(date, practice) {
     if (id === 'hollis') tipLead[l] = [rs]; tip[l] = `Saw a fella in a gray coat walk out of ${LOCS[rs].name} at ${fmtT(route_in[rs].t + 60)}. Carrying something heavy.`;
     if (id === 'rosie') { const k = rint(1, route.length - 2); tipLead[l] = [route[k], route[k + 1]]; tip[l] = `Drove a fella from ${LOCS[route[k]].name} to ${LOCS[route[k + 1]].name} tonight. Tipped lousy. Don't ask me how much he carried.`; }
     if (id === 'pip') { const k = rint(2, route.length - 2); const pe = route_in[route[k - 1]]; tip[l] = `Fella outside ${LOCS[route[k]].name} kept muttering a number: ${pe.cash ? money(pe.cash) : amt(pe.a, pe.c)}. Over and over.`; }
-    if (id === 'eddie') { const tr = st[Math.floor(R() * (st.length - 1))]; const fl = pick(LOC_IDS.filter(x => !route.includes(x))) || 'pier'; const two = R() < .5 ? [tr, fl] : [fl, tr]; tip[l] = { half: `Your money went through ${LOCS[two[0]].name} or ${LOCS[two[1]].name}. One of those is true.`, full: `It's ${LOCS[tr].name}. The other one I made up.` }; }
+    if (id === 'eddie') { const tr = st[Math.floor(R() * (st.length - 1))]; const fl = pick(LOC_IDS.filter(x => !route.includes(x))) || 'pier'; const two = R() < .5 ? [tr, fl] : [fl, tr]; tip[l] = { half: `Your trail went through ${LOCS[two[0]].name} or ${LOCS[two[1]].name}. One of those is true.`, full: `It's ${LOCS[tr].name}. The other one I made up.` }; }
     if (id === 'agnes') tip[l] = `Found this in the trash at ${LOCS[off].name}: a cash band, stamped ${money(pay)}, tonight's date.`;
-    if (id === 'bones') { tipLead[l] = [rs]; tip[l] = `Bones drops ${OBJ[rs]} at your feet, still wet. Whoever carried the money was at ${LOCS[rs].name} tonight.`; }
+    if (id === 'bones') { tipLead[l] = [rs]; tip[l] = `Bones drops ${OBJ[rs]} at your feet, still wet. Whoever you\u2019re after was at ${LOCS[rs].name} tonight.`; }
   }
   return { no, date: dayKey(date), D, start, coin, theft, route, E, links, route_in, route_out, swapLoc, swapEntry, hold, usd0, victim, method, liars, S, inf, tip, tipLead, pay, cash, off, practice, decoys };
 }
@@ -434,14 +434,14 @@ function info(h, html, after) {
   $('panel').classList.add('on'); $('panel').scrollTop = 0; $('pOk').onclick = () => { $('panel').classList.remove('on'); after && after(); };
 }
 function howTo() {
-  info('How to Play', `<p>Someone stole a pile of crypto tonight. Follow the money through the city. Before dawn it turns into cash at the Gilded Ace Casino or Pier 9.</p>
-  <h3>Your goal</h3><p class="muted">Find the place and the time where the stolen money becomes cash, and <b>call Doyle</b>. He\u2019ll be waiting there to grab the courier.</p>
-  <h3>The city</h3><p class="muted">Every place stands for a piece of crypto. The Ticker Bar is where coins get swapped. The laundromat and the Docks Bridge clean money. Benny's Deli, Union Bank and the laundromat's ATM turn coins into cash. The Gilded Ace and Pier 9 are where cash disappears.</p>
+  info('How to Play', `<p>Someone stole a pile of crypto tonight. You follow that crypto on the chain, stop by stop, until somebody sells it for cash. Then a courier carries the cash to the <b>Gilded Ace Casino</b> or <b>Pier 9</b> to make it vanish before dawn.</p>
+  <h3>Your goal</h3><p class="muted">Work out which of those two places the courier goes to, and when, then <b>call Doyle</b>. He\u2019ll be waiting there to grab the courier with the cash.</p>
+  <h3>The trail, in three parts</h3><p class="muted"><b>1. The crypto moves.</b> From the theft it hops across town: swapped for other coins at the Ticker Bar, cleaned at the laundromat or the Docks Bridge. At each stop the same amount shows up again, a little later and a little smaller after fees.<br><b>2. It gets sold for cash.</b> At Benny\u2019s Deli, Union Bank or the laundromat\u2019s ATM, the crypto comes in and cash goes out to a courier. That cash amount and time are what you follow next.<br><b>3. The courier drops the cash.</b> The courier brings that same cash to the Gilded Ace (to buy chips) or Pier 9 (to pay for the 6 AM ship), a little after the payout. That\u2019s the place and time Doyle needs.</p>
   <h3>Each hour</h3><p class="muted">Travel is free. <b>Checking the chain</b> or <b>talking to someone</b> costs one hour. Street informants cost cash instead.</p>
-  <h3>Following the money</h3><p class="muted">The same amount shows up at each stop, a little later and a little smaller after fees. Witnesses point you to places, and those show as gold <b>LEAD</b> tags on the map.</p>
+  <h3>Leads</h3><p class="muted">Witnesses point you to places, and those show as gold <b>LEAD</b> tags on the map. Check the chain there before you trust them.</p>
   <h3>People lie. The chain doesn't.</h3><p class="muted">When a statement doesn't match the chain, show them the transaction. Catch a lie and you get the hour back plus a lead. A wrong challenge costs an extra hour, and they stop talking.</p>
-  <h3>The board</h3><p class="muted">Everything you find lands on your case board. When you\u2019ve checked the chain at two stops on the money\u2019s path, gold string joins them on the board and the map. Tap any two cards to compare amounts and times yourself.</p>
-  <h3>Call Doyle</h3><p class="muted">Pick the cash transaction at the casino or the pier that you think is the stolen money: that\u2019s the place and the time. One call. Wrong, and the case goes cold.</p>
+  <h3>The board</h3><p class="muted">Everything you find lands on your case board. When you\u2019ve checked the chain at two stops on the trail, gold string joins them on the board and the map. Tap any two cards to compare amounts and times yourself.</p>
+  <h3>Call Doyle</h3><p class="muted">The casino and the pier take in cash from lots of people all night. Pick the one entry that matches the courier: the same cash amount that was paid out in part 2, arriving after it. One call. Wrong, and the case goes cold.</p>
   <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
   ${inCase() ? '' : '<h3>The Ledger</h3><p class="muted">Who you are, and why you do this.</p><div class="row"><button id="opReplay">Replay the opening</button></div>'}`);
   if ($('opReplay')) $('opReplay').onclick = () => { $('panel').classList.remove('on'); ping(); if (!store.det) return pickDet(() => opening(titleScreen)); opening(titleScreen); };
@@ -491,7 +491,7 @@ function opening(done) {
     { html: `<img class="full" src="${A}bg/city-map.webp" alt="">`, t: 'This city runs on two things: rain, and other people\u2019s money.' },
     { html: `<div class="opnews"><i>THE EVENING LEDGER \u00B7 CITY DESK</i><b>Local resident loses life savings in four minutes</b><p>Police say the call came from \u201Csupport\u201D.</p><div class="sig"><pre>${sigLines}</pre><span class="ok">APPROVED</span></div></div>`,
       t: 'A friendly voice from \u201Csupport\u201D. One signature I didn\u2019t read. Four minutes.', after: el => setTimeout(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3300) },
-    { html: `<img class="full" src="${A}bg/docks-bridge.webp" alt="">`, t: 'The police shrugged, and the exchange sent a canned reply. So I learned to read the chain myself. I followed the money all the way here, and then I lost it.' },
+    { html: `<img class="full" src="${A}bg/docks-bridge.webp" alt="">`, t: 'The police shrugged, and the exchange sent a canned reply. So I learned to read the chain myself. I followed the crypto all the way here, and then I lost it.' },
     { html: `<div class="oppair"><div class="photo"><img src="${A}det/${dd.id}-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Followed it through the laundromat and out the other side. Agent Doyle made the arrest, and took the credit.</p></div></div>`,
       t: 'Then the woman next door got hit the same way. That time I didn\u2019t lose it. Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' },
     { html: `<div class="opb"><svg viewBox="0 0 1000 562" preserveAspectRatio="none"></svg><div class="clip" style="left:6%;top:8%;width:19%;rotate:-3deg"><i>EVENING LEDGER</i><b>LIFE SAVINGS GONE IN FOUR MINUTES</b></div><div class="pc" style="left:31%;top:5%;width:17%;rotate:2deg">LEDGER<br>0x9f1c\u20262a0e \u2192 Ticker Bar</div><div class="pc" style="left:55%;top:12%;width:17%;rotate:-2deg">LEDGER<br>swapped to ETH, 21:44</div><div class="pc" style="left:10%;top:44%;width:18%;rotate:3deg">LEDGER<br>Ninth St. Laundromat<br>40 loads, one total</div><div class="pc" style="left:34%;top:52%;width:17%;rotate:-3deg">\u201CNever saw it.\u201D<br><i>lie caught</i></div><div class="pc" style="left:57%;top:47%;width:17%;rotate:2deg">LEDGER<br>Docks Bridge<br>crossed as BTC</div><div class="pc" style="left:36%;top:79%;width:17%;rotate:-1deg">TRAIL LOST<br>far side of the bridge</div><div class="tcard" style="left:79%;top:26%;width:16%;rotate:6deg"><b>TIME CARD</b>NIGHT SHIFT<br>no name<u>02:14 \u00B7 BLOCK 18,402,117</u></div></div>`,
@@ -534,8 +534,8 @@ function startCase(practice) {
   const dd = det();
   setTimeout(() => {
     const go = [{ t: 'Head to ' + LOCS[C.theft].name, f: () => goScene(C.theft) }, { t: 'Look at the map first', f: () => {} }];
-    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Yeah, I know, nobody's supposed to know who the Ledger really is. Your secret's safe with me. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. Somewhere in this city it turns into cash, and at 6 it leaves town for good.`,
-      [{ t: '"What do you need from me?"', f: () => say('Agent Frank Doyle', `Follow the money. Check the chain at each stop and watch for that amount turning up again, a little smaller after fees. When it becomes cash at the Gilded Ace or Pier 9, <b>call me with the place and the time</b>. I'll be there to grab the courier.`, go, null, 'doyle') }], null, 'doyle');
+    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Yeah, I know, nobody's supposed to know who the Ledger really is. Your secret's safe with me. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. Somewhere in this city it gets sold for cash, and by 6 that cash leaves town for good.`,
+      [{ t: '"What do you need from me?"', f: () => say('Agent Frank Doyle', `Follow the crypto. Check the chain at each stop and watch for that amount turning up again, a little smaller after fees. Somebody will sell it for cash and hand it to a courier, and the courier takes it to the Gilded Ace or Pier 9. Find out which one and when, then <b>call me with the place and the time</b>. I'll be there to grab the courier.`, go, null, 'doyle') }], null, 'doyle');
   }, 500);
 }
 
@@ -804,8 +804,9 @@ function showLedger(l, fresh) {
   $('pOk').onclick = () => { $('panel').classList.remove('on'); if (afterAction()) return;
     coachSeq([
       ['chain', true, 'Those are the moves at this place tonight. Remember the stolen amount. The next stop shows about the same amount, a little later and a little smaller after fees. That\u2019s how you follow it.'],
-      ['gold', goldLinks().length > 0, 'See the gold string? Same money at both places, and the chain proves it. It\u2019s on your map and your board. Keep following it.'],
-      ['cash', LOCS[l].type === 'cash', 'This is where money turns into cash. Look for cash that matches what got paid out upstream, and comes after it. Found it? Hit <b>Call Doyle</b> and give me the place and the time.']]); };
+      ['gold', goldLinks().length > 0, 'See the gold string? The trail really passed through both places, and the chain proves it. It\u2019s on your map and your board. Keep following it.'],
+      ['off', LOCS[l].type === 'off', 'This is where crypto gets sold for cash. If the stolen amount came in here, watch for the cash paid out to a courier right after. That cash amount and time are what you follow next.'],
+      ['cash', LOCS[l].type === 'cash', 'This is where the courier drops the cash. Lots of people bring cash here all night. You want the entry with the same amount that got paid out to the courier, a little after the payout. Found it? Hit <b>Call Doyle</b> and give me the place and the time.']]); };
 }
 
 // ---------------------------------------------------------------- interviews
@@ -840,7 +841,7 @@ function talk() {
   };
   const record = () => { if (!G.cards.find(c => c.kind === 'stmt' && c.loc === l)) G.cards.push({ id: 's' + l, kind: 'stmt', loc: l, who: R.name, text: st.text }); };
   setTimeout(() => {
-    if (first) { record(); say(R.name, st.parts ? R.theftGreet : R.greet, [{ t: st.parts ? st.parts[0].q : '"Somebody moved stolen money through town tonight. Seen anything?"', f: statement }], null, r); }
+    if (first) { record(); say(R.name, st.parts ? R.theftGreet : R.greet, [{ t: st.parts ? st.parts[0].q : '"Somebody moved stolen crypto through town tonight. Seen anything?"', f: statement }], null, r); }
     else statement();
   }, 600);
   if (first && !st.liar && C.route.includes(l)) G.tiles.push('\uD83D\uDFE8'); else if (first && !st.liar) G.tiles.push('\u2B1B');
@@ -949,7 +950,7 @@ function calcMsg(one, a, b) {
     const [x, y] = a.e.t <= b.e.t ? [a.e, b.e] : [b.e, a.e];
     const dv = (y.usd - x.usd) / x.usd * 100, dt = y.t - x.t;
     const sameW = x.to && y.from && x.to === y.from && x.to.startsWith('0x');
-    el.innerHTML = `${money(x.usd)} \u2192 ${money(y.usd)} <b>(${dv >= 0 ? '+' : ''}${dv.toFixed(1)}%)</b> \u00B7 ${dt === 0 ? 'same minute' : dt + ' min later'}${sameW ? ' \u00B7 <b>same wallet</b>' : ''}. ${Math.abs(dv) < 7 ? 'The totals match. Whether it\u2019s the same money is your call.' : 'The totals don\u2019t match.'}`;
+    el.innerHTML = `${money(x.usd)} \u2192 ${money(y.usd)} <b>(${dv >= 0 ? '+' : ''}${dv.toFixed(1)}%)</b> \u00B7 ${dt === 0 ? 'same minute' : dt + ' min later'}${sameW ? ' \u00B7 <b>same wallet</b>' : ''}. ${Math.abs(dv) < 7 ? 'The totals match. Whether it\u2019s really the stolen amount is your call.' : 'The totals don\u2019t match.'}`;
     return;
   }
   if (a && b) { el.innerHTML = 'Pinned in white string. Compare what they say with what the chain shows.'; return; }
@@ -961,8 +962,8 @@ function accuse(forced) {
   const cands = G.cards.filter(c => c.kind === 'led' && LOCS[c.loc].type === 'cash' && c.e.cash != null).sort((a, b) => a.e.t - b.e.t);
   const p = $('pin');
   p.innerHTML = `<h2>${forced ? 'Dawn. Last call to Doyle.' : 'Call Doyle'}</h2>
-  <p class="muted">${forced ? 'No more digging. ' : ''}Tell Doyle <b>where and when</b> the stolen money turns into cash. He\u2019ll be waiting there to grab the courier. You get one call.</p>
-  <div class="pickrow">${cands.map(c => `<button class="ev call" data-id="${c.id}"><b>${esc(LOCS[c.loc].name)} \u00B7 ${fmtT(c.e.t)}</b><span>${money(c.e.cash)} cash from ${esc(c.e.from)}${c.e.note ? ' \u00B7 ' + esc(c.e.note) : ''}</span></button>`).join('') || '<p class="muted">You haven\u2019t checked the chain at the Gilded Ace Casino or Pier 9 yet. The money turns into cash at one of those.</p>'}</div>
+  <p class="muted">${forced ? 'No more digging. ' : ''}Tell Doyle <b>where and when</b> the courier drops the cash: pick the entry that matches the cash paid out for the stolen crypto. He\u2019ll be waiting there. You get one call.</p>
+  <div class="pickrow">${cands.map(c => `<button class="ev call" data-id="${c.id}"><b>${esc(LOCS[c.loc].name)} \u00B7 ${fmtT(c.e.t)}</b><span>${money(c.e.cash)} cash from ${esc(c.e.from)}${c.e.note ? ' \u00B7 ' + esc(c.e.note) : ''}</span></button>`).join('') || '<p class="muted">You haven\u2019t checked the chain at the Gilded Ace Casino or Pier 9 yet. The courier brings the cash to one of those.</p>'}</div>
   <div class="row">${forced ? '<button id="giveup">I don\u2019t know</button>' : '<button id="pOk">Not yet</button>'}</div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
   p.querySelectorAll('.pickrow button').forEach(b => b.onclick = () => { const c = G.cards.find(x => x.id === b.dataset.id); confirmAccuse(c.e, forced); });
@@ -987,14 +988,14 @@ function finish(e) {
   const sub = ok ? `Followed from ${route[0]} through ${route.slice(1, -1).join(', ')}.` : 'The trail went cold.';
   if (!C.practice && !store.played[C.date]) { store.played[C.date] = { no: C.no, solved: ok, score: sc, tiles: G.tiles.join(''), headline, sub }; save(); }
   const share = `Chain Sleuth #${C.no} \u00B7 ${C.D.day}\n${G.tiles.join('')}\n${ok ? `Case closed with ${hoursLeft()}h to spare` : 'Gone cold'}\nproofoffight.com/chain-sleuth/`;
-  const why = !e ? 'Nobody called Doyle.' : !e.route && !e.decoy && e.cash != null ? 'Doyle grabbed a regular on a night out. Somebody else\u2019s money.' : !e.final ? 'That transaction wasn\u2019t a cash-out at all.' : e.decoy ? (e.t < C.route_out[C.off].t ? 'That cash was paid before the stolen money had even turned into cash. Wrong time.' : 'That amount doesn\u2019t match what came out of the off-ramp.') : 'That was somebody else\u2019s money.';
+  const why = !e ? 'Nobody called Doyle.' : !e.route && !e.decoy && e.cash != null ? 'Doyle grabbed a regular on a night out. Somebody else\u2019s cash.' : !e.final ? 'That wasn\u2019t the courier\u2019s drop at all.' : e.decoy ? (e.t < C.route_out[C.off].t ? 'That cash showed up before the stolen crypto had even been sold. Wrong time.' : 'That amount doesn\u2019t match the cash the courier was paid.') : 'That was somebody else\u2019s cash.';
   const routeHtml = C.route.map((l, i) => { const ent = i === 0 ? C.route_out[l] : C.route_in[l]; return `<div class="slip"><b>${i + 1}. ${esc(LOCS[l].name)}</b><br>${entryLine(ent)}</div>`; }).join('');
   show('title'); $('clips').innerHTML = '';
   const p = $('pin');
   const go = () => {
     p.innerHTML = ok ? `<h2>Case closed</h2>
       <div class="paper"><div class="mast">The Ledger</div><div class="by">Case #${C.no} \u00B7 by the Ledger</div>
-      <p><b>${esc(headline)}.</b> ${esc(C.victim.replace(/^the/, 'The'))} lost ${amt(C.usd0, 'USDC')} tonight to ${esc(C.method)}. The money ran ${route.join(' \u2192 ')}. ${G.frozen ? `${amt(C.hold, 'USDC')} was frozen before it could be swapped. ` : ''}Agent Doyle was waiting at ${esc(LOCS[C.cash].name)} at ${fmtT(C.route_in[C.cash].t)} and grabbed the courier with the cash. As usual, he took the credit.</p></div>
+      <p><b>${esc(headline)}.</b> ${esc(C.victim.replace(/^the/, 'The'))} lost ${amt(C.usd0, 'USDC')} tonight to ${esc(C.method)}. The trail ran ${route.join(' \u2192 ')}. ${G.frozen ? `${amt(C.hold, 'USDC')} was frozen before it could be swapped. ` : ''}Agent Doyle was waiting at ${esc(LOCS[C.cash].name)} at ${fmtT(C.route_in[C.cash].t)} and grabbed the courier with the cash. As usual, he took the credit.</p></div>
       <p>Score <b>${sc}</b> \u00B7 ${hoursLeft()}h to spare \u00B7 ${G.lies} lie${G.lies === 1 ? '' : 's'} caught${G.wrong ? ` \u00B7 ${G.wrong} wrong challenge${G.wrong === 1 ? '' : 's'}` : ''}${C.practice ? ' \u00B7 practice, not counted' : ''}</p>`
       : `<h2>Gone cold</h2>
       <div class="paper"><div class="mast">The Evening Gazette</div><div class="by">Case #${C.no}</div>
