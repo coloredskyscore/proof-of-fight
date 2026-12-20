@@ -217,3 +217,16 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 @media(max-width:640px){.opnews,.oppair{margin-bottom:28vh}.oppair .opnews{width:min(300px,84vw)}}
 #opNext{position:absolute;left:50%;bottom:max(14px,3vh);translate:-50% 0;font:14px var(--type);color:var(--gold);letter-spacing:.12em;z-index:2;opacity:0;transition:opacity .4s;pointer-events:none}
 #opNext.on{opacity:1;animation:blink 2.4s ease-in-out infinite}
+.opb{position:relative;width:min(1000px,94vw,150vh);aspect-ratio:1000/562;margin-bottom:16vh;background:radial-gradient(ellipse at 45% 40%,#4a3b27,#2a2116 80%);border:10px solid #1c140b;box-shadow:0 20px 60px rgba(0,0,0,.85),inset 0 0 60px rgba(0,0,0,.6);z-index:1}
+.opb svg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.opb>div{z-index:1}
+.opb path{fill:none;stroke:#e9e2d0;stroke-width:2.2;opacity:.85;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .5s ease-out}
+.opb path.gold{stroke:var(--gold);stroke-width:3;opacity:1}
+.opb svg.go path{stroke-dashoffset:0}
+.opb .pc,.opb .clip,.opb .tcard{position:absolute;opacity:1;font:clamp(8px,1.15vw,12px)/1.35 var(--type);background:#e9e2d0;color:#1b1914;padding:.8em 1em;box-shadow:0 6px 16px rgba(0,0,0,.6);transform:none;filter:none}
+.opb .clip{background:#d9d2c2}.opb .clip b{display:block;font:700 clamp(9px,1.3vw,14px)/1.1 var(--serif);margin-top:.3em}.opb .clip i{font-size:.85em;opacity:.7}
+.opb .tcard{background:#cfc4a6;border-top:6px solid #8a6a1c;font-size:clamp(9px,1.2vw,13px)}
+.opb .tcard b{display:block;letter-spacing:.12em;margin-bottom:.4em}
+.opb .tcard u{text-decoration:none;display:block;border:1px dashed #1b1914;padding:.3em;margin-top:.5em;color:#5a1610;text-align:center}
+.opb .pc::before,.opb .clip::before,.opb .tcard::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;border-radius:50%;background:#9b2a1d;translate:-50% 0;box-shadow:0 2px 3px rgba(0,0,0,.6);z-index:3}
+@media(max-width:640px){.opb{margin-bottom:26vh;border-width:6px;aspect-ratio:1/1.05}.opb .pc,.opb .clip,.opb .tcard{font-size:8.5px;padding:.6em .7em}.opb .clip b{font-size:10px}}

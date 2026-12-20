@@ -483,11 +483,10 @@ function opening(done) {
     { html: `<img class="full" src="${A}bg/docks-bridge.webp" alt="">`, t: 'The police shrugged, and the exchange sent a canned reply. So I learned to read the chain myself. I followed the money all the way here, and then I lost it.' },
     { html: `<div class="oppair"><div class="photo"><img src="${A}det/${dd.id}-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Followed it through the laundromat and out the other side. Agent Doyle made the arrest, and took the credit.</p></div></div>`,
       t: 'Then the woman next door got hit the same way. That time I didn\u2019t lose it. Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' },
-    { html: `<div class="opboard"><div style="position:absolute;left:19%;top:24%;width:16%;height:2px;background:#f4f1ea;opacity:.7;rotate:28deg;transform-origin:left"></div>
-        <div class="pc" style="left:8%;top:14%;rotate:-4deg">LEDGER<br>0x9f1c\u20262a0e \u2192 laundromat</div>
-        <div class="pc" style="left:30%;top:30%;rotate:3deg">LEDGER<br>40 loads, one total</div>
-        <div class="pc" style="left:14%;top:48%;rotate:-2deg">\u201CNever saw it.\u201D<br><i>lie caught</i></div>
-        <div class="tcard"><b>TIME CARD</b>NIGHT SHIFT<br>no name<u>02:14 \u00B7 BLOCK 18,402,117</u></div></div>`,
+    { html: `<div class="opb"><svg viewBox="0 0 1000 562" preserveAspectRatio="none"></svg><div class="clip" style="left:6%;top:8%;width:19%;rotate:-3deg"><i>EVENING LEDGER</i><b>LIFE SAVINGS GONE IN FOUR MINUTES</b></div><div class="pc" style="left:31%;top:5%;width:17%;rotate:2deg">LEDGER<br>0x9f1c\u20262a0e \u2192 Ticker Bar</div><div class="pc" style="left:55%;top:12%;width:17%;rotate:-2deg">LEDGER<br>swapped to ETH, 21:44</div><div class="pc" style="left:10%;top:44%;width:18%;rotate:3deg">LEDGER<br>Ninth St. Laundromat<br>40 loads, one total</div><div class="pc" style="left:34%;top:52%;width:17%;rotate:-3deg">\u201CNever saw it.\u201D<br><i>lie caught</i></div><div class="pc" style="left:57%;top:47%;width:17%;rotate:2deg">LEDGER<br>Docks Bridge<br>crossed as BTC</div><div class="pc" style="left:36%;top:79%;width:17%;rotate:-1deg">TRAIL LOST<br>far side of the bridge</div><div class="tcard" style="left:79%;top:26%;width:16%;rotate:6deg"><b>TIME CARD</b>NIGHT SHIFT<br>no name<u>02:14 \u00B7 BLOCK 18,402,117</u></div></div>`,
+      after: el => { const P = [[155,45],[395,28],[635,67],[190,247],[425,292],[655,264],[445,444],[870,146]], O = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]], sv = el.querySelector('svg');
+        sv.innerHTML = O.map(([a, b], i) => { const p = P[a], q = P[b], sag = Math.abs(p[0] - q[0]) * .1 + 22; return `<path pathLength="1" class="${b === 7 ? 'gold' : ''}" d="M${p[0]},${p[1]} Q${(p[0] + q[0]) / 2},${Math.max(p[1], q[1]) + sag} ${q[0]},${q[1]}" style="transition-delay:${.9 + i * .55}s"/>`; }).join('');
+        setTimeout(() => sv.classList.add('go'), 60); },
       t: 'And every case I solve gets me a little closer to the one who took mine.' }
   ];
   let k = -1, typing = null, auto = null, over = false;
