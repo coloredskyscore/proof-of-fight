@@ -73,6 +73,12 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .mk.seen i{animation:none;border-color:rgba(212,168,67,.55)}
 .mk.seen i::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font:13px var(--type);color:var(--gold)}
 .mk.todo i::before{content:"";position:absolute;right:-5px;top:-5px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.mk.lead span{color:#111;background:var(--gold)}
+.mk.lead i{border-width:3px;box-shadow:0 0 16px rgba(212,168,67,.8)}
+.mk .ltag{position:absolute;bottom:calc(100% - 2px);left:50%;translate:-50% 0;font:bold 10px var(--type);letter-spacing:.12em;color:#111;background:var(--gold);padding:1px 5px;font-style:normal;pointer-events:none}
+.pickrow button.call{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}
+.pickrow button.call b{font:16px var(--serif);color:var(--gold);font-weight:normal}
+.pickrow button.call span{font:13px var(--type);color:var(--ink)}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(212,168,67,0),0 0 18px rgba(212,168,67,.55)}}
 
 /* scene */
