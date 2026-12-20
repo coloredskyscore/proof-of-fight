@@ -13,6 +13,7 @@ const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {};
 store.played = store.played || {};
 store.vol = store.vol || { music: 0.7, sfx: 0.8 };
 store.tut = store.tut || {};
+store.story = store.story || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
 
 // ---------------------------------------------------------------- data
@@ -41,7 +42,7 @@ const CH = {
   kenji: { name: 'Kenji Mori', w: 763, pitch: 300, greet: 'The tower is closed to visitors. Make it quick.', theftGreet: 'Agent Doyle said someone would come. You are the one he sent?' },
   danny: { name: 'Danny Peele', w: 674, pitch: 430, greet: 'Evening! Luggage, a cab, or trouble? I do all three.', theftGreet: 'You must be the one Agent Doyle sent. Mr. Park has been pacing the lobby all night, poor guy.' },
   mags: { name: 'Mags Delaney', w: 672, pitch: 360, greet: "What'll it be? And don't say information, that's extra." },
-  tomas: { name: 'Old Tomas', w: 841, pitch: 135, greet: 'Toll is a nickel, friend. Questions are free. For now.' },
+  tomas: { name: 'Old Tomas', w: 841, pitch: 135, greet: 'Toll is a nickel, friend. Questions are free. For now.', theftGreet: 'Toll is a nickel, friend. Agent Doyle said you\u2019d come. Ask what you like.' },
   benny: { name: 'Benny Kalinsky', w: 827, pitch: 115, greet: "Kitchen's closed. Pickles I got. What else you want?" },
   hale: { name: 'Ms. Hale', w: 760, pitch: 390, greet: 'The bank is closed. State your business, briefly.', third: 'stern' },
   lou: { name: 'Lou Castellano', w: 721, pitch: 190, greet: 'Friend! Table, drink, or a quiet word?' },
@@ -59,7 +60,7 @@ const INF = {
   agnes: { name: 'Agnes', price: 40, sc: 1, w: 714, cw: 729, quirk: 'Finds what people threw away. Always genuine.' },
   bones: { name: 'Bones', price: 0, sc: .36, w: 591, cw: 793, quirk: 'Free. Finds one thing someone dropped. Always genuine, never explained.' }
 };
-const COURIERS = ['Vince Marlow', 'Dot Kessler', 'Sonny Abate', 'Lefty Byrne', 'Marty Kowal', 'Edie Novak', 'Rocco Lind', 'Frankie Dale', 'Nell Burrows', 'Gus Petrakis', 'Ivy Calder', 'Moe Tanaka', 'Hank Ruiz', 'Lil Duffy'];
+const COURIERS = ['Vince Marlow', 'Dot Kessler', 'Sonny Abate', 'Lefty Byrne', 'Marty Kowal', 'Edie Novak', 'Rocco Lind', 'Frankie Dale', 'Nell Burrows', 'Nick Petrakis', 'Ivy Calder', 'Moe Tanaka', 'Hank Ruiz', 'Lil Duffy'];
 const OBJ = { tower: 'a Halcyon Tower visitor badge', hotel: 'a Starlight Hotel key card', ticker: 'a Ticker Bar coaster', laundromat: 'a laundromat token', bridge: 'a Docks Bridge toll ticket', deli: "a Benny's Deli cash band", bank: 'a Union Bank deposit slip', casino: 'a Gilded Ace chip', pier: 'a Pier 9 cargo tag' };
 // getDay(): 0 = Sunday
 const DIFF = [
@@ -191,7 +192,7 @@ function makeCase(date, practice) {
       const t = start - rint(30, 300), c = pick(['ETH', 'BTC', 'SOL']);
       if (LOCS[l].type === 'cash' || LOCS[l].type === 'off') {
         const c$ = rint(3, 90) * 100;
-        add(l, { t, dir: 'in', cash: c$, usd: c$, from: pick(['a regular', 'the night shift payroll', 'a sailor on leave', 'a dentist from uptown']), to: LOCS[l].name, note: LOCS[l].type === 'cash' ? (l === 'casino' ? 'chips bought' : 'cargo fee') : 'cash deposit' });
+        add(l, { t, dir: 'in', cash: c$, usd: c$, from: pick(['a regular', 'the late shift payroll', 'a sailor on leave', 'a dentist from uptown']), to: LOCS[l].name, note: LOCS[l].type === 'cash' ? (l === 'casino' ? 'chips bought' : 'cargo fee') : 'cash deposit' });
       } else {
         const usd = rint(2, 60) * 1000, a = rnd(usd / PRICE[c], c) || (c === 'BTC' ? 0.01 : 1);
         add(l, { t, dir: R() < .5 ? 'in' : 'out', a, c, usd, from: hex(), to: hex() });
@@ -466,14 +467,14 @@ function titleScreen() {
   show('title'); titleArt(); startClips(); if (!trainOn) titleRain(); music('main-title'); rain(.03);
   const d = new Date(), D = DIFF[d.getDay()], st = todayStatus();
   const items = [
-    { t: "Tonight's Case", s: `#${caseNo(d)} \u00B7 ${D.day}${st ? ' \u00B7 ' + st : ''}`, f: () => startCase(!!st), gold: 1 },
-    { t: 'Story', s: 'Coming soon', f: () => info('Story', '<p>Five hand-written cases, starting with "The Toll" at the Docks Bridge, are being written now. This first build is the daily case.</p>') },
+    { t: "Tonight's Case", s: `#${caseNo(d)} \u00B7 ${D.day}${st ? ' \u00B7 ' + st : ''}`, f: () => storyFirst() ? startStory() : startCase(!!st), gold: 1, s2: storyFirst() ? 'Starts with Story Case 1' : '' },
+    { t: 'Story', s: store.story.c1 ? 'Case 1 done' : 'Case 1: The Toll', f: storyMenu },
     { t: 'The Board', s: 'Your record', f: boardRecord },
     { t: 'How to Play', s: '1 minute', f: howTo },
     { t: 'Settings', s: '', f: settings }
   ];
   const m = $('menu'); m.innerHTML = '';
-  items.forEach((it, k) => { const b = document.createElement('button'); if (it.gold) b.className = 'gold'; b.innerHTML = `<span></span><small>${esc(it.s)}</small>`; b.onclick = () => { ping(); it.f(); }; m.appendChild(b); setTimeout(() => roll(b.firstChild, it.t, 500), 300 + k * 160); });
+  items.forEach((it, k) => { const b = document.createElement('button'); if (it.gold) b.className = 'gold'; b.innerHTML = `<span></span><small>${esc(it.s2 || it.s)}</small>`; b.onclick = () => { ping(); it.f(); }; m.appendChild(b); setTimeout(() => roll(b.firstChild, it.t, 500), 300 + k * 160); });
 }
 function info(h, html, after) {
   const p = $('pin'); p.innerHTML = `<h2>${h}</h2>${html}<div class="row"><button class="gold" id="pOk">Close</button></div>`;
@@ -735,6 +736,7 @@ async function goScene(l) {
   if (L.sharp) ra.classList.add('sharp');
   // bits of the room that sit in front of the resident (a lamp, a name plate on the ledge)
   if (L.fg) { const [x0, y0, x1, y1] = L.fg.box, fe = document.createElement('div'); fe.className = 'fg'; fe.innerHTML = `<img src="${A}bg/${L.fg.src}" alt="">`; $('actors').appendChild(fe); actors.push({ el: fe, u: x0 / 1920, v: y0 / 1080, w: (x1 - x0) / 1920, h: (y1 - y0) / 1080, du: L.spot.x, dv: L.spot.y }); }
+  if (extraHere(l)) addExtra(l);
   // an informant, if one is here tonight
   const iid = C.inf[l];
   if (iid) {
@@ -757,6 +759,7 @@ function dock() {
   const btn = (t, s, f, done) => { const b = document.createElement('button'); b.innerHTML = `${t}<small>${s}</small>`; if (done) b.classList.add('done'); b.onclick = e => { e.stopPropagation(); ping(); f(); }; d.appendChild(b); return b; };
   btn(L.type === 'cash' ? 'Check the books' : 'Check the chain', G.pulled.has(l) ? 'On your board' : '1 hour', ledger, G.pulled.has(l));
   btn('Talk to ' + R.name.split(' ')[0].replace('Capt.', 'the Captain').replace('Ms.', 'Ms. Hale').replace('Old', 'Tomas'), G.clammed.has(l) ? 'Not talking' : G.talked.has(l) ? 'Talk again' : '1 hour', talk, G.clammed.has(l));
+  if (extraHere(l)) btn('Talk to Fenwick', G.fen >= 2 ? 'Talk again' : G.fen ? 'Talk again' : '1 hour', fenTalk);
   const iid = C.inf[l]; if (iid) btn(iid === 'bones' ? 'Pet Bones' : 'Tip ' + INF[iid].name, G.tipped.has(l) ? 'Done' : iid === 'bones' ? 'Free' : (iid === 'eddie' ? '$20 or $40' : money(INF[iid].price)), tipTalk, G.tipped.has(l));
   btn('Back to the map', '', showMap);
 }
@@ -780,6 +783,7 @@ function loop(now) {
 let ownerAR = .68;
 function layoutOwner() { const o = $('owner'); const h = W < 700 ? Math.min(H * .7, W * 1.3) : H * .92; const w = h * ownerAR; o.style.height = h + 'px'; o.style.width = w + 'px'; o.style.left = (W < 700 ? (W - w) / 2 : Math.min(W * .55, W - w - 10)) + 'px'; }
 function ownerShow(srcs, ar) {
+  $('owner').classList.remove('shadow');
   ownerAR = ar; const b = $('owner').querySelector('.body'); b.innerHTML = '';
   srcs.forEach((s, i) => { const im = document.createElement('img'); im.src = s; im.alt = ''; im.style.opacity = i ? 0 : 1; im.dataset.f = i; b.appendChild(im); });
   layoutOwner(); $('owner').classList.add('in'); scene.classList.add('talking'); interview = true; cam.tz = 1.2; cam.tb = 1; cam.td = .3;
@@ -821,7 +825,7 @@ function afterAction() { updHud(); if (hoursLeft() <= 0 && !G.ended) { setTimeou
 
 // ---------------------------------------------------------------- ledger
 function seenAt(x, e) {
-  if (!G || !x || !(x.startsWith('0x') || COURIERS.includes(x))) return '';
+  if (!G || !x || !(x.startsWith('0x') || COURIERS.includes(x) || (C.people || []).includes(x))) return '';
   const at = [...new Set(C.E.filter(o => o.loc !== e.loc && G.pulled.has(o.loc) && (o.from === x || o.to === x)).map(o => LOCS[o.loc].name))];
   return at.length ? ` <span class="seen">also at ${esc(at.join(', '))}</span>` : '';
 }
@@ -1033,6 +1037,7 @@ function confirmAccuse(e, forced) {
 function lastCall() { if (G.ended) return; closeBox(); ownerHide(); toast('Dawn is coming. Last call.'); accuse(true); }
 function score(ok) { if (!ok) return 0; return 1000 + Math.max(0, hoursLeft()) * 100 + G.lies * 100 + (G.frozen ? 150 : 0) - G.wrong * 100; }
 function finish(e) {
+  if (C.story) return storyFinish(e);
   G.ended = true; closeBox(); sceneOff(); hud(false);
   const ok = !!(e && e.route && e.final);
   G.tiles.push(ok ? '\u2705' : '\u274C');
@@ -1066,6 +1071,217 @@ function finish(e) {
   else { music('case-cold'); go(); }
 }
 
+// ---------------------------------------------------------------- story mode
+// Story Case 1, "The Toll". A hand-written case fed through the same play code as the daily,
+// plus a cold open, a second suspect at the laundromat (Gus Fenwick, the Plumber), his deal, and story endings.
+// Script: the "Chain Sleuth Story Case 1: The Toll" Claude Doc. Everything here is fictional.
+const FEN_ART = false; // flip to true once a/ch/fenwick-{neutral,nervous,smug}.webp and a/ch/fenwick-scene.webp exist
+CH.fenwick = { name: 'Gus Fenwick', w: FEN_ART ? 760 : 827, pitch: 210 };
+const CREW = [['plumber', 'The Plumber', 'Builds the routes. Splits everything into little pieces.'], ['voice', 'The Voice', 'Makes the calls. Never in the room.'], ['inside', 'The Inside Man', 'Whoever got bought this time.'], ['dealer', 'The Dealer', 'Runs the casino side.'], ['foreman', 'The Foreman', 'Signs every time card. Nobody has seen him.']];
+const STORY = [['The Toll', 'Docks Bridge'], ['Wrong Number', 'Halcyon Tower'], ["Teller's Window", 'Union Bank'], ['House Edge', 'Gilded Ace Casino'], ['Time Card', 'All over town']];
+function storyCase1() {
+  const E = []; let eid = 0;
+  const add = (loc, o) => { const e = Object.assign({ id: 'e' + (eid++), loc }, o); E.push(e); return e; };
+  const W = { thief: '0x7c1e40b9d2a3f6e81c55b0a9d4e7f2c3a1b8e2d4', swapped: '0x3b9a0c77e1d24f58ab0c9e3d16f7a2b4c5d8e9f1', fen: '0x5e11c3a8f0b7d2e94a6c1b3d5e7f9a0b2c4d6e8f' };
+  const hx = s => '0x' + s.repeat(8).slice(0, 40);
+  const V = 'Docks Bridge vault', R = {}, O = {};
+  // Docks Bridge: the theft. Times are minutes after 6 PM; the night starts at 8 PM (120).
+  add('bridge', { t: -946, dir: 'out', a: 1, c: 'USDC', usd: 1, from: V, to: W.thief, note: 'booth test pass, last night' });
+  add('bridge', { t: -205, dir: 'out', a: 12000, c: 'USDC', usd: 12000, from: V, to: hx('a41c'), note: 'toll pass, paid in on the far side' });
+  const inv = add('bridge', { t: -110, dir: 'out', a: 0.2, c: 'ETH', usd: 600, from: 'Harbor Authority', to: W.fen, note: 'Fenwick Plumbing & Heating, booth heater repair' });
+  add('bridge', { t: -62, dir: 'out', a: 45000, c: 'USDC', usd: 45000, from: V, to: hx('9d07'), note: 'toll pass, paid in on the far side' });
+  O.bridge = add('bridge', { t: -9, dir: 'out', a: 2400000, c: 'USDC', usd: 2400000, from: V, to: W.thief, note: '30 toll passes of 80,000 USDC, 5:36 to 5:51 PM. Nothing paid in on the far side.', route: 1 });
+  // Ticker Bar: the swap; 300,000 USDC still waiting
+  add('ticker', { t: -140, dir: 'in', a: 64000, c: 'USDC', usd: 64000, from: hx('2be5'), to: 'Ticker Bar market' });
+  R.ticker = add('ticker', { t: 4, dir: 'in', a: 2100000, c: 'USDC', usd: 2100000, from: W.thief, to: 'Ticker Bar market', route: 1 });
+  O.ticker = add('ticker', { t: 9, dir: 'out', a: 697.9, c: 'ETH', usd: 2093700, from: 'Ticker Bar market', to: W.swapped, note: 'swapped 2,100,000 USDC', route: 1 });
+  add('ticker', { t: 66, dir: 'out', a: 1.85, c: 'BTC', usd: 111000, from: 'Ticker Bar market', to: hx('c3f0') });
+  // the laundromat: the wash. Fenwick's wallet pays the fees for the fresh wallets.
+  add('laundromat', { t: -90, dir: 'in', a: 22.4, c: 'ETH', usd: 67200, from: hx('71aa'), to: 'Ninth St. Laundromat' });
+  R.laundromat = add('laundromat', { t: 31, dir: 'in', a: 697.9, c: 'ETH', usd: 2093700, from: W.swapped, to: 'Ninth St. Laundromat', route: 1 });
+  const gas = add('laundromat', { t: 48, dir: 'out', a: 0.4, c: 'ETH', usd: 1200, from: W.fen, to: '50 fresh wallets', note: 'network fees for 50 fresh wallets' });
+  O.laundromat = add('laundromat', { t: 50, dir: 'out', a: 697.9, c: 'ETH', usd: 2093700, from: 'the machines', to: '50 fresh wallets', note: '50 loads of 13.96 ETH', route: 1 });
+  // Benny's Deli: the off-ramp. Only 8 of the 50 loads get sold tonight.
+  add('deli', { t: -160, dir: 'in', cash: 2400, usd: 2400, from: 'a regular', to: "Benny's Deli", note: 'cash deposit' });
+  add('deli', { t: 35, dir: 'in', a: 120.6, c: 'ETH', usd: 361800, from: hx('e08b'), to: "Benny's Deli" });
+  add('deli', { t: 47, dir: 'out', cash: 340000, usd: 340000, from: "Benny's Deli", to: 'Edie Novak', note: 'cash for the 120.6 ETH' });
+  R.deli = add('deli', { t: 72, dir: 'in', a: 111.7, c: 'ETH', usd: 335100, from: '8 fresh wallets', to: "Benny's Deli", note: '8 deposits, one total', route: 1, gap: 1 });
+  O.deli = add('deli', { t: 84, dir: 'out', cash: 315000, usd: 315000, from: "Benny's Deli", to: 'Dutch Varga', note: 'cash for the 111.7 ETH', route: 1 });
+  // Pier 9: the drop. The Gilded Ace has a look-alike from before the payout.
+  add('pier', { t: -70, dir: 'in', cash: 1800, usd: 1800, from: 'a sailor on leave', to: 'Pier 9', note: 'cargo fee' });
+  R.pier = add('pier', { t: 101, dir: 'in', cash: 315000, usd: 315000, from: 'Dutch Varga', to: 'Pier 9', note: 'passage and a container booked on the 6:00 AM sailing, paid in cash', route: 1, final: 1 });
+  add('pier', { t: 115, dir: 'in', cash: 340000, usd: 340000, from: 'Edie Novak', to: 'Pier 9', note: 'passage and a container booked on the 6:00 AM sailing, paid in cash', final: 1 });
+  add('casino', { t: -40, dir: 'in', cash: 6500, usd: 6500, from: 'a dentist from uptown', to: 'Gilded Ace Casino', note: 'chips bought' });
+  const look = add('casino', { t: 58, dir: 'in', cash: 315000, usd: 315000, from: 'Lefty Byrne', to: 'Gilded Ace Casino', note: 'high-roller chips bought for cash', decoy: 1, final: 1 });
+  add('casino', { t: 96, dir: 'in', cash: 48000, usd: 48000, from: 'the late shift payroll', to: 'Gilded Ace Casino', note: 'chips bought' });
+  // the rest of town: a quiet night
+  add('tower', { t: -30, dir: 'out', a: 14, c: 'ETH', usd: 42000, from: hx('60d2'), to: hx('b7e4') });
+  add('hotel', { t: -55, dir: 'in', a: 0.4, c: 'BTC', usd: 24000, from: hx('19fc'), to: hx('d3a8') });
+  add('bank', { t: -15, dir: 'in', cash: 9000, usd: 9000, from: 'a regular', to: 'Union Bank', note: 'cash deposit' });
+  E.sort((x, y) => x.t - y.t);
+  const route = ['bridge', 'ticker', 'laundromat', 'deli', 'pier'];
+  const route_in = Object.assign({ bridge: O.bridge }, R), route_out = Object.assign({ pier: R.pier }, O);
+  const links = [];
+  for (let k = 0; k < route.length - 1; k++) { const a = route[k], b = route[k + 1], outE = route_out[a], inE = route_in[b]; links.push({ a, b, out: outE.id, in: inE.id, direct: !!(outE.to && outE.to === inE.from && outE.to.startsWith('0x')) }); }
+  const S = {
+    bridge: { honest: 1, leadPart: 1, leads: ['ticker'], parts: [
+      { q: '"Doyle sent me. What happened?"', a: 'Thirty passes went through my booth between 5:36 and 5:51. Every one stamped, every one paid out on this side. Nothing came in on the far side to pay for them. 2,400,000 in USDC, walked right across my bridge.' },
+      { q: '"Where did the crypto go?"', a: 'All thirty paid out to the same wallet. I swear the booth logs are clean, friend. Check every line on the chain if you like. Folks who cross with a pile like that usually head for the Ticker Bar to swap it.' },
+      { q: '"Anyone in the booth today?"', a: 'Only Gus Fenwick, this afternoon. Fixed my heater. Good man, Gus.' }] },
+    ticker: { honest: 1, leads: ['laundromat'], text: 'Fella swapped most of a big USDC pile for ETH right after six. One go, no haggling. Left the rest sitting in the wallet, like he didn\u2019t care. Then he asked where a fella gets crypto cleaned at this hour.' },
+    laundromat: { liar: 1, contra: R.laundromat.id, lead: 'deli', text: 'I just wash shirts. Nothing that size came through here tonight.', confess: '...Okay. It came in at 6:31 and went out in fifty little loads. Every time a big one comes through, Gus is here \u201Cfixing\u201D number seven. Some of the loads went to Benny\u2019s. That\u2019s all I know.' },
+    deli: { honest: 1, leads: ['casino', 'pier'], text: 'Eight deposits from wallets I never saw before, one total. Paid a kid cash for it at 7:24. He asked if the casino or the docks stay open all night. I didn\u2019t ask why.' },
+    pier: { liar: 1, contra: R.pier.id, text: 'Big cash tonight? Not on my pier. Slow as a Monday.', confess: '...Fine. Fella called Dutch paid $315,000 cash at 7:41 for a bunk and a container. He\u2019s below deck, waiting on dawn.' },
+    casino: { honest: 1, herring: 1, text: 'Plenty of big cash tonight. Fella named Lefty bought $315,000 in chips around 6:58 and never played a hand. If that\u2019s your man, you\u2019re welcome.' },
+    tower: { honest: 1, text: 'Quiet night at the tower. Whatever you\u2019re chasing, it isn\u2019t ours.' },
+    hotel: { honest: 1, text: 'Slow night. If your crypto came through here, I\u2019d have noticed.' },
+    bank: { honest: 1, text: 'If there was a deposit, the chain will show it. I do not gossip about customers.' }
+  };
+  const inf = { bridge: 'hollis', laundromat: 'agnes', pier: 'bones' };
+  const tip = { bridge: 'Fella in work overalls came out of the toll booth at 5:10 this afternoon. Toolbag, flat cap. Whistling.', laundromat: 'Found this in the bin out back: a Fenwick Plumbing work order. \u201CMachine 7. Standing job.\u201D No date, no price.', pier: 'Bones drops a Benny\u2019s Deli cash band at your feet, still wet. Whoever you\u2019re after came from Benny\u2019s.' };
+  const tipLead = { pier: ['deli'] };
+  return { story: 1, no: 'S1', date: null, D: { day: 'Story', h: 10 }, start: 120, coin: 'ETH', theft: 'bridge', route, E, links, route_in, route_out, swapLoc: 'ticker', swapEntry: O.ticker, hold: 300000, usd0: 2400000,
+    victim: 'the Harbor Authority', method: 'thirty fake toll passes', liars: new Set(['laundromat', 'pier']), S, inf, tip, tipLead, pay: 315000, cash: 'pier', off: 'deli', decoys: { casino: look },
+    courier: 'Dutch Varga', people: ['Dutch Varga', 'Edie Novak', 'Lefty Byrne'], nightShift: 1, stamp: -24, inv, gas, extra: { laundromat: 'fenwick' } };
+}
+// a new player plays Case 1 before their first daily
+const storyFirst = () => !store.story.c1 && !Object.keys(store.played).length;
+function startStory() {
+  if (!store.det) return pickDet(startStory);
+  if (!store.opened) return opening(startStory);
+  clearInterval(clipTimer); clearInterval(artTimer); trainOn = false;
+  C = storyCase1();
+  G = { used: 0, cash: 100, pulled: new Set(), talked: new Set(), clammed: new Set(), caught: new Set(), tipped: new Set(), cards: [], theory: [], frozen: 0, tiles: [], wrong: 0, lies: 0, ended: false, seen: new Set(), leads: new Map(), fen: 0 };
+  // cold open: the clipping, then Doyle's call
+  show('title'); $('clips').innerHTML = ''; music('main-title'); rain(.06);
+  const p = $('pin');
+  p.innerHTML = `<h2>Story \u00B7 Case 1</h2><div class="paper"><div class="mast">The Evening Gazette</div><div class="by">City desk</div>
+    <p><b>DOCKS BRIDGE TOLLS DRAINED OVERNIGHT.</b> Harbor Authority \u201Cbaffled\u201D as thirty toll passes appear from nowhere. Found in the harbor master\u2019s inbox afterward: a punched time card.</p>
+    <div class="scard"><b>TIME CARD</b>NIGHT SHIFT<br>no name<u>5:36 PM</u></div></div>
+    <p class="muted">Same kind of card as the one pinned over my desk. I\u2019d know it anywhere.</p>
+    <div class="row"><button class="gold" id="sGo">Take Doyle\u2019s call</button></div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; paperSfx();
+  $('sGo').onclick = () => { ping(); $('panel').classList.remove('on'); hud(true); showMap(true); setTimeout(storyCall, 400); };
+}
+function storyCall() {
+  const dd = det(), D = 'Agent Frank Doyle';
+  const go = [{ t: 'Head to the Docks Bridge', f: () => goScene('bridge') }, { t: 'Look at the map first', f: () => {} }];
+  say(D, `${dd.name}, it\u2019s Doyle. The Harbor Authority\u2019s bridge vault got cleaned out at 5:36 tonight. ${amt(2400000, 'USDC')}, paid out across the Docks Bridge on thirty toll passes nobody paid for. Whoever did it left a time card in the harbor master\u2019s inbox.`,
+    [{ t: '"The Night Shift."', f: () => say(D, 'That\u2019s what the papers call them. A crew. Somebody plans the job, somebody builds the route, and none of them ever touches the cash. They hire a courier to carry it. A courier\u2019s a nobody who doesn\u2019t even know who hired him. But the cash in his bag is real, and so is the proof.',
+      [{ t: '"So what do you need?"', f: () => say(D, 'It all happened before you got my call. By now some of that crypto\u2019s been sold for cash, and a courier\u2019s sitting on it somewhere until the 6 AM ship. Follow the crypto, wallet to wallet. Find the courier\u2019s name in the books at the Gilded Ace or Pier 9, <b>call me with the place and the time</b>, and I\u2019ll pick him up before 6.', go, null, 'doyle') }], null, 'doyle') }], null, 'doyle');
+}
+// the second suspect at the laundromat
+const extraHere = l => !!(C && C.extra && C.extra[l] && !G.fenGone);
+function addExtra(l) {
+  const P = { x: .535, y: .83, h: .46 }, hh = P.h, iw = hh * (FEN_ART ? 600 : 403) / 1100 * (IH / IW);
+  const b = document.createElement('button'); b.className = 'actor' + (FEN_ART ? '' : ' shadow'); b.setAttribute('aria-label', 'Gus Fenwick');
+  b.innerHTML = `<img src="${A}ch/${FEN_ART ? 'fenwick-scene' : 'benny-full'}.webp" alt="">`;
+  b.onclick = e => { e.stopPropagation(); fenTalk(); };
+  $('actors').appendChild(b); actors.push({ el: b, u: P.x - iw / 2, v: P.y - hh, w: iw, h: hh, du: P.x, dv: P.y });
+}
+const FEN_LIE = 'I fix pipes, friend. Been on my knees behind number seven since five. I get paid in cash. Don\u2019t even own a wallet.';
+function fenFaces() { ownerShow(['neutral', 'nervous', 'smug'].map(f => `${A}ch/${FEN_ART ? 'fenwick-' + f : 'benny-' + f}.webp`), CH.fenwick.w / 1100); $('owner').classList.toggle('shadow', !FEN_ART); music('interview'); }
+function fenTalk() {
+  const F = 'Gus Fenwick', first = !G.fen;
+  fenFaces();
+  if (first) { spend(1); G.fen = 1; G.cards.push({ id: 'sfen', kind: 'stmt', loc: 'laundromat', who: F, text: FEN_LIE }); }
+  const after = [{ t: 'Show him a transaction\u2026', ev: 1, f: fenPresent }, { t: 'Thank him and leave', f: endTalk }];
+  setTimeout(() => {
+    if (G.fen >= 2) return fenDeal(true);
+    if (first) say(F, 'Machine seven\u2019s acting up again. Don\u2019t mind me.', [{ t: '"Somebody moved stolen crypto through here tonight. Seen anything?"', f: () => { face(2); say(F, FEN_LIE, after, null, 'fenwick'); } }], null, 'fenwick');
+    else { face(2); say(F, FEN_LIE, after, null, 'fenwick'); }
+  }, 600);
+}
+function fenPresent() {
+  const mine = G.cards.filter(c => c.kind === 'led');
+  if (!mine.length) return say('You', 'You have no transactions to show yet. Check the chain first.', [{ t: 'Back', f: fenTalk }], null);
+  const opts = mine.slice().sort((a, b) => (a.loc === 'laundromat' ? 0 : 1) - (b.loc === 'laundromat' ? 0 : 1)).slice(0, 14).map(c => ({ t: `<span class="slip">${entryLine(c.e, c.loc !== 'laundromat')}</span>`, ev: 1, f: () => fenChallenge(c.e) }));
+  opts.push({ t: 'Never mind', f: fenTalk });
+  say('Present evidence', 'Which transaction proves him wrong?', opts, null);
+}
+async function fenChallenge(e) {
+  const F = 'Gus Fenwick';
+  if (e.id === C.inv.id) {
+    G.fen = 2; G.lies++; G.used = Math.max(0, G.used - 1); updHud(); G.tiles.push('\uD83D\uDFE8');
+    sting('sting-short', .55); face(1);
+    $('stamp').textContent = 'LIE CAUGHT'; $('stamp').classList.add('on'); setTimeout(() => $('stamp').classList.remove('on'), 1500);
+    const c = G.cards.find(c => c.id === 'sfen'); if (c) { c.caught = 1; c.text = 'That\u2019s my wallet. It paid the fees for those fifty fresh wallets. The town calls me the Plumber.'; }
+    toast('Lie caught. The hour is refunded.');
+    await sleep(1300);
+        say(F, stutter(`...You read the whole chain, didn\u2019t you. Most people stop at the big numbers. The Harbor Authority paid my wallet for that heater. And yeah, the same wallet paid the network fees for those fifty fresh wallets.`), [{ t: '"You built the route."', f: () => { face(2); say(F, 'Somebody\u2019s got to lay the pipe. The town calls me the Plumber. I kind of like it.', [{ t: 'Continue', f: () => { toast('Night Shift unmasked: <b>the Plumber</b>', 3800); fenDeal(false); } }], null, 'fenwick'); } }], null, 'fenwick', { wobble: 1 });
+  } else {
+    G.wrong++; spend(1); G.tiles.push('\uD83D\uDFE5'); face(2);
+    toast('Wrong challenge. One more hour gone.');
+    say(F, 'That? That\u2019s got nothing to do with me, friend. Try again some other night.', [{ t: 'Leave', f: endTalk }], null, 'fenwick');
+  }
+}
+function fenDeal(again) {
+  const F = 'Gus Fenwick';
+  const offer = G.frozen ? 1620000 : 1920000;
+  const opts = () => [{ t: 'Take the deal', f: () => say('You', `Take the deal? Fenwick sends ${money(offer)} back tonight${G.frozen ? ', on top of the 300,000 USDC you froze' : ''}, and he walks out the door.`, [{ t: 'Yes, take it', f: () => storyFinish(null, 'deal') }, { t: 'Let me think', f: () => fenDeal(true) }], null) },
+    { t: 'Call Doyle first', f: () => say('Agent Frank Doyle', `Can\u2019t hold him on your word, ${det().name}. Get me the courier with the cash before 6, and that cash ties straight back to Gus\u2019s wallets. Then I freeze every one of them and take him in. Miss, and he\u2019s gone with all of it. Your call.`, [{ t: 'Back to Fenwick', f: () => fenDeal(true) }], null, 'doyle') },
+    { t: 'Turn it down', f: () => { face(2); say(F, 'Suit yourself. Forty-two loads, and by six they\u2019re gone. So is your courier.', [{ t: 'Continue', f: () => { G.fenGone = 1; G.refused = 1; ownerHide(); goScene('laundromat').then(() => say('Agent Frank Doyle', 'Good. Now find me that courier before 6, and we take Gus too.', null, null, 'doyle')); } }], null, 'fenwick'); } }];
+  fenFaces(); face(0);
+  say(F, again ? 'Well, Ledger? Clock\u2019s running.' : `Here\u2019s how it goes, Ledger. Forty-two loads are still sitting in fresh wallets, about $1.76 million in ETH${G.frozen ? '' : ', plus 300,000 USDC nobody got around to swapping'}, and I hold the keys. I send ${money(offer)} back to the Harbor Authority right now. ${G.frozen ? 'With what you froze, that\u2019s eighty' : 'Eighty'} cents on the dollar, tonight. You let me walk out that door, and you never heard of me.`, opts(), null, 'fenwick');
+}
+// endings
+function storyFinish(e, how) {
+  G.ended = true; closeBox(); ownerHide(); sceneOff(); hud(false); $('board').classList.remove('on');
+  const ok = how === 'deal' ? false : !!(e && e.route && e.final);
+  const end = how === 'deal' ? 'deal' : ok ? 'caught' : 'cold', known = G.fen >= 2;
+  const fr = G.frozen ? 300000 : 0, loads = 1758900;
+  const back = end === 'deal' ? 1920000 : end === 'caught' ? 315000 + loads + fr : fr;
+  const first = !store.story.c1;
+  store.story.c1 = first ? { end, frozen: !!fr } : store.story.c1; store.story.c1last = end; save();
+  const why = !e ? 'Nobody called Doyle.' : e.from === 'Lefty Byrne' ? 'Lefty Byrne bought his chips at 6:58, before Benny paid anyone a dime. Somebody else\u2019s cash.' : e.from === 'Edie Novak' ? 'Edie Novak was paid at Benny\u2019s for somebody else\u2019s 120.6 ETH. Wrong courier.' : 'That was somebody else\u2019s cash.';
+  const route = C.route.map(l => LOCS[l].name).join(' \u2192 ');
+  const H = { deal: '80 CENTS ON THE DOLLAR', caught: 'THE PLUMBER IN CUFFS', cold: 'THE TOLL WENT UNPAID' }[end];
+  const body = {
+    deal: `That night, ${money(fr ? 1620000 : 1920000)} landed back in the Harbor Authority vault from wallets nobody could name. The man who sent it walked out of the Ninth St. Laundromat with his toolbag and into the fog. \u201CPleasure doing business,\u201D said Gus Fenwick. \u201CWe\u2019ll run into each other.\u201D${fr ? ' With the 300,000 USDC frozen at the Ticker Bar, that made eighty cents on the dollar.' : ''} At 6:00 AM the courier, Dutch Varga, sailed from Pier 9 with $315,000 cash. Agent Doyle had words for the Ledger: \u201CYou let the plumber walk out the back door.\u201D`,
+    caught: `Before dawn, Agent Doyle walked onto Pier 9 and took the courier, Dutch Varga, off the 6:00 AM ship with $315,000 cash in his bag. ${known ? 'That cash tied straight back to Gus Fenwick\u2019s wallets.' : 'In the bag, under the cash: a Fenwick Plumbing work order. The same wallet that took the Harbor Authority\u2019s heater payment had paid the fees for fifty fresh wallets.'} Doyle froze the 42 loads still sitting in fresh wallets and arrested Fenwick, the Plumber, at the laundromat. About $${(back / 1e6).toFixed(2)} million goes back to the Harbor Authority. As usual, Doyle took the credit.`,
+    cold: `At 6:00 AM the morning ship slipped out past the breakwater with the courier, Dutch Varga, and $315,000 cash aboard. ${esc(why)} By noon the 42 loads waiting in fresh wallets were gone too, and so was Gus Fenwick, ${known ? 'the Plumber, who had offered eighty cents on the dollar the night before' : 'the repairman at the laundromat. The heater payment at the bridge went to his wallet, and the same wallet paid the fees for the fifty fresh wallets: he was the Plumber'}.${fr ? ' Only the 300,000 USDC frozen at the Ticker Bar came back.' : ''}`
+  }[end];
+  const cardTxt = end === 'caught' ? 'In Dutch\u2019s coat pocket, Doyle found a punched time card, stamped 5:36 PM. Signed with one letter: <b>F</b>.' : 'The next morning another time card turned up in the harbor master\u2019s inbox, stamped 5:36 PM. Signed with one letter: <b>F</b>.';
+  const fenLine = end === 'caught' ? '<p class="muted">Fenwick, in cuffs: \u201CYou think I\u2019m the top? I just lay the pipe. The Foreman signs the cards.\u201D</p>' : '';
+  const routeHtml = C.route.map((l, i) => { const ent = i === 0 ? C.route_out[l] : C.route_in[l]; return `<div class="slip"><b>${i + 1}. ${esc(LOCS[l].name)}</b><br>${entryLine(ent)}</div>`; }).join('');
+  show('title'); $('clips').innerHTML = '';
+  const p = $('pin');
+  const go = () => {
+    p.innerHTML = `<h2>${end === 'cold' ? 'Gone cold' : end === 'deal' ? 'Deal made' : 'Case closed'}</h2>
+      <div class="paper"><div class="mast">${end === 'cold' ? 'The Evening Gazette' : 'The Ledger'}</div><div class="by">Story \u00B7 Case 1: The Toll${end === 'cold' ? '' : ' \u00B7 by the Ledger'}</div>
+      <p><b>${H}.</b> ${body}</p></div>
+      ${end === 'caught' ? '' : `<h3>The real route</h3><p class="muted">${esc(route)}</p>${routeHtml}`}
+      <h3>One more thing</h3><p class="muted">${cardTxt}</p>${fenLine}
+      <div class="row"><button class="gold" id="sNext">Continue</button></div>`;
+    $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
+    $('sNext').onclick = () => { ping(); storyCoda(end, first); };
+  };
+  if (end === 'cold') { music('case-cold'); go(); }
+  else { music(null); sting('sting-long', .9); $('stamp').textContent = end === 'deal' ? 'DEAL MADE' : 'CASE CLOSED'; $('stamp').classList.add('on'); setTimeout(() => { $('stamp').classList.remove('on'); music('case-solved'); go(); }, 2600); }
+}
+function crewBoard() {
+  const c1 = store.story.c1;
+  return `<div class="crew">${CREW.map(([k, n, d], i) => { const got = k === 'plumber' && c1; const st = got ? { caught: 'Caught', deal: 'Walked', cold: 'Got away' }[c1.end] : '';
+    return `<div class="crewslot${got ? ' on' : ''}"><i>${got ? 'GUS FENWICK' : '?'}</i><b>${n}</b><span>${got ? esc(d) : i === 4 ? esc(d) : 'Unknown'}</span>${st ? `<u>${st}</u>` : ''}</div>`; }).join('')}</div>`;
+}
+function storyCoda(end, first) {
+  const p = $('pin');
+  p.innerHTML = `<h2>The Docks Bridge, dawn</h2><p>Fog on the water. The toll booth lamp is still lit. Old Tomas tips his cap as you pass.</p>
+    <p><i>\u201CToll\u2019s a nickel, friend. Always will be.\u201D</i></p>
+    <h3>The Night Shift</h3><p class="muted">Pinned over your desk, next to your own old time card.</p>${crewBoard()}
+    <div class="row">${first && !Object.keys(store.played).length ? '<button class="gold" id="sDaily">Play tonight\u2019s case</button>' : ''}<button${first && !Object.keys(store.played).length ? '' : ' class="gold"'} id="sTitle">Back to the title</button></div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; paperSfx();
+  $('sTitle').onclick = () => { ping(); $('panel').classList.remove('on'); titleScreen(); };
+  if ($('sDaily')) $('sDaily').onclick = () => { ping(); $('panel').classList.remove('on'); startCase(false); };
+}
+function storyMenu() {
+  const c1 = store.story.c1, E = { caught: 'Closed: the Plumber in cuffs', deal: 'Deal made: the Plumber walked', cold: 'Gone cold: the Plumber got away' };
+  info('Story', `<p class="muted">Five cases. Each one is a Night Shift job, and each one unmasks one of the crew.</p>
+    <div class="pickrow">${STORY.map(([n, w], i) => `<button class="ev call${i ? '' : ' gold'}" ${i ? 'disabled' : 'id="sc1"'}><b>Case ${i + 1}: ${esc(n)}</b><span>${esc(w)} \u00B7 ${i ? 'Coming soon' : c1 ? esc(E[c1.end]) + ' \u00B7 play again' : 'Start here'}</span></button>`).join('')}</div>
+    ${c1 ? `<h3>The Night Shift</h3>${crewBoard()}${store.story.c1last && store.story.c1last !== c1.end ? '<p class="muted">Replays don\u2019t change your first ending. That one counts for the cases to come.</p>' : ''}` : ''}`);
+  $('sc1').onclick = () => { ping(); $('panel').classList.remove('on'); startStory(); };
+}
+
 // ---------------------------------------------------------------- wiring
 const inCase = () => !!(G && !G.ended && $('hud').classList.contains('on'));
 function pauseMenu() {
@@ -1095,5 +1311,5 @@ load(A + 'det/ray-title.webp'); load(A + 'det/vivian-title.webp');
 // test hook: ?case=YYYY-MM-DD plays that day's case
 const q = new URLSearchParams(location.search).get('case');
 if (q) { const [y, m, d] = q.split('-').map(Number); const real = Date; window.__csDate = new real(y, m - 1, d); }
-window.__cs = { makeCase, goScene: l => goScene(l), showMap: () => showMap(), board: () => board(), accuse: () => accuse(), ledger: l => ledger(l), talk: l => talk(l), get C() { return C; }, get G() { return G; } };
+window.__cs = { makeCase, startStory: () => startStory(), storyFinish: (e, h) => storyFinish(e, h), fenTalk: () => fenTalk(), fenChallenge: e => fenChallenge(e), goScene: l => goScene(l), showMap: () => showMap(), board: () => board(), accuse: () => accuse(), ledger: l => ledger(l), talk: l => talk(l), get C() { return C; }, get G() { return G; } };
 })();

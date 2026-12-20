@@ -242,3 +242,20 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
 .fg{position:absolute;pointer-events:none}.fg img{width:100%;height:100%;display:block}
 .slip .seen{font-size:11px;letter-spacing:.04em;color:#1a1408;background:var(--gold);padding:0 5px;margin-left:4px;white-space:nowrap}
+/* story mode */
+.actor.shadow img{filter:brightness(.07) contrast(1.2);opacity:.92}
+#owner.shadow img{filter:brightness(.06) contrast(1.3)}
+.scard{display:inline-block;margin:6px 0 2px;background:#cfc4a6;color:#1b1914;font:12px/1.4 var(--type);padding:8px 12px 10px;rotate:-2deg;box-shadow:0 6px 16px rgba(0,0,0,.5);border-top:6px solid #8a6a1c}
+.scard b{display:block;font-size:13px;letter-spacing:.12em;margin-bottom:4px}
+.scard u{text-decoration:none;display:block;border:1px dashed #1b1914;padding:3px 6px;margin-top:6px;color:#5a1610;text-align:center}
+.crew{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 14px}
+.crewslot{background:#1a1813;border:1px dashed rgba(236,232,223,.25);padding:10px 8px;font:11px/1.35 var(--type);color:var(--dim);min-height:104px;position:relative}
+.crewslot i{display:block;font:700 18px var(--serif);font-style:normal;color:#5c574b;margin-bottom:4px}
+.crewslot b{display:block;color:#d9d2c2;font:13px var(--type);margin-bottom:4px}
+.crewslot.on{background:#e3dccb;border:0;color:#3a362c;box-shadow:0 6px 16px rgba(0,0,0,.6);rotate:-1.5deg}
+.crewslot.on i{color:#17150f;font-size:14px;letter-spacing:.04em}
+.crewslot.on b{color:#17150f}
+.crewslot u{text-decoration:none;position:absolute;right:4px;top:-8px;background:#e3dccb;font:700 10px var(--type);letter-spacing:.1em;text-transform:uppercase;color:#8b1d12;border:1.5px solid #8b1d12;padding:1px 4px;rotate:-8deg}
+@media(max-width:640px){.crew{grid-template-columns:repeat(2,1fr)}}
+.btcard{background:#cfc4a6;color:#1b1914;font:10px/1.3 var(--type);padding:5px 9px 6px;rotate:5deg;box-shadow:0 4px 10px rgba(0,0,0,.6);border-top:4px solid #8a6a1c;text-align:center;flex:0 0 auto}
+.btcard b{display:block;letter-spacing:.12em}
