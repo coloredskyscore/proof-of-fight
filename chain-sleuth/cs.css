@@ -86,6 +86,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .actor .grille{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(20,18,14,.85) 0 3px,transparent 3px 17px);pointer-events:none}
 .actor .tag{position:absolute;left:50%;top:-6px;translate:-50% -100%;font:12px var(--type);color:var(--gold);white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;margin:0}
 .actor.used .tag{opacity:.45}
+@media(hover:hover){button.actor:not(:disabled):hover{background:none}.actor:hover img{filter:drop-shadow(0 0 6px rgba(212,168,67,.55)) drop-shadow(0 0 1px rgba(212,168,67,.9))}.actor:hover .tag{color:#f1cf7a;opacity:1}}
+.actor:focus-visible{outline:none}.actor:focus-visible img{filter:drop-shadow(0 0 6px rgba(212,168,67,.7))}
 #owner{position:absolute;bottom:0;pointer-events:none;opacity:0;transition:opacity .6s,translate .8s cubic-bezier(.2,.7,.2,1);translate:10% 0}
 #owner.in{opacity:1;translate:0 0}
 #owner .body{position:absolute;inset:0;transform-origin:50% 100%;animation:breathe 4.2s ease-in-out infinite}
@@ -144,6 +146,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #bcols{position:relative;display:flex;gap:18px;align-items:flex-start;width:max-content;min-width:100%}
 .bcol{width:220px;flex:none}
 .bcol h3{font:13px var(--type);color:var(--gold);margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em}
+@media(hover:hover){button.card:not(:disabled):hover{background:#f4eedf}}
 .card{display:block;width:100%;margin:0 0 10px;background:#e9e2d0;color:#15130f;border:0;font:12px/1.45 var(--type);padding:8px 10px;box-shadow:0 3px 10px rgba(0,0,0,.5);text-align:left;position:relative;min-height:0}
 .card.stmt{background:#f3eee2;font-family:var(--serif);font-style:italic}
 .card.tip{background:#d8e0e3}
