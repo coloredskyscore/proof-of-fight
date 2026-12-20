@@ -20,7 +20,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } c
 // inf = where an informant stands or sits (x centre, y = feet, h = full height of a standing person).
 const LOCS = {
   tower: { name: 'Halcyon Tower', type: 'theft', bg: 'halcyon-tower', map: [30, 41], res: 'kenji', spot: { x: .755, y: .615, h: .25 }, inf: { x: .33, y: .9, h: .5 }, rain: 0 },
-  hotel: { name: 'Starlight Hotel', type: 'theft', bg: 'starlight-hotel', map: [59, 24], res: 'danny', spot: { x: .31, y: .49, h: .18 }, inf: { x: .6, y: .86, h: .48 }, rain: 0 },
+  hotel: { name: 'Starlight Hotel', type: 'theft', bg: 'starlight-hotel', map: [59, 24], res: 'danny', spot: { x: .36, y: .87, h: .47 }, full: { img: 'danny-full', w: 329 }, inf: { x: .6, y: .86, h: .48 }, rain: 0 },
   ticker: { name: 'Ticker Bar', type: 'swap', bg: 'ticker-bar', map: [21, 22], res: 'mags', spot: { x: .3, y: .525, h: .24 }, inf: { x: .63, y: .92, h: .52 }, rain: 0 },
   laundromat: { name: 'Ninth St. Laundromat', type: 'wash', bg: 'laundromat', map: [14, 53], res: 'sal', spot: { x: .694, y: .555, h: .2 }, inf: { x: .3, y: .93, h: .56 }, rain: 1, depth: true },
   bridge: { name: 'Docks Bridge', type: 'wash', bg: 'docks-bridge', map: [50, 46], res: 'tomas', spot: { x: .727, y: .56, h: .1 }, inf: { x: .2, y: .88, h: .5 }, rain: 2 },
@@ -38,7 +38,7 @@ const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], do
 const CH = {
   sal: { name: 'Sal', w: 746, pitch: 170, greet: "We're closed. Unless you got quarters, beat it." },
   kenji: { name: 'Kenji Mori', w: 763, pitch: 300, greet: 'You are the Ledger. Agent Doyle said you would come.' },
-  danny: { name: 'Danny Peele', w: 674, pitch: 430, greet: 'Evening! Night clerk went home, so I\u2019m minding the desk too. Luggage, a cab, or trouble? I do all three.' },
+  danny: { name: 'Danny Peele', w: 674, pitch: 430, greet: 'Evening! Luggage, a cab, or trouble? I do all three.' },
   mags: { name: 'Mags Delaney', w: 672, pitch: 360, greet: "What'll it be? And don't say information, that's extra." },
   tomas: { name: 'Old Tomas', w: 841, pitch: 135, greet: 'Toll is a nickel, friend. Questions are free. For now.' },
   benny: { name: 'Benny Kalinsky', w: 827, pitch: 115, greet: "Kitchen's closed. Pickles I got. What else you want?" },
@@ -647,10 +647,11 @@ async function goScene(l) {
   resize(); cam.tx = cam.cx = L.spot.x > .6 ? .6 : L.spot.x < .4 ? .4 : .5; cam.ty = cam.cy = .5;
   gl && gl.uniform1f(U.rmode, L.rain || 0);
   // the resident, behind their counter at room scale
-  const r = L.res, R = CH[r], vis = .74, hv = L.spot.h / vis, wu = hv * (R.w / 1100) * (IH / IW);
-  const ra = document.createElement('button'); ra.className = 'actor res'; ra.setAttribute('aria-label', 'Talk to ' + R.name);
-  ra.innerHTML = `<img src="${A}ch/${r}-neutral.webp" alt="">${L.grille ? '<div class="grille"></div>' : ''}`;
-  ra.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
+  // (or, with L.full, standing full height on the floor with spot.y = feet)
+  const r = L.res, R = CH[r], F = L.full, vis = F ? 1 : .74, hv = L.spot.h / vis, wu = hv * ((F ? F.w : R.w) / 1100) * (IH / IW);
+  const ra = document.createElement('button'); ra.className = F ? 'actor res full' : 'actor res'; ra.setAttribute('aria-label', 'Talk to ' + R.name);
+  ra.innerHTML = `<img src="${A}ch/${F ? F.img : r + '-neutral'}.webp" alt="">${L.grille ? '<div class="grille"></div>' : ''}`;
+  if (!F) ra.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
   ra.onclick = e => { e.stopPropagation(); talk(); };
   $('actors').appendChild(ra); actors.push({ el: ra, u: L.spot.x - wu / 2, v: L.spot.y - L.spot.h, w: wu, h: hv, du: L.spot.x, dv: L.spot.y });
   // an informant, if one is here tonight
