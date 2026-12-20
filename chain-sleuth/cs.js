@@ -20,7 +20,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } c
 // inf = where an informant stands or sits (x centre, y = feet, h = full height of a standing person).
 const LOCS = {
   tower: { name: 'Halcyon Tower', type: 'theft', bg: 'halcyon-tower', map: [30, 41], res: 'kenji', spot: { x: .845, y: .642, h: .13 }, vis: .96, sharp: 1, fg: { src: 'halcyon-tower-fg.png', box: [1515, 620, 1730, 715] }, inf: { x: .435, y: .688, h: .165 }, rain: 0 },
-  hotel: { name: 'Starlight Hotel', type: 'theft', bg: 'starlight-hotel', map: [59, 24], res: 'danny', spot: { x: .37, y: .91, h: .6 }, full: { img: 'danny-full', w: 329 }, inf: { x: .6, y: .86, h: .48 }, rain: 0 },
+  hotel: { name: 'Starlight Hotel', type: 'theft', bg: 'starlight-hotel', map: [59, 24], res: 'danny', spot: { x: .37, y: .91, h: .6 }, full: { img: 'danny-full', w: 329 }, inf: { x: .66, y: .585, h: .24 }, rain: 0 },
   ticker: { name: 'Ticker Bar', type: 'swap', bg: 'ticker-bar', map: [21, 22], res: 'mags', spot: { x: .16, y: .527, h: .2115 }, vis: 1, sharp: 1, inf: { x: .63, y: .92, h: .52 }, rain: 0 },
   laundromat: { name: 'Ninth St. Laundromat', type: 'wash', bg: 'laundromat', map: [14, 53], res: 'sal', spot: { x: .694, y: .555, h: .221 }, vis: .96, sharp: 1, inf: { x: .4, y: .74, h: .4 }, infAt: { bones: { x: .42, y: .76, h: .42 }, agnes: { x: .4, y: .74, h: .34 } }, rain: 1, depth: true },
   bridge: { name: 'Docks Bridge', type: 'wash', bg: 'docks-bridge', map: [50, 46], res: 'tomas', spot: { x: .805, y: .715, h: .185 }, full: { img: 'tomas-full', w: 378 }, inf: { x: .2, y: .83, h: .4 }, infAt: { hollis: { x: .2, y: .83, h: .368 } }, rain: 2 },
