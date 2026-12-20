@@ -61,6 +61,15 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .mk{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:4px;min-height:0;text-align:center}
 .mk i{width:26px;height:26px;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle,rgba(212,168,67,.45),rgba(212,168,67,0) 70%);display:block;animation:pulse 2.4s ease-in-out infinite;position:relative}
 .mk span{font:12px var(--type);color:var(--ink);background:rgba(0,0,0,.72);padding:2px 6px;white-space:nowrap}
+.mk .tip{position:absolute;bottom:calc(100% + 4px);left:50%;translate:-50% 0;width:230px;background:rgba(10,9,7,.94);border:1px solid var(--gold);padding:9px 11px;text-align:left;pointer-events:none;opacity:0;transition:opacity .15s;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.7)}
+.mk.below .tip{bottom:auto;top:calc(100% + 4px)}.mk.right .tip{left:auto;right:0;translate:0 0}.mk.left .tip{left:0;translate:0 0}
+.mk .tip b{display:block;font:15px var(--serif);color:var(--gold);margin-bottom:3px}
+.mk .tip p{margin:0 0 3px;font:13px/1.4 var(--serif);color:var(--ink)}
+.mk .tip .who{font:12px var(--type);color:var(--dim)}
+.mk .tip .st{font:11px var(--type);color:var(--gold);opacity:.85;margin:0}
+.mk span{transition:color .15s,background .15s}
+@media(hover:hover){button.mk:not(:disabled):hover{z-index:4;background:none}.mk:hover span{color:var(--gold);background:rgba(0,0,0,.88)}.mk:hover i{box-shadow:0 0 14px rgba(212,168,67,.7)}.mk:hover .tip{opacity:1}}
+.mk:focus-visible .tip{opacity:1}
 .mk.seen i{animation:none;border-color:rgba(212,168,67,.55)}
 .mk.seen i::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font:13px var(--type);color:var(--gold)}
 .mk.todo i::before{content:"";position:absolute;right:-5px;top:-5px;width:9px;height:9px;border-radius:50%;background:var(--gold)}

@@ -30,6 +30,8 @@ const LOCS = {
   pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .3, y: .59, h: .23 }, inf: { x: .56, y: .84, h: .42 }, rain: 2 }
 };
 const LOC_IDS = Object.keys(LOCS);
+// one line per place for the map hover card
+const BLURB = { tower: 'The Halcyon exchange. Big wallets and a night desk.', hotel: 'Rich guests, room safes and laptops left open.', ticker: 'Where coins get swapped. The ticker never sleeps.', laundromat: 'Washes money in little loads. Crypto ATM in the back.', bridge: 'Carries money across to the other side of town.', deli: 'Coins for cash over the counter, no questions asked.', bank: 'Coins in, cash out. Ms. Hale keeps the books.', casino: 'Chips for cash. Big cash disappears here.', pier: 'The 6 AM ship. Cash leaves town on it.' };
 // where each face sits in its portrait (x, top of head), for the small caller portrait
 const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.456, .111], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
 // w = width of the face images at 1100px tall; pitch = typewriter tick
@@ -521,7 +523,10 @@ function showMap() {
     const seen = G.seen.has(l), todo = seen && (!G.pulled.has(l) || (!G.talked.has(l) && !G.clammed.has(l)));
     if (seen) b.classList.add('seen'); if (todo) b.classList.add('todo');
     b.style.left = L.map[0] + '%'; b.style.top = L.map[1] + '%';
-    b.innerHTML = `<i></i><span>${esc(L.name)}</span>`; b.onclick = () => { ping(); goScene(l); };
+    const iid = C.inf[l], st = [G.pulled.has(l) ? 'Ledger pulled' : '', G.caught.has(l) ? 'Lie caught' : G.clammed.has(l) ? 'Not talking' : G.talked.has(l) ? 'Talked' : ''].filter(Boolean).join(' \u00B7 ') || (seen ? 'Visited' : 'Not visited yet');
+    if (L.map[1] < 30) b.classList.add('below'); if (L.map[0] > 75) b.classList.add('right'); if (L.map[0] < 22) b.classList.add('left');
+    b.innerHTML = `<i></i><span>${esc(L.name)}</span><div class="tip"><b>${esc(L.name)}</b><p>${esc(BLURB[l])}</p><p class="who">${esc(CH[L.res].name)}${iid ? ` \u00B7 ${esc(INF[iid].name)} is around` : ''}</p><p class="st">${st}</p></div>`;
+    b.onclick = () => { ping(); goScene(l); };
     mk.appendChild(b);
   }
   drawTrail();
