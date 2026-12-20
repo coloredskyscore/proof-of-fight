@@ -78,6 +78,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 /* scene */
 #scene{touch-action:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl,#actors{transition:opacity .5s ease}
+#scene.loading #gl,#scene.loading #actors{opacity:0;transition:none}
 #actors{position:absolute;inset:0;pointer-events:none}
 .actor{position:absolute;pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;min-height:0}
 .actor img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom;pointer-events:none}

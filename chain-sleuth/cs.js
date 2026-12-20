@@ -20,7 +20,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } c
 // inf = where an informant stands or sits (x centre, y = feet, h = full height of a standing person).
 const LOCS = {
   tower: { name: 'Halcyon Tower', type: 'theft', bg: 'halcyon-tower', map: [30, 41], res: 'kenji', spot: { x: .755, y: .615, h: .25 }, inf: { x: .33, y: .9, h: .5 }, rain: 0 },
-  hotel: { name: 'Starlight Hotel', type: 'theft', bg: 'starlight-hotel', map: [59, 24], res: 'danny', spot: { x: .25, y: .505, h: .22 }, inf: { x: .6, y: .86, h: .48 }, rain: 0 },
+  hotel: { name: 'Starlight Hotel', type: 'theft', bg: 'starlight-hotel', map: [59, 24], res: 'danny', spot: { x: .31, y: .49, h: .18 }, inf: { x: .6, y: .86, h: .48 }, rain: 0 },
   ticker: { name: 'Ticker Bar', type: 'swap', bg: 'ticker-bar', map: [21, 22], res: 'mags', spot: { x: .3, y: .525, h: .24 }, inf: { x: .63, y: .92, h: .52 }, rain: 0 },
   laundromat: { name: 'Ninth St. Laundromat', type: 'wash', bg: 'laundromat', map: [14, 53], res: 'sal', spot: { x: .694, y: .555, h: .2 }, inf: { x: .3, y: .93, h: .56 }, rain: 1, depth: true },
   bridge: { name: 'Docks Bridge', type: 'wash', bg: 'docks-bridge', map: [50, 46], res: 'tomas', spot: { x: .727, y: .56, h: .1 }, inf: { x: .2, y: .88, h: .5 }, rain: 2 },
@@ -634,7 +634,7 @@ let actors = [];
 async function goScene(l) {
   if (G.ended) return;
   closeBox(); sceneLoc = l; G.seen.add(l); const L = LOCS[l];
-  show('scene'); $('placename').textContent = L.name; $('placename').classList.add('on'); setTimeout(() => $('placename').classList.remove('on'), 1800);
+  scene.classList.add('loading'); show('scene'); $('placename').textContent = L.name; $('placename').classList.add('on'); setTimeout(() => $('placename').classList.remove('on'), 1800);
   music('city-map'); rain(L.rain === 2 ? .14 : L.rain === 1 ? .08 : .03);
   $('dock').innerHTML = ''; $('actors').innerHTML = ''; actors = [];
   $('owner').classList.remove('in'); interview = false; cam.tb = 0; cam.td = 0; cam.tz = 1.08;
@@ -664,6 +664,9 @@ async function goScene(l) {
   }
   dock();
   cancelAnimationFrame(sceneRaf); sceneRaf = requestAnimationFrame(loop);
+  // fade the whole scene in once the people are loaded too, so nobody pops in after the room
+  await Promise.all([...$('actors').querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 2500); })));
+  if (sceneLoc === l) requestAnimationFrame(() => requestAnimationFrame(() => scene.classList.remove('loading')));
 }
 function dock() {
   const l = sceneLoc, L = LOCS[l], R = CH[L.res], d = $('dock'); d.innerHTML = '';
