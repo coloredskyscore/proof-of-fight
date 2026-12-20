@@ -480,21 +480,21 @@ function opening(done) {
     { html: `<img class="full" src="${A}bg/city-map.webp" alt="">`, t: 'This city runs on two things: rain, and other people\u2019s money.' },
     { html: `<div class="opnews"><i>THE EVENING LEDGER \u00B7 CITY DESK</i><b>Local resident loses life savings in four minutes</b><p>Police say the call came from \u201Csupport\u201D.</p><div class="sig"><pre>${sigLines}</pre><span class="ok">APPROVED</span></div></div>`,
       t: 'A friendly voice from \u201Csupport\u201D. One signature I didn\u2019t read. Four minutes.', after: el => setTimeout(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3300) },
-    { html: `<img class="full" src="${A}bg/docks-bridge.webp" alt="">`, t: 'The police shrugged, and the exchange sent a form letter. So I learned to read the chain myself. I followed the money all the way here, and then I lost it.' },
+    { html: `<img class="full" src="${A}bg/docks-bridge.webp" alt="">`, t: 'The police shrugged, and the exchange sent a canned reply. So I learned to read the chain myself. I followed the money all the way here, and then I lost it.' },
     { html: `<div class="oppair"><div class="photo"><img src="${A}det/${dd.id}-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Followed it through the laundromat and out the other side. Agent Doyle made the arrest, and took the credit.</p></div></div>`,
       t: 'Then the woman next door got hit the same way. That time I didn\u2019t lose it. Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' },
-    { html: `<div class="opboard"><div style="position:absolute;left:19%;top:24%;width:16%;height:2px;background:#f4f1ea;opacity:.7;rotate:28deg;transform-origin:left"></div>
-        <div class="pc" style="left:8%;top:14%;rotate:-4deg">LEDGER<br>0x9f1c\u20262a0e \u2192 laundromat</div>
-        <div class="pc" style="left:30%;top:30%;rotate:3deg">LEDGER<br>40 loads, one total</div>
-        <div class="pc" style="left:14%;top:48%;rotate:-2deg">\u201CNever saw it.\u201D<br><i>lie caught</i></div>
-        <div class="tcard"><b>TIME CARD</b>NIGHT SHIFT<br>no name<u>02:14 \u00B7 BLOCK 18,402,117</u></div></div>`,
+    { html: `<div class="opb"><svg viewBox="0 0 1000 562" preserveAspectRatio="none"></svg><div class="clip" style="left:6%;top:8%;width:19%;rotate:-3deg"><i>EVENING LEDGER</i><b>LIFE SAVINGS GONE IN FOUR MINUTES</b></div><div class="pc" style="left:31%;top:5%;width:17%;rotate:2deg">LEDGER<br>0x9f1c\u20262a0e \u2192 Ticker Bar</div><div class="pc" style="left:55%;top:12%;width:17%;rotate:-2deg">LEDGER<br>swapped to ETH, 21:44</div><div class="pc" style="left:10%;top:44%;width:18%;rotate:3deg">LEDGER<br>Ninth St. Laundromat<br>40 loads, one total</div><div class="pc" style="left:34%;top:52%;width:17%;rotate:-3deg">\u201CNever saw it.\u201D<br><i>lie caught</i></div><div class="pc" style="left:57%;top:47%;width:17%;rotate:2deg">LEDGER<br>Docks Bridge<br>crossed as BTC</div><div class="pc" style="left:36%;top:79%;width:17%;rotate:-1deg">TRAIL LOST<br>far side of the bridge</div><div class="tcard" style="left:79%;top:26%;width:16%;rotate:6deg"><b>TIME CARD</b>NIGHT SHIFT<br>no name<u>02:14 \u00B7 BLOCK 18,402,117</u></div></div>`,
+      after: el => { const P = [[155,45],[395,28],[635,67],[190,247],[425,292],[655,264],[445,444],[870,146]], O = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]], sv = el.querySelector('svg');
+        sv.innerHTML = O.map(([a, b], i) => { const p = P[a], q = P[b], sag = Math.abs(p[0] - q[0]) * .1 + 22; return `<path pathLength="1" class="${b === 7 ? 'gold' : ''}" d="M${p[0]},${p[1]} Q${(p[0] + q[0]) / 2},${Math.max(p[1], q[1]) + sag} ${q[0]},${q[1]}" style="transition-delay:${.9 + i * .55}s"/>`; }).join('');
+        setTimeout(() => sv.classList.add('go'), 60); },
       t: 'And every case I solve gets me a little closer to the one who took mine.' }
   ];
   let k = -1, typing = null, auto = null, over = false;
   const end = () => { if (over) return; over = true; $('opNext').classList.remove('on'); clearInterval(typing); clearTimeout(auto); st.innerHTML = ''; cap.textContent = ''; store.opened = 1; save(); done(); };
+  const capSet = x => { cap.innerHTML = esc(x).replace(/Ledger/g, '<span class="gold">Ledger</span>'); };
   const typeOut = (t, then) => {
     let i = 0; cap.textContent = ''; clearInterval(typing);
-    typing = setInterval(() => { i += store.fast ? 3 : 1; cap.textContent = t.slice(0, i); if (i % 3 === 0) tick(dd.id === 'ray' ? 200 : 330); if (i >= t.length) { clearInterval(typing); typing = null; then(); } }, 38);
+    typing = setInterval(() => { i += store.fast ? 3 : 1; capSet(t.slice(0, i)); if (i % 3 === 0) tick(dd.id === 'ray' ? 200 : 330); if (i >= t.length) { clearInterval(typing); typing = null; then(); } }, 38);
   };
   const next = () => {
     clearTimeout(auto); k++;
@@ -507,7 +507,7 @@ function opening(done) {
     $('opNext').classList.remove('on');
     setTimeout(() => !over && typeOut(P[k].t, () => $('opNext').classList.add('on')), 700);
   };
-  $('opening').onclick = e => { if (e.target.id === 'opSkip') return; if (typing) { clearInterval(typing); typing = null; cap.textContent = P[k].t; $('opNext').classList.add('on'); } else next(); };
+  $('opening').onclick = e => { if (e.target.id === 'opSkip') return; if (typing) { clearInterval(typing); typing = null; capSet(P[k].t); $('opNext').classList.add('on'); } else next(); };
   $('opSkip').onclick = e => { e.stopPropagation(); ping(); end(); };
   next();
 }
@@ -522,7 +522,7 @@ function startCase(practice) {
   hud(true); showMap();
   const dd = det();
   setTimeout(() => {
-    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Sorry about the hour. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. Somewhere in this city it turns into cash by dawn, and then it sails. You've got until 6. Find me the cash-out and I'll make the arrest.`,
+    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Yeah, I know, nobody's supposed to know who the Ledger really is. Your secret's safe with me. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. Somewhere in this city it turns into cash by dawn, and then it sails. You've got until 6. Find me the cash-out and I'll make the arrest.`,
       [{ t: 'Head to ' + LOCS[C.theft].name, f: () => goScene(C.theft) }, { t: 'Look at the map first', f: () => {} }], null, 'doyle');
   }, 500);
 }
