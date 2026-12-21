@@ -190,8 +190,20 @@ function toast(t, ms) {
   toast.t = setTimeout(() => el.classList.remove('on'), read);
 }
 function hud(on) { $('hud').classList.toggle('on', on); if (on) updHud(); }
+// a proof the player can make right now: its witness is resolved and both cards are on the board
+function readyProof() {
+  const hops = chap().hops || [];
+  return S.proofs.find(p => (!hops.length || hops.includes(p.hop)) && !G.proven.find(x => x.hop === p.hop) && has(p.need) && G.cards.includes(p.a) && G.cards.includes(p.b));
+}
+// when the next step is on the board, the Board button lights up and Ray says so, once per hop per visit
+const nudged = new Set();
+function nudgeBoard() {
+  const p = readyProof(); if (!p || nudged.has(p.hop)) return; nudged.add(p.hop);
+  toast(`<b>Ray</b> · ${esc(p.ready || 'Two of my cards fit together now. Time for the case board.')}`, 7000);
+}
 function updHud() {
   if (!G) return; const c = chap();
+  $('bBoard').classList.toggle('ready', !!readyProof());
   $('chapter').innerHTML = `${esc(c.title)} <b>${esc(c.sub || '')}</b>`;
   $('cash').textContent = money(G.cash);
   $('bDoyle').classList.toggle('used', G.doyle.includes(c.id));
@@ -417,7 +429,7 @@ function flashStamp(ms) { $('stamp').classList.add('on'); setTimeout(() => $('st
 let mapRaf = 0;
 function showMap() {
   if (!G) return;
-  sceneOff(); closeBox(); show('map'); music('city-map'); rain(.05); updHud();
+  sceneOff(); closeBox(); show('map'); music('city-map'); rain(.05); updHud(); setTimeout(nudgeBoard, 600);
   const iw = 1920, ih = 1080, sc = Math.max(innerWidth / iw, innerHeight / ih), fit = Math.min(innerWidth / iw, (innerHeight - 10) / ih);
   const s = innerWidth < 700 ? sc : Math.max(fit, sc * .9);
   const w = iw * s, h = ih * s, mw = $('mapwrap'); mw.style.width = w + 'px'; mw.style.height = h + 'px';
@@ -704,7 +716,7 @@ function viewer(l, v) {
     ${v.cards.map(id => `<div class="slip ${v.k}">${cardBody(id)}</div>`).join('')}
     <div class="row"><button id="pOk" class="gold">Back to the scene</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
-  $('pOk').onclick = () => { $('panel').classList.remove('on'); dock(); };
+  $('pOk').onclick = () => { $('panel').classList.remove('on'); dock(); updHud(); nudgeBoard(); };
 }
 
 // ---------------------------------------------------------------- interviews
@@ -758,14 +770,14 @@ async function caught(stId, evId, fromBoard) {
   $('stamp').textContent = 'LIE CAUGHT'; flashStamp(1500);
   const e = card(evId), dc = $('decode'); dc.innerHTML = ''; const sp = document.createElement('div'); dc.appendChild(sp); dc.classList.add('on');
   roll(sp, e.kind === 'chain' ? `${e.t} \u00B7 ${e.amt} \u00B7 ${LOCS[e.loc].name}` : `${e.book} \u00B7 ${e.t} \u00B7 ${e.text}`, 900);
-  setTimeout(() => dc.classList.remove('on'), 2300);
+  // the evidence stays up through the whole confession, so there's time to read it
   (st.lie.set || []).forEach(f => F.add(f)); (st.lie.cards || []).forEach(id => pinCard(id, true));
   if (fromBoard) renderBoard();
   await sleep(1300);
-  const back = () => { if (fromBoard) { renderBoard(); toast('New questions open up. Go talk to ' + esc(shortOf(st.who)) + ' again.'); } else menu(st.who); };
+  const back = () => { dc.classList.remove('on'); updHud(); if (fromBoard) { renderBoard(); toast('New questions open up. Go talk to ' + esc(shortOf(st.who)) + ' again.'); } else menu(st.who); };
   run(st.lie.confess, back, st.who);
 }
-function endTalk() { talking = null; ownerHide(); dock(); }
+function endTalk() { talking = null; ownerHide(); dock(); updHud(); nudgeBoard(); }
 
 // ---------------------------------------------------------------- informants and Doyle
 function tipTalk(c) {
@@ -797,6 +809,10 @@ let bSel = null, glossOn = null;
 function board() {
   $('board').classList.add('on'); bSel = null; glossOn = null;
   renderBoard(); calcMsg();
+  // a white string the player already tied between the right two cards turns gold
+  // as soon as the witness in the way is dealt with: no need to tie it twice
+  const p = readyProof();
+  if (p && G.theory.includes(pairKey(p.a, p.b))) setTimeout(() => combine(p.a, p.b), 700);
 }
 function colOf(id) {
   if (id.startsWith('note:')) return 'notes';
@@ -892,7 +908,7 @@ function combine(a, b) {
       G.proven.push({ hop: pr.hop, a: pr.a, b: pr.b }); G.theory = G.theory.filter(k => k !== pairKey(a, b)); saveG();
       sting('sting-short', .45); $('stamp').textContent = 'HOP ' + pr.hop + ' PROVEN'; flashStamp(1600);
       $('bcalc').innerHTML = `<b>${esc(S.hops[pr.hop].label)} proven.</b> ${esc(pr.why)}`;
-      renderBoard(); setTimeout(checkChapter, 1900);
+      renderBoard(); updHud(); setTimeout(checkChapter, 1900);
     } else $('bcalc').innerHTML = `Already proven. ${esc(pr.why)}`;
     return;
   }

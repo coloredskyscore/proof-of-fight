@@ -12,7 +12,8 @@
 //   lines        = [{ f: face 0 neutral / 1 nervous / 2 smug or stern, t: text, nerv: stutter, stmt: pins a statement,
 //                     card: pins a card, set: [flags], ray: Ray's thought shown under the line }]
 //   topics       = [{ id, q, need: flag or [flags], lines }]. Flags: 'caught:<stmt>', 'seen:<card>', 'ch:<chapter id>', or any name.
-//   proofs       = [{ a, b, hop, why, need, blocked }]: dragging card a onto card b (either way) proves the hop (gold string)
+//   proofs       = [{ a, b, hop, why, need, blocked, ready }]: dragging card a onto card b (either way) proves the hop (gold string);
+//                  ready = Ray's nudge once the proof can be made (need met, both cards pinned) but isn't yet
 //                  once the need flags are met; before that it pins white string and shows `blocked`.
 window.CS_STORY = {
   cashPerChapter: 100,
@@ -67,6 +68,7 @@ window.CS_STORY = {
 
   proofs: [
     { a: 'h1', b: 'b1', hop: 1, need: 'caught:s_danny', why: 'The call from room 6B ran from 2:10 to 2:14 AM. Your approval was signed at 2:14 AM. Same four minutes, and Danny admits the line lit up.',
+      ready: 'That call from Room 6B, and the 2:14 transfer. Those two belong together. Time for the case board.',
       blocked: 'The times line up, but it won’t hold yet: the bellhop swears nobody on the sixth floor called out. Talk to him at the Starlight.' }
   ],
 
