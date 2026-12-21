@@ -316,8 +316,9 @@ function opening(done) {
   const P = [
     { part: 'Three years ago', html: `<div class="black"></div>`, caps: [{ k: 'ray', t: 'Three years ago, something awful happened to me.' }],
       next: { html: img('bg/city-map.webp', 50, 45), caps: [{ k: 'ray', t: 'This city runs on two things: rain, and other people\u2019s money.' }] } },
-    { html: img('det/ray-call.webp', 62, 30) + `<div class="sig"><i>HALCYON \u00B7 SECURE CHECK</i><pre>${sigLines}</pre><span class="ok">APPROVED</span></div>`, caps: [{ k: 'voice', t: 'Just sign right there, friend. Easy does it.' }],
-      on: el => { later(foghorn, 300); later(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3600); } },
+    { html: img('det/ray-call.webp', 62, 30) + `<div class="sig"><i>HALCYON \u00B7 SECURE CHECK</i><pre>${sigLines}</pre><span class="ok">APPROVED</span></div>`, caps: [{ k: 'ray', t: 'Two in the morning, the phone rang. Halcyon, where I kept my life savings. Suspicious activity on my account, they said. Could I verify a few details?' }, { k: 'voice', t: 'Just sign right there, friend. Easy does it.',
+        on: el => { el.querySelector('.sig').classList.add('on'); later(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3600); } }],
+      on: () => later(foghorn, 300) },
     { html: `<div class="laptop"><div class="scr"><i>HALCYON \u00B7 YOUR ACCOUNT</i><b class="bal">140,000.00</b><span class="cur">USDC</span><u class="clk">2:14 AM</u></div></div>`, caps: [], hold: 5200,
       on: el => { music(null); const b = el.querySelector('.bal'), c = el.querySelector('.clk'), t0 = performance.now(), dur = 4200;
         const step = now => { const k = Math.min(1, (now - t0) / dur), v = 140000 * Math.pow(1 - k, 1.6); b.textContent = v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); c.textContent = `2:${14 + Math.min(4, Math.floor(k * 4.2))} AM`; if (k < 1 && el.isConnected) requestAnimationFrame(step); else b.classList.add('zero'); };
@@ -325,6 +326,7 @@ function opening(done) {
     { html: img('det/ray-shock.webp', 60, 30, 'slow'), caps: [{ k: 'ray', t: 'My stomach dropped forty floors. Four minutes, and everything I\u2019d saved was gone.' }], on: () => lowNote() },
     { html: `<div class="opnews"><i>THE EVENING LEDGER \u00B7 CITY DESK</i><b>Local resident loses life savings in four minutes</b><p>Police say the call came from \u201Csupport\u201D. Halcyon declined to comment.</p></div>`, caps: [{ k: 'ray', t: 'The police shrugged. Halcyon sent an automated email: \u201CWe\u2019re sorry for any inconvenience.\u201D' }], on: () => paperSfx() },
     { html: img('det/ray-couch.webp', 30, 40), caps: [{ k: 'ray', t: 'For a month I didn\u2019t leave that couch.' }], on: () => { music('case-cold'); rain(.1); }, fade: 1 },
+    { html: `<div class="black"></div>`, caps: [{ k: 'ray', t: 'But sitting there wasn\u2019t going to bring it back. Somebody out there had my savings. Somebody had to go find them.' }] },
     { part: 'Learning the chain', html: img('det/ray-title.webp', 66, 30), caps: [{ k: 'ray', t: 'Then I got angry. I learned to read the chain, one transaction at a time.' }], on: () => { music('city-map'); rain(.06); } },
     { html: img('bg/docks-bridge.webp', 55, 50) + `<svg class="optrail" viewBox="0 0 1000 562" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="otg" x1="0" x2="1"><stop offset="0" stop-color="#d4a843"/><stop offset=".7" stop-color="#d4a843"/><stop offset="1" stop-color="#d4a843" stop-opacity="0"/></linearGradient></defs><path pathLength="1" d="M-20,520 C160,470 260,430 380,400 S560,360 640,350"/></svg>`,
       caps: [{ k: 'ray', t: 'I followed my crypto all the way here. And here I lost it.' }], on: () => later(foghorn, 900) },
@@ -333,10 +335,10 @@ function opening(done) {
     { html: `<div class="opface">${img('ch/doyle-neutral.webp', 50, 20, 'portrait')}</div>`, caps: [{ k: 'ray', t: 'Agent Frank Doyle came knocking after that. He has the badge, I have the chain.' }, { k: 'ray', t: 'We don\u2019t like each other much. We work together anyway.' }], fade: 1, onEnd: () => music(null) },
     { part: 'Back to today', html: `<div class="opcard"><b>Back to today.</b><span>Monday, 10:15 PM.</span></div>`, caps: [], hold: 2600, on: () => { rain(.08); for (let i = 0; i < 3; i++) later(clockTick, 400 + i * 1000); },
       next: { html: img('det/ray-desk.webp', 50, 35), caps: [], hold: 3400, on: () => { for (let i = 0; i < 3; i++) later(clockTick, i * 1000); } } },
-    { html: img('det/ray-desk.webp', 50, 35, 'dim') + `<div class="alert"><i>WATCH ALERT</i><b>Old wallet \u00B7 Sent 12 USDC</b><span class="ad"></span><u>Mon 10:15 PM</u></div>`, caps: [{ k: 'think', t: 'That wallet\u2019s been dead for three years.' }],
+    { html: img('det/ray-desk.webp', 50, 35, 'dim') + `<div class="alert"><i>WATCH ALERT</i><b>Old wallet \u00B7 Sent 12 USDC</b><span class="ad"></span><u>Mon 10:15 PM</u></div>`, caps: [{ k: 'think', t: 'That wallet\u2019s been dead for three years\u2026 and it just moved!' }],
       on: el => { buzz(); later(() => sting('sting-short', .55), 500); later(() => roll(el.querySelector('.ad'), short(addr).replace('\u2026', '\u2026'), 1600), 700); later(() => el.querySelector('.alert').classList.add('on'), 50); } },
-    { html: img('det/ray-shock.webp', 58, 28, 'close'), caps: [{ k: 'think', t: 'Somebody\u2019s still out there. And they just got careless.' }], on: () => lowNote() },
-    { html: `<div class="opface">${img('ch/doyle-smug.webp', 50, 20, 'portrait')}<div class="phone">\u260E</div></div>`, caps: [{ k: 'ray', who: 'Ray', t: 'Your old wallet just woke up.' }, { k: 'doyle', who: 'Doyle', t: 'My office. Eight sharp.' }], on: () => dialTone(), onEnd: () => sting('sting-short', .4) }
+    { html: img('det/ray-scent.webp', 58, 40, 'close'), caps: [{ k: 'think', t: 'Somebody\u2019s still out there. And they just got careless.' }], on: () => lowNote() },
+    { html: `<div class="opface">${img('ch/doyle-smug.webp', 50, 20, 'portrait')}<div class="phone">\u260E</div></div>`, caps: [{ k: 'ray', who: 'Ray', t: 'Doyle, it\u2019s Ray. The wallet that took my savings three years ago just moved.' }, { k: 'doyle', who: 'Doyle', t: 'Moved where? \u2026Forget it, I wouldn\u2019t follow it anyway. My office. Eight sharp.' }], on: () => dialTone(), onEnd: () => sting('sting-short', .4) }
   ];
   // flatten "next" shots (a second picture inside the same beat)
   const shots = []; P.forEach(p => { shots.push(p); if (p.next) shots.push(p.next); });
@@ -350,7 +352,7 @@ function opening(done) {
     typing = setInterval(() => { i += store.fast ? 3 : 1; cap.innerHTML = capHtml(cp, cp.t.slice(0, i)); if (i % 3 === 0 && cp.k !== 'think') tick(pitch, cp.k === 'voice'); if (i >= cp.t.length) { clearInterval(typing); typing = null; then(); } }, cp.k === 'voice' ? 52 : 40);
   };
   const ready = () => $('opNext').classList.add('on');
-  const showCap = () => { const s = shots[k]; $('opNext').classList.remove('on'); typeCap(s.caps[c], ready); };
+  const showCap = () => { const s = shots[k], cp = s.caps[c]; $('opNext').classList.remove('on'); if (cp.on) cp.on(st.querySelector('.op.on') || st.lastChild); typeCap(cp, ready); };
   const nextShot = () => {
     clearTimeout(autoT); const prev = shots[k]; if (prev && prev.onEnd) prev.onEnd();
     k++; c = 0;
