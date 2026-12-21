@@ -333,4 +333,4 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .mk .s-done{color:#cfc9bb;background:rgba(0,0,0,.8);border:1px solid rgba(236,232,223,.35)}
 .mk.checked i::after{content:none}
 .mk.checked i{opacity:.6}
-.mk.todo i::before{width:11px;height:11px}
+.mk.todo i::before{content:none}
