@@ -343,7 +343,7 @@ function opening(done) {
   const P = [
     { part: 'Three years ago', html: `<div class="black"></div>`, caps: [{ k: 'ray', t: 'Three years ago, something awful happened to me.' }],
       next: { html: img('bg/city-map.webp', 50, 45), caps: [{ k: 'ray', t: 'This city runs on two things: rain, and other people\u2019s money.' }] } },
-    { html: img('det/ray-call.webp', 62, 30) + `<div class="sig"><i>HALCYON \u00B7 SECURE CHECK</i><pre>${sigLines}</pre><span class="ok">APPROVED</span></div>`, caps: [{ k: 'ray', t: 'Two in the morning, the phone rang. Halcyon, where I kept my life savings. Suspicious activity on my account, they said. Could I verify a few details?' }, { k: 'voice', t: 'Just sign right there, friend. Easy does it.',
+    { html: img('det/ray-call.webp', 62, 30) + `<div class="sig"><div class="tb"><i>HALCYON \u00B7 SECURE CHECK</i><b><s>\u2013</s><s>\u25A1</s><s>\u00D7</s></b></div><div class="sb"><pre>${sigLines}</pre></div><span class="ok">APPROVED</span></div>`, caps: [{ k: 'ray', t: 'Two in the morning, the phone rang. Halcyon, where I kept my life savings. Suspicious activity on my account, they said. Could I verify a few details?' }, { k: 'voice', t: 'Just sign right there, friend. Easy does it.',
         on: el => { el.querySelector('.sig').classList.add('on'); later(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3600); } }],
       on: () => later(foghorn, 300) },
     { html: `<div class="laptop"><div class="scr"><i>HALCYON \u00B7 YOUR ACCOUNT</i><b class="bal">140,000.00</b><span class="cur">USDC</span><u class="clk">2:14 AM</u></div></div>`, caps: [], hold: 5200,
@@ -354,7 +354,19 @@ function opening(done) {
     { html: `<div class="opnews"><i>THE EVENING LEDGER \u00B7 CITY DESK</i><b>Local resident loses life savings in four minutes</b><p>Police say the call came from \u201Csupport\u201D. Halcyon declined to comment.</p></div>`, caps: [{ k: 'ray', t: 'The police shrugged. Halcyon sent an automated email: \u201CWe\u2019re sorry for any inconvenience.\u201D' }], on: () => paperSfx() },
     { html: img('det/ray-couch.webp', 30, 40), caps: [{ k: 'ray', t: 'For a month I didn\u2019t leave that couch.' }], on: () => { music('case-cold'); rain(.1); }, fade: 1 },
     { html: `<div class="black"></div>`, caps: [{ k: 'ray', t: 'But sitting there wasn\u2019t going to bring it back. Somebody out there had my savings. Somebody had to go find them.' }] },
-    { part: 'Learning the chain', html: img('det/ray-title.webp', 66, 30), caps: [{ k: 'ray', t: 'Then I got angry. I learned to read the chain, one transaction at a time.' }, { k: 'ray', t: 'Every time crypto moves from one wallet to the next, that\u2019s a hop. Line the hops up and you\u2019ve got a trail.' }], on: () => { music('city-map'); rain(.06); } },
+    { part: 'Learning the chain', html: img('det/ray-title.webp', 66, 30), caps: [{ k: 'ray', t: 'Then I got angry. I learned to read the chain, one transaction at a time.' }], on: () => { music('city-map'); rain(.06); } },
+    // a mock case board: three records tied with gold string, so the player meets hops and the board before the game uses them
+    { html: (() => {
+        const cards = [['2:14 AM', 'Wallet A', 'Wallet B'], ['2:20 AM', 'Wallet B', 'Wallet C'], ['2:31 AM', 'Wallet C', 'Wallet D']]
+          .map(([t, a, b], i) => `<div class="obc c${i}"><u></u><i>CHAIN \u00B7 3 yrs ago \u00B7 ${t}</i><b>140,000 USDC</b><span>${a} \u2192 ${b}</span></div>`).join('');
+        const tie = (d, cls) => `<path class="${cls}" pathLength="1" d="${d}"/>`;
+        return `<div class="opboard">${cards}
+          <svg class="wide" viewBox="0 0 100 32">${tie('M17,13.4 C28,1.5 39,1.5 50,13.4', 's1')}${tie('M50,13.4 C61,1.5 72,1.5 83,13.4', 's2')}</svg>
+          <svg class="tall" viewBox="0 0 75 100">${tie('M66,15 C73.5,24 73.5,39 66,48', 's1')}${tie('M66,48 C73.5,57 73.5,72 66,81', 's2')}</svg>
+          <em class="h1">HOP 1</em><em class="h2">HOP 2</em></div>`;
+      })(),
+      caps: [{ k: 'ray', t: 'Every time crypto moves from one wallet to the next, that\u2019s a hop.' }, { k: 'ray', t: 'Pin up each record, tie them together with string, and the hops line up into a trail. Follow it far enough and it leads to whoever has your crypto.' }],
+      on: () => { pinSfx(); later(pinSfx, 450); later(pinSfx, 900); } },
     { html: img('bg/docks-bridge.webp', 55, 50) + `<svg class="optrail" viewBox="0 0 1000 562" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="otg" x1="0" x2="1"><stop offset="0" stop-color="#d4a843"/><stop offset=".7" stop-color="#d4a843"/><stop offset="1" stop-color="#d4a843" stop-opacity="0"/></linearGradient></defs><path pathLength="1" d="M-20,520 C160,470 260,430 380,400 S560,360 640,350"/></svg>`,
       caps: [{ k: 'ray', t: 'I followed my crypto all the way here. And here I lost it.' }], on: () => later(foghorn, 900) },
     { html: `<div class="oppair"><div class="photo"><img src="${A}det/ray-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Mrs. Pell got the same call. This time the trail didn\u2019t go cold. Agent Doyle made the arrest.</p></div></div>`,
