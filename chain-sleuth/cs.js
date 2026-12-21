@@ -1,310 +1,78 @@
-// Chain Sleuth, first playable (Dec 19, 2026). One generated daily case, end to end.
+// Chain Sleuth story engine (PR 1, Dec 2026). Story data lives in story.js; this file only knows how to play it.
 // Design doc: the "Chain Sleuth design" Claude Doc. Everything here is fictional.
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
 const A = 'a/';
+const S = window.CS_STORY;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const Q = new URLSearchParams(location.search);
+
+// The room depth effect is on trial. Set DEPTH_ON to false to turn it off everywhere
+// (?depth=0 or the Settings switch also turn it off, for side-by-side testing).
+const DEPTH_ON = true;
 
 // ---------------------------------------------------------------- storage
-const KEY = 'chainSleuth1';
-const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
-store.played = store.played || {};
+const KEY = 'chainSleuth2';
+let store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
 store.vol = store.vol || { music: 0.7, sfx: 0.8 };
-store.tut = store.tut || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const depthOn = () => DEPTH_ON && Q.get('depth') !== '0' && store.depth !== false;
+function freshGame() {
+  return { ch: 0, flags: [], cards: [], pos: {}, theory: [], proven: [], verdicts: {}, cash: 0, paid: [], visited: [], opened: [], asked: [], tipped: [], doyle: [], done: [], started: [] };
+}
+let G = null; // the saved story state, live
+let F = new Set(); // flags, mirrored into G.flags on save
+const saveG = () => { if (!G) return; G.flags = [...F]; store.game = G; save(); };
+const has = f => !f || (Array.isArray(f) ? f.every(x => F.has(x)) : F.has(f));
 
-// ---------------------------------------------------------------- data
+// ---------------------------------------------------------------- places and people
 // Map positions are % of the city map. Scene spots are fractions of the background:
 // spot = where a resident stands (x centre, y = counter line that hides the lower body, h = visible height).
 // inf = where an informant stands or sits (x centre, y = feet, h = full height of a standing person).
 const LOCS = {
-  tower: { name: 'Halcyon Tower', type: 'theft', bg: 'halcyon-tower', map: [30, 41], res: 'kenji', spot: { x: .845, y: .642, h: .13 }, vis: .96, sharp: 1, fg: { src: 'halcyon-tower-fg.png', box: [1515, 620, 1730, 715] }, inf: { x: .435, y: .688, h: .165 }, infAt: { agnes: { x: .56, y: .688, h: .165 } }, rain: 0 },
-  hotel: { name: 'Starlight Hotel', type: 'theft', bg: 'starlight-hotel', map: [59, 24], res: 'danny', spot: { x: .37, y: .91, h: .6 }, full: { img: 'danny-full', w: 329 }, inf: { x: .66, y: .585, h: .24 }, infAt: { rosie: { x: .614, y: .585, h: .24 }, pip: { x: .66, y: .585, h: .204 }, eddie: { x: .66, y: .585, h: .264 } }, rain: 0 },
-  ticker: { name: 'Ticker Bar', type: 'swap', bg: 'ticker-bar', map: [21, 22], res: 'mags', spot: { x: .16, y: .527, h: .2115 }, vis: 1, sharp: 1, inf: { x: .63, y: .92, h: .52 }, infAt: { eddie: { x: .63, y: .92, h: .598 } }, rain: 0 },
-  laundromat: { name: 'Ninth St. Laundromat', type: 'wash', bg: 'laundromat', map: [14, 53], res: 'sal', spot: { x: .694, y: .555, h: .221 }, vis: .96, sharp: 1, inf: { x: .4, y: .74, h: .4 }, infAt: { bones: { x: .42, y: .76, h: .42 }, agnes: { x: .4, y: .74, h: .34 } }, rain: 1, depth: true },
-  bridge: { name: 'Docks Bridge', type: 'wash', bg: 'docks-bridge', map: [50, 46], res: 'tomas', spot: { x: .805, y: .715, h: .185 }, full: { img: 'tomas-full', w: 378 }, inf: { x: .2, y: .83, h: .4 }, infAt: { hollis: { x: .2, y: .83, h: .368 } }, rain: 2 },
-  deli: { name: "Benny's Deli", type: 'off', bg: 'bennys-deli', map: [69, 42], res: 'benny', spot: { x: .55, y: .69, h: .44 }, full: { img: 'benny-full', w: 403 }, inf: { x: .8, y: .82, h: .36 }, infAt: { hollis: { x: .8, y: .835, h: .467 }, eddie: { x: .8, y: .82, h: .59 } }, rain: 0 },
-  bank: { name: 'Union Bank', type: 'off', bg: 'union-bank', map: [82, 27], res: 'hale', spot: { x: .384, y: .537, h: .11 }, vis: .96, sharp: 1, fg: { src: 'union-bank-fg.png', box: [660, 515, 800, 582] }, inf: { x: .14, y: .93, h: .56 }, infAt: { pip: { x: .14, y: .93, h: .392 }, agnes: { x: .14, y: .93, h: .476 } }, rain: 0 },
-  casino: { name: 'Gilded Ace Casino', type: 'cash', bg: 'gilded-ace-casino', map: [84, 54], res: 'lou', spot: { x: .858, y: .556, h: .15 }, vis: .96, sharp: 1, fg: { src: 'gilded-ace-casino-fg.png', box: [1382, 259, 1900, 621] }, inf: { x: .935, y: .826, h: .374 }, infAt: { eddie: { x: .672, y: .632, h: .24, fg: { src: 'gilded-ace-rope-fg.png', box: [1215, 575, 1395, 820] } } }, rain: 0 },
-  pier: { name: 'Pier 9', type: 'cash', bg: 'pier-9', map: [47, 83], res: 'brandt', spot: { x: .36, y: .633, h: .24 }, full: { img: 'brandt-full', w: 403 }, inf: { x: .6, y: .72, h: .3 }, infAt: { hollis: { x: .6, y: .72, h: .324 }, rosie: { x: .09, y: .695, h: .261 }, bones: { x: .56, y: .75, h: .308 } }, rain: 2 }
+  tower: { name: 'Halcyon Tower', bg: 'halcyon-tower', map: [30, 41], spot: { x: .845, y: .642, h: .13 }, vis: .96, sharp: 1, fg: { src: 'halcyon-tower-fg.png', box: [1515, 620, 1730, 715] }, inf: { x: .435, y: .688, h: .165 }, infAt: { agnes: { x: .56, y: .688, h: .165 } }, rain: 0, blurb: 'The Halcyon exchange. Glass, marble and a night desk.' },
+  hotel: { name: 'Starlight Hotel', bg: 'starlight-hotel', map: [59, 24], spot: { x: .37, y: .91, h: .6 }, full: { danny: { img: 'danny-full', w: 329 } }, inf: { x: .66, y: .585, h: .24 }, infAt: { rosie: { x: .614, y: .585, h: .24 }, pip: { x: .66, y: .585, h: .204 }, eddie: { x: .66, y: .585, h: .264 } }, rain: 0, blurb: 'A faded art-deco lobby and a bell desk.' },
+  ticker: { name: 'Ticker Bar', bg: 'ticker-bar', map: [21, 22], spot: { x: .16, y: .527, h: .2115 }, vis: 1, sharp: 1, inf: { x: .63, y: .92, h: .52 }, infAt: { eddie: { x: .63, y: .92, h: .598 } }, rain: 0, blurb: 'Where coins get swapped. The ticker never sleeps.' },
+  laundromat: { name: 'Ninth St. Laundromat', bg: 'laundromat', map: [14, 53], spot: { x: .694, y: .555, h: .221 }, vis: .96, sharp: 1, inf: { x: .4, y: .74, h: .4 }, infAt: { bones: { x: .42, y: .76, h: .42 }, agnes: { x: .4, y: .74, h: .34 } }, rain: 1, depth: true, blurb: 'Washes shirts, and crypto, in little loads.' },
+  bridge: { name: 'Docks Bridge', bg: 'docks-bridge', map: [50, 46], spot: { x: .805, y: .715, h: .185 }, full: { tomas: { img: 'tomas-full', w: 378 } }, inf: { x: .2, y: .83, h: .4 }, infAt: { hollis: { x: .2, y: .83, h: .368 } }, rain: 2, blurb: 'Iron drawbridge, a toll booth and fog.' },
+  deli: { name: "Benny's Deli", bg: 'bennys-deli', map: [69, 42], spot: { x: .55, y: .69, h: .44 }, full: { benny: { img: 'benny-full', w: 403 } }, inf: { x: .8, y: .82, h: .36 }, infAt: { hollis: { x: .8, y: .835, h: .467 }, eddie: { x: .8, y: .82, h: .59 } }, rain: 0, blurb: 'Pickles up front. A cash desk in the back.' },
+  bank: { name: 'Union Bank', bg: 'union-bank', map: [82, 27], spot: { x: .384, y: .537, h: .11 }, vis: .96, sharp: 1, fg: { src: 'union-bank-fg.png', box: [660, 515, 800, 582] }, inf: { x: .14, y: .93, h: .56 }, infAt: { pip: { x: .14, y: .93, h: .392 }, agnes: { x: .14, y: .93, h: .476 } }, rain: 0, blurb: 'Teller cages, brass bars, and a sign asking for ID.' },
+  casino: { name: 'Gilded Ace Casino', bg: 'gilded-ace-casino', map: [84, 54], spot: { x: .858, y: .556, h: .15 }, vis: .96, sharp: 1, fg: { src: 'gilded-ace-casino-fg.png', box: [1382, 259, 1900, 621] }, inf: { x: .935, y: .826, h: .374 }, infAt: { eddie: { x: .672, y: .632, h: .24, fg: { src: 'gilded-ace-rope-fg.png', box: [1215, 575, 1395, 820] } } }, rain: 0, blurb: 'Felt tables, a chandelier and a cage window.' },
+  pier: { name: 'Pier 9', bg: 'pier-9', map: [47, 83], spot: { x: .36, y: .633, h: .24 }, full: { brandt: { img: 'brandt-full', w: 403 } }, inf: { x: .6, y: .72, h: .3 }, infAt: { hollis: { x: .6, y: .72, h: .324 }, rosie: { x: .09, y: .695, h: .261 }, bones: { x: .56, y: .75, h: .308 } }, rain: 2, blurb: 'Cranes, containers, and Thursday’s ship.' }
 };
 const LOC_IDS = Object.keys(LOCS);
-// one line per place for the map hover card
-const BLURB = { tower: 'The Halcyon exchange. Big wallets and a night desk.', hotel: 'Rich guests, room safes and laptops left open.', ticker: 'Where coins get swapped. The ticker never sleeps.', laundromat: 'Cleans crypto in little loads. The crypto ATM in back pays out cash.', bridge: 'Carries crypto across to the other side of town.', deli: 'Crypto in, cash out over the counter, no questions asked.', bank: 'Crypto in, cash out. Ms. Hale keeps the books.', casino: 'Chips for cash. Big cash disappears here.', pier: 'The 6 AM ship. Cash leaves town on it.' };
 // where each face sits in its portrait (x, top of head), for the small caller portrait
 const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.456, .111], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
 // w = width of the face images at 1100px tall; pitch = typewriter tick
 const CH = {
-  sal: { name: 'Sal', w: 746, pitch: 170, greet: "We're closed. Unless you got quarters, beat it." },
-  kenji: { name: 'Kenji Mori', w: 763, pitch: 300, greet: 'The tower is closed to visitors. Make it quick.', theftGreet: 'Agent Doyle said someone would come. You are the one he sent?' },
-  danny: { name: 'Danny Peele', w: 674, pitch: 430, greet: 'Evening! Luggage, a cab, or trouble? I do all three.', theftGreet: 'You must be the one Agent Doyle sent. Mr. Park has been pacing the lobby all night, poor guy.' },
-  mags: { name: 'Mags Delaney', w: 672, pitch: 360, greet: "What'll it be? And don't say information, that's extra." },
-  tomas: { name: 'Old Tomas', w: 841, pitch: 135, greet: 'Toll is a nickel, friend. Questions are free. For now.' },
-  benny: { name: 'Benny Kalinsky', w: 827, pitch: 115, greet: "Kitchen's closed. Pickles I got. What else you want?" },
-  hale: { name: 'Ms. Hale', w: 760, pitch: 390, greet: 'The bank is closed. State your business, briefly.', third: 'stern' },
-  lou: { name: 'Lou Castellano', w: 721, pitch: 190, greet: 'Friend! Table, drink, or a quiet word?' },
-  brandt: { name: 'Capt. Carl Brandt', w: 884, pitch: 95, greet: 'Ship leaves at dawn. Make it quick.' },
-  theo: { name: 'Theo Park', w: 704, pitch: 330, greet: '' },
-  nadia: { name: 'Nadia Voss', w: 738, pitch: 280, greet: '' },
-  doyle: { name: 'Agent Frank Doyle', w: 758, pitch: 160, greet: '' }
+  sal: { name: 'Sal', w: 746, pitch: 170 },
+  kenji: { name: 'Kenji Mori', short: 'Kenji', w: 763, pitch: 300 },
+  danny: { name: 'Danny Peele', short: 'Danny', w: 674, pitch: 430 },
+  mags: { name: 'Mags Delaney', short: 'Mags', w: 672, pitch: 360 },
+  tomas: { name: 'Old Tomas', short: 'Tomas', w: 841, pitch: 135 },
+  benny: { name: 'Benny Kalinsky', short: 'Benny', w: 827, pitch: 115 },
+  hale: { name: 'Ms. Hale', w: 760, pitch: 390, third: 'stern' },
+  lou: { name: 'Lou Castellano', short: 'Lou', w: 721, pitch: 190 },
+  brandt: { name: 'Capt. Carl Brandt', short: 'the Captain', w: 884, pitch: 95 },
+  theo: { name: 'Theo Park', short: 'Theo', w: 704, pitch: 330 },
+  nadia: { name: 'Nadia Voss', short: 'Nadia', w: 738, pitch: 280 },
+  doyle: { name: 'Agent Frank Doyle', short: 'Doyle', w: 758, pitch: 160 },
+  ray: { name: 'Ray', pitch: 200 }
 };
 // sc = height relative to a standing person (sitting, kids, the dog)
 const INF = {
-  hollis: { name: 'Hollis', price: 10, sc: .58, w: 890, cw: 880, quirk: 'Always right about what happened. Always an hour off on the time.' },
-  rosie: { name: 'Rosie', price: 20, sc: 1, w: 378, cw: 795, quirk: 'Knows who went where. Never how much.' },
-  pip: { name: 'Pip', price: 20, sc: .72, w: 689, cw: 719, quirk: 'Knows amounts exactly, but always from one stop earlier.' },
-  eddie: { name: 'Slick Eddie', price: 20, sc: 1, w: 421, cw: 638, quirk: 'Half his tip is true, half is planted. Pay double and he says which.' },
-  agnes: { name: 'Agnes', price: 40, sc: 1, w: 714, cw: 729, quirk: 'Finds what people threw away. Always genuine.' },
-  bones: { name: 'Bones', price: 0, sc: .36, w: 591, cw: 793, quirk: 'Free. Finds one thing someone dropped. Always genuine, never explained.' }
+  hollis: { name: 'Hollis', sc: .58, w: 890, cw: 880, quirk: 'Always right about what happened. Always an hour off on the time.' },
+  rosie: { name: 'Rosie', sc: 1, w: 378, cw: 795, quirk: 'Knows who went where. Never how much.' },
+  pip: { name: 'Pip', sc: .72, w: 689, cw: 719, quirk: 'Knows amounts exactly, but always from one stop earlier.' },
+  eddie: { name: 'Slick Eddie', sc: 1, w: 421, cw: 638, quirk: 'Half his tip is true, half is planted. Pay double and he says which.' },
+  agnes: { name: 'Agnes', sc: 1, w: 714, cw: 729, quirk: 'Finds what people threw away. Always genuine.' },
+  bones: { name: 'Bones', sc: .36, w: 591, cw: 793, quirk: 'Free. Finds one thing someone dropped each chapter. Always genuine, never explained.' }
 };
-const COURIERS = ['Vince Marlow', 'Dot Kessler', 'Sonny Abate', 'Lefty Byrne', 'Marty Kowal', 'Edie Novak', 'Rocco Lind', 'Frankie Dale', 'Nell Burrows', 'Gus Petrakis', 'Ivy Calder', 'Moe Tanaka', 'Hank Ruiz', 'Lil Duffy'];
-const OBJ = { tower: 'a Halcyon Tower visitor badge', hotel: 'a Starlight Hotel key card', ticker: 'a Ticker Bar coaster', laundromat: 'a laundromat token', bridge: 'a Docks Bridge toll ticket', deli: "a Benny's Deli cash band", bank: 'a Union Bank deposit slip', casino: 'a Gilded Ace chip', pier: 'a Pier 9 cargo tag' };
-// getDay(): 0 = Sunday
-const DIFF = [
-  { day: 'Sunday', h: 10, stops: 6, liars: 2, herr: 2, fake: true, inf: 3 },
-  { day: 'Monday', h: 8, stops: 4, liars: 1, herr: 0, inf: 2 },
-  { day: 'Tuesday', h: 8, stops: 4, liars: 1, herr: 1, inf: 2 },
-  { day: 'Wednesday', h: 8, stops: 5, liars: 1, herr: 1, inf: 2 },
-  { day: 'Thursday', h: 8, stops: 5, liars: 2, herr: 1, inf: 2 },
-  { day: 'Friday', h: 10, stops: 6, liars: 2, herr: 1, inf: 3 },
-  { day: 'Saturday', h: 10, stops: 6, liars: 2, herr: 2, inf: 3 }
-];
-const PRICE = { ETH: 3000, BTC: 60000, SOL: 150, USDC: 1 };
-const NAMES = { ray: ['Ray'], vivian: ['Vivian'] };
-const EPOCH = new Date(2026, 11, 19); // Case #1
-
-// ---------------------------------------------------------------- helpers
-function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const dayKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-const caseNo = d => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5) + 1;
-function fmtT(t) { // minutes after 6 PM
-  let m = ((18 * 60 + Math.round(t)) % 1440 + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60;
-  return `${(h % 12) || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-}
+const nameOf = w => (CH[w] && CH[w].name) || (INF[w] && INF[w].name) || w;
+const shortOf = w => (CH[w] && (CH[w].short || CH[w].name)) || (INF[w] && INF[w].name) || w;
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
-function amt(a, c) {
-  if (c === 'USDC') return money(a).slice(1) + ' USDC';
-  const d = c === 'BTC' ? 2 : c === 'ETH' ? 1 : 0;
-  return a.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' ' + c;
-}
-const rnd = (a, c) => { const d = c === 'BTC' ? 100 : c === 'ETH' ? 10 : 1; return Math.round(a * d) / d; };
-
-// ---------------------------------------------------------------- the case generator
-function makeCase(date, practice) {
-  const no = caseNo(date), R = rng(no * 7919 + 13);
-  const pick = a => a[Math.floor(R() * a.length)], rint = (a, b) => a + Math.floor(R() * (b - a + 1));
-  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const hex = () => { let s = ''; for (let i = 0; i < 40; i++) s += '0123456789abcdef'[Math.floor(R() * 16)]; return '0x' + s; };
-  const D = DIFF[date.getDay()];
-  const start = 720 - D.h * 60; // dawn is 6 AM = 720 minutes after 6 PM
-  const coin = pick(['ETH', 'BTC', 'SOL']);
-  const theft = pick(['tower', 'hotel']);
-  const swap = D.stops >= 5 ? 'ticker' : null;
-  const wash = D.stops === 6 ? shuffle(['laundromat', 'bridge']) : [D.stops === 4 ? 'laundromat' : pick(['laundromat', 'bridge'])];
-  const offs = ['deli', 'bank'].concat(wash.includes('laundromat') ? [] : ['laundromat']);
-  const off = pick(offs), cash = pick(['casino', 'pier']);
-  const route = [theft].concat(swap ? [swap] : [], wash, [off, cash]);
-  // times: forward with gaps, then shifted so the last payment lands 15-40 min before the night starts
-  const gaps = route.map(() => rint(14, 34));
-  let tt = 0; const T = route.map((_, i) => (tt += i ? gaps[i] : 0));
-  const shift = start - rint(15, 40) - T[T.length - 1];
-  for (let i = 0; i < T.length; i++) T[i] += shift;
-  const E = []; let eid = 0;
-  const add = (loc, o) => { const e = Object.assign({ id: 'e' + (eid++), loc }, o); E.push(e); return e; };
-  const usd0 = rint(12, 48) * 100000;
-  const victim = theft === 'tower' ? 'the Halcyon exchange' : 'Theo Park';
-  const method = theft === 'tower' ? pick(['a night-desk signer who clicked a fake security alert', 'a signer who approved a transaction he never read', 'a fake job offer that put a bad file on a signer\u2019s laptop'])
-    : pick(['a fake job offer that had a bad file in it', 'a laptop someone opened while he was at dinner', 'a phony support call that asked for one signature']);
-  const hold = coin && D.stops >= 5 ? Math.round(usd0 * 0.12 / 1000) * 1000 : Math.round(usd0 * 0.1 / 1000) * 1000;
-  const addr = [hex()];
-  const route_in = {}, route_out = {}, links = [];
-  // theft
-  const victimWallet = hex();
-  route_out[theft] = add(theft, { t: T[0], dir: 'out', a: usd0, c: 'USDC', usd: usd0, from: victimWallet, to: addr[0], note: `${victim} hot wallet`, route: 1 });
-  let cur = { c: 'USDC', a: usd0, usd: usd0, addr: addr[0] };
-  let i = 1, swapLoc = theft, swapEntry;
-  const swapped = (usd0 - hold) * 0.997, coinAmt = rnd(swapped / PRICE[coin], coin);
-  if (swap) {
-    route_in.ticker = add('ticker', { t: T[1], dir: 'in', a: usd0, c: 'USDC', usd: usd0, from: addr[0], to: 'Ticker Bar market', route: 1 });
-    addr.push(hex());
-    swapEntry = route_out.ticker = add('ticker', { t: T[1] + rint(2, 6), dir: 'out', a: coinAmt, c: coin, usd: swapped, from: 'Ticker Bar market', to: addr[1], note: `swapped ${amt(usd0 - hold, 'USDC')}`, route: 1 });
-    swapLoc = 'ticker'; i = 2;
-  } else {
-    addr.push(hex());
-    swapEntry = add(theft, { t: T[0] + rint(3, 7), dir: 'out', a: coinAmt, c: coin, usd: swapped, from: addr[0], to: addr[1], note: `swapped ${amt(usd0 - hold, 'USDC')} on the spot`, route: 1 });
-    route_out[theft] = swapEntry;
-  }
-  cur = { c: coin, a: coinAmt, usd: swapped, addr: addr[1] };
-  const loads = pick([40, 48, 50, 60]);
-  for (const w of wash) {
-    const t = T[i];
-    route_in[w] = add(w, { t, dir: 'in', a: cur.a, c: cur.c, usd: cur.usd, from: cur.addr || `${loads} fresh wallets`, to: LOCS[w].name, route: 1, gap: !cur.addr });
-    if (w === 'laundromat') {
-      route_out[w] = add(w, { t: t + rint(12, 22), dir: 'out', a: cur.a, c: cur.c, usd: cur.usd, from: 'the machines', to: `${loads} fresh wallets`, note: `${loads} loads of ${amt(rnd(cur.a / loads, cur.c), cur.c)}`, route: 1 });
-      cur = { c: cur.c, a: cur.a, usd: cur.usd, addr: null };
-    } else {
-      const c2 = pick(['ETH', 'BTC', 'SOL'].filter(x => x !== cur.c)), usd2 = cur.usd * 0.995, a2 = rnd(usd2 / PRICE[c2], c2), ad = hex();
-      route_out[w] = add(w, { t: t + rint(6, 12), dir: 'out', a: a2, c: c2, usd: usd2, from: 'far side of the bridge', to: ad, note: `crossed as ${amt(cur.a, cur.c)}`, route: 1 });
-      cur = { c: c2, a: a2, usd: usd2, addr: ad };
-    }
-    i++;
-  }
-  // off-ramp
-  const pay = Math.round(cur.usd * 0.94 / 1000) * 1000;
-  route_in[off] = add(off, { t: T[i], dir: 'in', a: cur.a, c: cur.c, usd: cur.usd, from: cur.addr || `${loads} fresh wallets`, to: LOCS[off].name, note: cur.addr ? '' : `${loads} deposits, one total`, route: 1, gap: !cur.addr });
-  route_out[off] = add(off, { t: T[i] + rint(8, 16), dir: 'out', cash: pay, usd: pay, from: LOCS[off].name, to: 'a courier', note: 'paid out in cash', route: 1 });
-  i++;
-  const payT = route_out[off].t;
-  const cashText = l => l === 'casino' ? 'high-roller chips bought for cash' : 'passage and a container booked on the 6:00 AM sailing, paid in cash';
-  route_in[cash] = add(cash, { t: Math.max(T[i], payT + rint(12, 25)), dir: 'in', cash: pay, usd: pay, from: 'a courier', to: LOCS[cash].name, note: cashText(cash), route: 1, final: 1 });
-  // links between consecutive stops; direct = the next stop names the same wallet
-  for (let k = 0; k < route.length - 1; k++) {
-    const a = route[k], b = route[k + 1];
-    const outE = a === theft ? route_out[theft] : route_out[a], inE = route_in[b];
-    links.push({ a, b, out: outE.id, in: inE.id, direct: !!(outE.to && outE.to === inE.from && outE.to.startsWith('0x')) });
-  }
-  // red herrings: the same kind of place, a believable entry that doesn't fit
-  const decoyPool = shuffle([].concat(
-    offs.filter(o => o !== off && !(o === 'laundromat' && wash.includes('laundromat'))).map(l => ({ k: 'off', l })),
-    [{ k: 'cash', l: cash === 'casino' ? 'pier' : 'casino' }],
-    wash.length === 1 ? [{ k: 'wash', l: wash[0] === 'laundromat' ? 'bridge' : 'laundromat' }] : []
-  ));
-  const decoys = {};
-  for (const d of decoyPool.slice(0, D.herr)) {
-    if (d.k === 'cash') {
-      const early = R() < 0.5;
-      decoys[d.l] = add(d.l, { t: early ? payT - rint(25, 55) : payT + rint(10, 30), dir: 'in', cash: early ? pay : Math.round(pay * rint(108, 115) / 100 / 1000) * 1000, usd: pay, from: 'a courier', to: LOCS[d.l].name, note: cashText(d.l), decoy: 1, final: 1 });
-    } else if (d.k === 'off') {
-      const w = route_out[wash[wash.length - 1]];
-      decoys[d.l] = add(d.l, { t: w.t - rint(30, 60), dir: 'in', a: cur.a, c: cur.c, usd: cur.usd, from: hex(), to: LOCS[d.l].name, decoy: 1 });
-    } else {
-      const prev = swapEntry;
-      decoys[d.l] = add(d.l, { t: prev.t - rint(25, 50), dir: 'in', a: rnd(prev.a * 0.98, prev.c), c: prev.c, usd: prev.usd * 0.98, from: hex(), to: LOCS[d.l].name, decoy: 1 });
-    }
-  }
-  // everyday noise, so a ledger never just hands over the answer
-  for (const l of LOC_IDS) {
-    const n = rint(1, 2);
-    for (let k = 0; k < n; k++) {
-      const t = start - rint(30, 300), c = pick(['ETH', 'BTC', 'SOL']);
-      if (LOCS[l].type === 'cash' || LOCS[l].type === 'off') {
-        const c$ = rint(3, 90) * 100;
-        add(l, { t, dir: 'in', cash: c$, usd: c$, from: pick(['a regular', 'the night shift payroll', 'a sailor on leave', 'a dentist from uptown']), to: LOCS[l].name, note: LOCS[l].type === 'cash' ? (l === 'casino' ? 'chips bought' : 'cargo fee') : 'cash deposit' });
-      } else {
-        const usd = rint(2, 60) * 1000, a = rnd(usd / PRICE[c], c) || (c === 'BTC' ? 0.01 : 1);
-        add(l, { t, dir: R() < .5 ? 'in' : 'out', a, c, usd, from: hex(), to: hex() });
-      }
-    }
-  }
-  E.sort((x, y) => x.t - y.t);
-  // who lies tonight (Ms. Hale never lies)
-  const liarPool = shuffle(route.slice(1).filter(l => l !== 'bank'));
-  const liars = new Set(liarPool.slice(0, D.liars));
-  // statements
-  const nextOf = l => route[route.indexOf(l) + 1];
-  const ofType = l => LOC_IDS.filter(x => LOCS[x].type === LOCS[l].type);
-  const typeHint = { swap: 'where a fella swaps coins at this hour', wash: 'somewhere to get crypto cleaned', off: 'where you sell crypto for cash with no questions asked', cash: 'how to make a pile of cash disappear by morning' };
-  const S = {};
-  for (const l of LOC_IDS) {
-    const r = LOCS[l].res, inE = route_in[l];
-    if (l === theft) {
-      const nx = nextOf(l);
-      const hotel = victim === 'Theo Park', watcher = hotel ? 'Mr. Park' : 'Our security desk';
-      const parts = [
-        { q: '"That\u2019s me. What happened?"', a: `${hotel ? 'It\u2019s Mr. Park in 6B. ' : ''}It started at ${fmtT(T[0])} with ${method}. ${amt(usd0, 'USDC')}, gone, just like that.` },
-        { q: '"Where did the crypto go?"', a: `${watcher} watched it leave on the screen. ` + (nx === 'ticker' ? 'First stop was the Ticker Bar market. That is where coins get swapped.' : `It got swapped to ${coin} on the spot. After that, ${hotel ? 'he' : 'we'} lost it. The chain will tell you more than ${hotel ? 'he' : 'we'} can.`) },
-        { q: '"Anything left behind?"', a: 'Nothing. Whoever did this never had to set foot in here.' }];
-      S[l] = { honest: 1, parts, text: parts[0].a + ' ' + parts[1].a, lead: nx === 'ticker' ? 'ticker' : null, leads: nx === 'ticker' ? ['ticker'] : ofType(nx), leadPart: 1 };
-    } else if (route.includes(l)) {
-      const nx = nextOf(l);
-      if (liars.has(l)) {
-        S[l] = { liar: 1, contra: inE.id, text: l === cash ? pick(['Big cash tonight? Not here. Slow as a Monday.', 'Nobody paid anything big in cash tonight. I\u2019d remember.']) : pick(['Nothing that size came through here tonight. I\u2019d know.', 'Quiet night. Small change, regulars. Nothing like what you\u2019re after.', 'Never saw it. Whatever you\u2019re chasing, it didn\u2019t come through me.']),
-          confess: l === cash ? `...Fine. ${inE.from} paid ${money(inE.cash)} cash at ${fmtT(inE.t)}. Still here, waiting on dawn.` : `...Okay. It came in at ${fmtT(inE.t)}. ${inE.gap ? 'In little pieces, from wallets nobody ever used before. ' : ''}Then he went to ${LOCS[nx].name}. That's all I know.`, lead: nx };
-      } else if (r === 'hale') {
-        S[l] = { honest: 1, text: `If there was a deposit, the chain will show it. I do not gossip about customers.${nx ? '' : ''}` };
-      } else {
-        S[l] = { honest: 1, text: l === cash ? `Plenty of big cash tonight. One I remember came in around ${fmtT(inE.t)}. ${l === 'casino' ? 'Bought chips and never played them.' : 'Paid for a container. Didn\u2019t want a receipt.'}` :
-          `Yeah, it came through around ${fmtT(inE.t + rint(-6, 6))}. ${inE.gap ? 'In pieces, from wallets I never saw before. ' : ''}He asked about ${typeHint[LOCS[nx].type] || 'the morning ship'}.`, leads: l === cash ? null : ofType(nx) };
-      }
-    } else if (decoys[l]) {
-      const d = decoys[l];
-      S[l] = { honest: 1, herring: 1, text: d.cash ? `A fella paid ${money(d.cash)} cash around ${fmtT(d.t)}. Nervous type. Had to be your man.` : `Somebody moved ${amt(d.a, d.c)} through here around ${fmtT(d.t)}. Looked like your guy, if you ask me.` };
-    } else {
-      S[l] = { honest: 1, text: pick(['Busy night, but nothing that looked like trouble.', 'Nothing worth your time came through here tonight.', 'Slow night. If your crypto came through here, I\u2019d have noticed.']) };
-    }
-  }
-  if (D.fake) {
-    const wrong = cash === 'casino' ? 'pier' : 'casino';
-    S[theft].parts[2].a = `This was on the desk: a matchbook from ${LOCS[wrong].name}, with \u201Cdawn\u201D written inside. A little too easy to find, if you ask me.`;
-    S[theft].text += ' ' + S[theft].parts[2].a;
-  }
-  // informants
-  const infIds = shuffle(['hollis', 'rosie', 'pip', 'eddie', 'agnes']).slice(0, D.inf);
-  if (R() < 0.5) infIds.push('bones');
-  // each informant only turns up where they'd plausibly be let in
-  const HAUNTS = { hollis: ['bridge', 'pier', 'laundromat', 'deli'], rosie: ['tower', 'hotel', 'casino', 'pier'], pip: ['tower', 'hotel', 'bank', 'deli'],
-    eddie: ['ticker', 'casino', 'hotel', 'deli'], agnes: ['tower', 'bank', 'hotel', 'laundromat'], bones: ['bridge', 'pier', 'laundromat', 'deli'] };
-  const inf = {};
-  infIds.forEach(id => { const free = shuffle(HAUNTS[id]).filter(l => !inf[l]); if (free.length) inf[free[0]] = id; });
-  const tip = {}, tipLead = {};
-  for (const [l, id] of Object.entries(inf)) {
-    const st = route.slice(1), rs = st[Math.floor(R() * st.length)];
-    if (id === 'hollis') tipLead[l] = [rs]; tip[l] = `Saw a fella in a gray coat walk out of ${LOCS[rs].name} at ${fmtT(route_in[rs].t + 60)}. Carrying something heavy.`;
-    if (id === 'rosie') { const k = rint(1, route.length - 2); tipLead[l] = [route[k], route[k + 1]]; tip[l] = `Drove a fella from ${LOCS[route[k]].name} to ${LOCS[route[k + 1]].name} tonight. Tipped lousy. Don't ask me how much he carried.`; }
-    if (id === 'pip') { const k = rint(2, route.length - 2); const pe = route_in[route[k - 1]]; tip[l] = `Fella outside ${LOCS[route[k]].name} kept muttering a number: ${pe.cash ? money(pe.cash) : amt(pe.a, pe.c)}. Over and over.`; }
-    if (id === 'eddie') { const tr = st[Math.floor(R() * (st.length - 1))]; const fl = pick(LOC_IDS.filter(x => !route.includes(x))) || 'pier'; const two = R() < .5 ? [tr, fl] : [fl, tr]; tip[l] = { half: `Your trail went through ${LOCS[two[0]].name} or ${LOCS[two[1]].name}. One of those is true.`, full: `It's ${LOCS[tr].name}. The other one I made up.` }; }
-    if (id === 'agnes') tip[l] = `Found this in the trash at ${LOCS[off].name}: a cash band, stamped ${money(pay)}, tonight's date.`;
-    if (id === 'bones') { tipLead[l] = [rs]; tip[l] = `Bones drops ${OBJ[rs]} at your feet, still wet. Whoever you\u2019re after was at ${LOCS[rs].name} tonight.`; }
-  }
-  // the courier: a hired hand who carried the cash, named in the off-ramp's payout and the drop's books
-  const names = shuffle(COURIERS), courier = names[0];
-  route_out[off].to = courier; route_in[cash].from = courier; route_out[off].note = `cash for the ${amt(route_in[off].a, route_in[off].c)}`;
-  Object.values(decoys).forEach(d => { if (d.cash != null) d.from = names[1]; });
-  // look-alikes: a few other big moves at each stop, so no ledger hands over the answer. They never share the
-  // trail's wallets or the courier's name, and their amounts sit well away from the trail's, so a careful look tells them apart.
-  const far = (x, ref) => Math.abs(x - ref) / ref >= 0.12;
-  const bigUsd = ref => { let u; do u = Math.round(usd0 * rint(35, 160) / 100 / 1000) * 1000; while (!far(u, ref) || !far(u, pay)); return u; };
-  const tLo = T[0] - 20, tHi = start - 5, when = () => rint(tLo, tHi);
-  const offRole = l => l === 'deli' || l === 'bank' || (l === 'laundromat' && !wash.includes('laundromat'));
-  let nx = 2; const twins = [];
-  for (const l of LOC_IDS) {
-    if (l === theft || LOCS[l].type === 'theft') continue;
-    const ref = (route_in[l] || route_out[l] || {}).usd || usd0 * 0.9;
-    if (LOCS[l].type === 'cash') continue;
-    if (offRole(l)) {
-      for (let k = 0, n = rint(1, 2); k < n; k++) {
-        const u = bigUsd(ref), c = pick(['ETH', 'BTC', 'SOL']), t = when(), who = names[nx++], paid = Math.round(u * 0.94 / 1000) * 1000;
-        const a = rnd(u / PRICE[c], c);
-        add(l, { t, dir: 'in', a, c, usd: u, from: hex(), to: LOCS[l].name });
-        add(l, { t: t + rint(8, 16), dir: 'out', cash: paid, usd: paid, from: LOCS[l].name, to: who, note: `cash for the ${amt(a, c)}` });
-        twins.push({ who, cash: paid, t: t + rint(30, 70) });
-      }
-    } else {
-      for (let k = 0, n = rint(1, 2); k < n; k++) {
-        const u = bigUsd(ref), c = pick(['ETH', 'BTC', 'SOL', 'USDC']);
-        add(l, { t: when(), dir: R() < .5 ? 'in' : 'out', a: rnd(u / PRICE[c], c), c, usd: u, from: hex(), to: hex() });
-      }
-    }
-  }
-  // the casino and the pier: other people's big cash tonight, some of it from people who cashed out at an off-ramp
-  const cashLocs = ['casino', 'pier'];
-  twins.forEach((tw, k) => add(cashLocs[k % 2], { t: Math.min(tw.t, start - 5), dir: 'in', cash: tw.cash, usd: tw.cash, from: tw.who, to: LOCS[cashLocs[k % 2]].name, note: cashText(cashLocs[k % 2]) }));
-  for (const l of cashLocs) {
-    const u = bigUsd(pay);
-    add(l, { t: when(), dir: 'in', cash: u, usd: u, from: names[nx++], to: LOCS[l].name, note: cashText(l) });
-  }
-  E.sort((x, y) => x.t - y.t);
-  // some nights are the Night Shift's work: a punched time card turns up in the victim's inbox
-  const nightShift = R() < 0.4, stamp = T[0];
-  if (nightShift) {
-    const card = `There was one more thing in the inbox afterward: a punched time card, stamped ${fmtT(stamp)}. The minute the money moved.`;
-    S[theft].parts[2].a = D.fake ? S[theft].parts[2].a + ' ' + card : card;
-    S[theft].text = S[theft].parts[0].a + ' ' + S[theft].parts[1].a + ' ' + S[theft].parts[2].a;
-  }
-  return { no, date: dayKey(date), D, start, coin, theft, route, E, links, route_in, route_out, swapLoc, swapEntry, hold, usd0, victim, method, liars, S, inf, tip, tipLead, pay, cash, off, practice, decoys, courier, nightShift, stamp };
-}
 
 // ---------------------------------------------------------------- audio
 let ac = null, musicBus = null, sfxBus = null, curTrack = null;
@@ -346,15 +114,16 @@ function tone(fr, dur, type, vol, when) {
   o.type = type || 'square'; o.frequency.value = fr; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .004); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
   o.connect(g).connect(sfxBus); o.start(t0); o.stop(t0 + dur + .02);
 }
-// sound effects: recorded files in a/au/sfx-<name>.mp3 when present. Until then the stamp stays silent
-// (the code-made paper sound was a harsh slap; it is now a soft tick) and the key tick and button click use small code tones.
+// recorded effects in a/au/sfx-<name>.mp3 when present, small code tones until then
 const SFX = {};
-function loadSfx() { ['paper', 'stamp', 'key', 'click'].forEach(n => fetch(A + 'au/sfx-' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { SFX[n] = buf; }).catch(() => {})); }
+function loadSfx() { ['paper', 'stamp', 'key', 'click', 'pencil', 'pin'].forEach(n => fetch(A + 'au/sfx-' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { SFX[n] = buf; }).catch(() => {})); }
 function sfx(n, vol, rate) { if (!ac || !SFX[n]) return false; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = SFX[n]; s.playbackRate.value = rate || 1; g.gain.value = vol == null ? 1 : vol; s.connect(g).connect(sfxBus); s.start(); return true; }
 const tick = (p, wob) => sfx('key', .4, (wob ? .9 + Math.random() * .2 : .95 + Math.random() * .1) * p / 240) || tone(p * (wob ? 0.9 + Math.random() * 0.2 : 1), .025, 'square', .025);
 const ping = () => sfx('click', .5) || tone(880, .12, 'sine', .05);
 const paperSfx = () => sfx('paper', .6) || tone(1250, .035, 'triangle', .035);
-// rain: a looping recording (a/au/rain.mp3, light rain, made seamless offline), played gapless from a buffer
+const pinSfx = () => sfx('pin', .6) || (tone(1800, .03, 'triangle', .05), tone(600, .06, 'sine', .04, .02));
+// pencil: a few soft scratchy ticks
+function pencil() { if (sfx('pencil', .5)) return; for (let i = 0; i < 7; i++) tone(2400 + Math.random() * 1600, .018, 'sawtooth', .006, i * .045 + Math.random() * .02); }
 let rainG = null;
 function rainNoise() {
   rainG = ac.createGain(); rainG.gain.value = 0; rainG.connect(sfxBus);
@@ -363,7 +132,7 @@ function rainNoise() {
 }
 const rain = v => { if (rainG) rainG.gain.setTargetAtTime(v * 6, ac.currentTime, .8); };
 
-// ---------------------------------------------------------------- crypto layer: cipher roll
+// ---------------------------------------------------------------- cipher roll for addresses
 const GLY = '0123456789abcdef#$%&*+=?';
 function roll(el, final, ms) {
   const n = final.length, t0 = performance.now(); ms = ms || 700;
@@ -374,23 +143,43 @@ function roll(el, final, ms) {
 }
 const short = a => a && a.startsWith('0x') ? a.slice(0, 6) + '\u2026' + a.slice(-4) : a;
 function rollAll(root) { root.querySelectorAll('[data-roll]').forEach((el, i) => setTimeout(() => roll(el, el.dataset.roll, 600), i * 90)); }
-const ad = a => a && a.startsWith('0x') ? `<b data-roll="${short(a)}">${short(a)}</b>` : esc(a);
 
-// ---------------------------------------------------------------- state
-let C = null; // the case
-let G = null; // play state
-const det = () => store.det ? { id: store.det, name: NAMES[store.det][0], he: store.det === 'ray' ? 'he' : 'she', sir: store.det === 'ray' ? 'Mister' : 'Miss' } : null;
-const hoursLeft = () => C.D.h - G.used;
-const nowT = () => C.start + G.used * 60;
+// ---------------------------------------------------------------- story helpers
+const chap = () => S.chapters[G.ch];
+const card = id => S.cards[id];
+const sceneOf = l => { // the scene data for this place in the current chapter, or the latest earlier chapter that had one
+  for (let i = G.ch; i >= 0; i--) { const s = S.chapters[i].scenes[l]; if (s) return s; }
+  return null;
+};
+const unlocked = () => { const u = new Set(); S.chapters.slice(0, G.ch + 1).forEach(c => c.opens.forEach(l => u.add(l))); G.done.forEach(id => { const c = S.chapters.find(x => x.id === id); if (c) (c.next || []).forEach(l => u.add(l)); }); return u; };
+const onBoard = id => G.cards.includes(id);
+const wallet = w => S.wallets[w];
+function pinCard(id, quiet) {
+  if (!card(id) || onBoard(id)) return false;
+  G.cards.push(id); F.add('seen:' + id); saveG();
+  if (!quiet) { pinSfx(); toast('Pinned to your board.'); }
+  return true;
+}
+// which places show what in the current chapter
+const viewers = l => { const s = sceneOf(l); if (!s) return []; const v = []; if (s.chain) v.push({ k: 'chain', cards: s.chain, name: 'on the chain' }); if (s.books) v.push({ k: 'books', cards: s.books.cards, name: s.books.name }); return v; };
+const topicsFor = (l, who) => { const s = sceneOf(l); const T = s && s.talk && s.talk[who]; return T ? T.topics.filter(t => has(t.need)) : []; };
+// something left to do here: an unasked question, or records not yet read
+function todo(l) {
+  const s = sceneOf(l); if (!s) return false;
+  if (viewers(l).some(v => !G.opened.includes(l + ':' + v.k))) return true;
+  return (s.cast || []).some(c => topicsFor(l, c.who).some(t => !G.asked.includes(t.id)));
+}
+const provenHops = () => new Set(G.proven.map(p => p.hop));
 
 // ---------------------------------------------------------------- screens
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
 function toast(t, ms) { const el = $('toast'); el.innerHTML = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 3200); }
 function hud(on) { $('hud').classList.toggle('on', on); if (on) updHud(); }
 function updHud() {
-  const h = hoursLeft();
-  $('clock').innerHTML = `${fmtT(nowT())} \u00B7 <b>${h}h</b> to dawn`;
+  if (!G) return; const c = chap();
+  $('chapter').innerHTML = `${esc(c.title)} <b>${esc(c.sub || '')}</b>`;
   $('cash').textContent = money(G.cash);
+  $('bDoyle').classList.toggle('used', G.doyle.includes(c.id));
 }
 
 // ---------------------------------------------------------------- title screen
@@ -401,12 +190,11 @@ const CLIPS = [
   ['CASINO CHIP TOKEN GOES TO ZERO IN AN HOUR', 'Holders left with "souvenirs", says one.'],
   ['FAKE JOB OFFER COSTS DEVELOPER EVERYTHING', 'The file looked like a coding test.'],
   ['LAUNDROMAT OWNER: "I JUST WASH SHIRTS"', 'Police note unusual traffic at 3 AM.'],
-  ['MILLIONS MOVE AT NIGHT, CITY SLEEPS', 'Who signs the time cards? Nobody will say.'],
-  ['MORNING SHIP SAILS WITH MYSTERY CARGO', 'Harbor master: "Paperwork was in order."']
+  ['FOG CLOSES HARBOR FOR A NIGHT', 'Only the toll booth stayed lit, say dock workers.'],
+  ['THURSDAY SHIP SAILS WITH MYSTERY CARGO', 'Harbor master: "Paperwork was in order."']
 ];
 let clipTimer = null;
-// the detective's head and neck in the title art (fractions of the 1920x1080 image, Ray and Vivian together), kept clear of clippings
-const HEAD = [.555, .04, .815, .43];
+const HEAD = [.555, .04, .815, .43]; // Ray's head in the title art, kept clear of clippings
 function clipSpot(w, h) {
   const W = innerWidth, H = innerHeight, phone = W < 640, s = Math.max(W / 1920, H / 1080), dw = 1920 * s * 1.05, dh = 1080 * s * 1.05;
   const ox = (W - dw) * (phone ? .72 : .7), oy = (H - dh) * .5, pad = 14;
@@ -420,11 +208,8 @@ function clipSpot(w, h) {
 function startClips() {
   const box = $('clips'); box.innerHTML = ''; let k = 0;
   const one = () => {
-    const solved = Object.values(store.played).filter(p => p.solved && !p.practice).slice(-3);
-    const useLedger = solved.length && Math.random() < .35;
-    const el = document.createElement('div'); el.className = 'clip' + (useLedger ? ' ledger' : '');
-    if (useLedger) { const p = solved[Math.floor(Math.random() * solved.length)]; el.innerHTML = `<i>THE LEDGER \u00B7 CASE #${p.no}</i><b>${esc(p.headline || 'Case closed')}</b>${esc(p.sub || 'Doyle made the arrest at dawn.')}`; }
-    else { const c = CLIPS[k++ % CLIPS.length]; el.innerHTML = `<i>THE EVENING LEDGER \u00B7 ${['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][k % 7]}</i><b>${esc(c[0])}</b>${esc(c[1])}`; }
+    const el = document.createElement('div'); el.className = 'clip';
+    const c = CLIPS[k++ % CLIPS.length]; el.innerHTML = `<i>THE EVENING LEDGER \u00B7 ${['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][k % 7]}</i><b>${esc(c[0])}</b>${esc(c[1])}`;
     el.style.rotate = (Math.random() * 8 - 4) + 'deg'; el.style.visibility = 'hidden'; box.appendChild(el);
     const spot = clipSpot(el.offsetWidth, el.offsetHeight);
     if (!spot) { el.remove(); return; }
@@ -434,7 +219,6 @@ function startClips() {
   };
   one(); setTimeout(one, 2600); clearInterval(clipTimer); clipTimer = setInterval(one, 4200);
 }
-// title rain, with a few drops that carry faint characters
 let trainOn = false;
 function titleRain() {
   const cv = $('train'), x = cv.getContext('2d'); trainOn = true;
@@ -452,26 +236,16 @@ function titleRain() {
   };
   fr();
 }
-let artTimer = null;
-function titleArt() {
-  clearInterval(artTimer);
-  const d = store.det;
-  if (d) { $('tRay').classList.toggle('show', d === 'ray'); $('tViv').classList.toggle('show', d === 'vivian'); return; }
-  let r = true; $('tRay').classList.add('show'); $('tViv').classList.remove('show');
-  artTimer = setInterval(() => { r = !r; $('tRay').classList.toggle('show', r); $('tViv').classList.toggle('show', !r); }, 7000);
-}
-function todayStatus() { const p = store.played[dayKey(new Date())]; return p ? (p.solved ? 'Solved' : 'Gone cold') : ''; }
 function titleScreen() {
-  hud(false); closeBox(); $('board').classList.remove('on'); $('panel').classList.remove('on');
-  show('title'); titleArt(); startClips(); if (!trainOn) titleRain(); music('main-title'); rain(.03);
-  const d = new Date(), D = DIFF[d.getDay()], st = todayStatus();
+  hud(false); closeBox(); sceneOff(); $('board').classList.remove('on'); $('panel').classList.remove('on');
+  show('title'); startClips(); if (!trainOn) titleRain(); music('main-title'); rain(.03);
+  const g = store.game, c = g && S.chapters[g.ch];
   const items = [
-    { t: "Tonight's Case", s: `#${caseNo(d)} \u00B7 ${D.day}${st ? ' \u00B7 ' + st : ''}`, f: () => startCase(!!st), gold: 1 },
-    { t: 'Story', s: 'Coming soon', f: () => info('Story', '<p>Five hand-written cases, starting with "The Toll" at the Docks Bridge, are being written now. This first build is the daily case.</p>') },
-    { t: 'The Board', s: 'Your record', f: boardRecord },
+    { t: g ? 'Continue' : 'Story', s: c ? `${c.title}${g.done.includes(c.id) ? ' \u00B7 done' : ''}` : S.chapters[0].title, f: startStory, gold: 1 },
     { t: 'How to Play', s: '1 minute', f: howTo },
     { t: 'Settings', s: '', f: settings }
   ];
+  if (g) items.push({ t: 'Start over', s: 'Clears your save', f: startOver });
   const m = $('menu'); m.innerHTML = '';
   items.forEach((it, k) => { const b = document.createElement('button'); if (it.gold) b.className = 'gold'; b.innerHTML = `<span></span><small>${esc(it.s)}</small>`; b.onclick = () => { ping(); it.f(); }; m.appendChild(b); setTimeout(() => roll(b.firstChild, it.t, 500), 300 + k * 160); });
 }
@@ -480,159 +254,98 @@ function info(h, html, after) {
   $('panel').classList.add('on'); $('panel').scrollTop = 0; $('pOk').onclick = () => { $('panel').classList.remove('on'); after && after(); };
 }
 function howTo() {
-  info('How to Play', `<p>Earlier tonight someone stole a pile of crypto. By the time you start, it\u2019s all done: the crypto has been moved, sold for cash, and a courier has dropped that cash at the <b>Gilded Ace Casino</b> or <b>Pier 9</b>. The courier is lying low there until 6 AM, when the cash leaves town for good.</p>
-  <h3>Your goal</h3><p class="muted">Retrace what already happened on the chain, stop by stop, and find the courier\u2019s cash drop: the place, the time and the amount. Then <b>call Doyle</b>. He picks up the courier and the cash before dawn.</p>
-  <h3>The trail, in three parts</h3><p class="muted"><b>1. The crypto moved.</b> From the theft it hopped across town: swapped for other coins at the Ticker Bar, cleaned at the laundromat or the Docks Bridge. Follow the wallet: the wallet the crypto went <i>to</i> at one stop is the wallet it comes <i>from</i> at the next. Once you\u2019ve checked two places, a shared wallet is tagged \u201Calso at\u201D. The laundromat breaks that, because it splits the crypto into dozens of fresh wallets. Past the laundromat, look for about the same total, a little later.<br><b>2. It got sold for cash.</b> At Benny\u2019s Deli, Union Bank or the laundromat\u2019s ATM, the crypto came in and cash went out to a courier. The payout names the courier.<br><b>3. The courier dropped the cash.</b> The courier took that same cash to the Gilded Ace (for high-roller chips) or Pier 9 (for a spot on the 6 AM ship). Cash isn\u2019t on the chain, so there you <b>check the books</b> and look for the courier\u2019s name. That drop is what you give Doyle.</p>
-  <h3>Each hour</h3><p class="muted">You\u2019re racing dawn, not the courier. Travel is free. <b>Checking the chain</b> or <b>talking to someone</b> costs one hour. Street informants cost cash instead.</p>
-  <h3>Leads</h3><p class="muted">Witnesses point you to places, and those show as gold <b>LEAD</b> tags on the map. Check the chain there before you trust them.</p>
-  <h3>People lie. The chain doesn't.</h3><p class="muted">When a statement doesn't match the chain, show them the transaction. Catch a lie and you get the hour back plus a lead. A wrong challenge costs an extra hour, and they stop talking.</p>
-  <h3>The board</h3><p class="muted">Everything you find lands on your case board. When you\u2019ve checked the chain at two stops on the trail, gold string joins them on the board and the map. Tap any two cards to compare amounts and times yourself.</p>
-  <h3>Call Doyle</h3><p class="muted">The casino and the pier took in cash from lots of people tonight. Pick the one entry that was the courier: the same name and the same cash amount that was paid out in part 2, a little after it. One call. Wrong, and the case goes cold.</p>
-  <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
-  ${inCase() ? '' : '<h3>The Ledger</h3><p class="muted">Who you are, and why you do this.</p><div class="row"><button id="opReplay">Replay the opening</button></div>'}`);
-  if ($('opReplay')) $('opReplay').onclick = () => { $('panel').classList.remove('on'); ping(); if (!store.det) return pickDet(() => opening(titleScreen)); opening(titleScreen); };
+  info('How to Play', `<p>Three years ago someone drained your savings with one phone call. Your old wallet just woke up. Follow the crypto across town, prove every hop, and work out who helped.</p>
+  <h3>No clock</h3><p class="muted">Visiting places, checking the chain and talking are free, as often as you like. There are no penalties.</p>
+  <h3>Check the chain, check the books</h3><p class="muted">The chain shows every transaction at a place: amount, time, from and to. The books are the records that aren’t on the chain, like the hotel switchboard. Everything you read lands on your case board.</p>
+  <h3>People lie. The chain doesn’t.</h3><p class="muted">When a statement doesn’t match the chain or the books, show them the proof, in the interview or by dragging the statement onto the card on your board. A wrong challenge just gets a shrug.</p>
+  <h3>The case board</h3><p class="muted">Drag one card onto another. Two cards that are the same crypto get pinned with white string. When the chain or the books prove it, the string turns gold and the hop is proven. Pencil in a verdict for each person: accomplice, patsy or clean.</p>
+  <h3>Ray’s thoughts</h3><p class="muted">The gray pencil lines are Ray thinking. Pin one to the board if it helps. Ray isn’t always right.</p>
+  <h3>Help</h3><p class="muted">Informants sell what they saw for cash, about $100 a chapter, and what you don’t spend carries over. Once a chapter, Doyle leans on a contact for a free tip.</p>
+  <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>`);
 }
-function boardRecord() {
-  const all = Object.values(store.played).filter(p => !p.practice), solved = all.filter(p => p.solved);
-  const best = all.reduce((m, p) => Math.max(m, p.score || 0), 0);
-  const cards = all.filter(p => p.card).length;
-  info('The Board', `<p>Played ${all.length} \u00B7 Solved ${solved.length} \u00B7 Streak ${streak()} \u00B7 Best score ${best}</p>
-  ${cards ? `<p class="muted">Night Shift time cards taken off couriers: <b>${cards}</b>. Somebody signs every one of them.</p>` : ''}
-  <p class="muted">${all.slice(-10).reverse().map(p => `Case #${p.no}: ${p.solved ? 'closed, ' + p.score + ' points' : 'gone cold'}`).join('<br>') || 'No cases yet.'}</p>
-  <p class="muted">The online board with everyone's initials comes in the next build.</p>`);
-}
-function streak() { let s = 0; const d = new Date(); for (;;) { const p = store.played[dayKey(d)]; if (p && p.solved && !p.practice) { s++; d.setDate(d.getDate() - 1); } else break; } return s; }
 function settings() {
   const p = $('pin');
   p.innerHTML = `<h2>Settings</h2>
   <label>Music <input type="range" min="0" max="1" step="0.05" id="vM" value="${store.vol.music}"></label>
   <label>Sound <input type="range" min="0" max="1" step="0.05" id="vS" value="${store.vol.sfx}"></label>
   <label>Text <select id="tSp"><option value="n">Normal speed</option><option value="f">Fast</option></select></label>
-  <div class="row">${inCase() ? '' : '<button id="chDet">Change detective</button>'}<button class="gold" id="pOk">Done</button></div>`;
+  ${DEPTH_ON ? `<label><input type="checkbox" id="dep" ${depthOn() ? 'checked' : ''}> Room depth effect (on trial)</label>` : ''}
+  <div class="row"><button class="gold" id="pOk">Done</button></div>`;
   $('tSp').value = store.fast ? 'f' : 'n';
   $('panel').classList.add('on');
   $('vM').oninput = e => { store.vol.music = +e.target.value; if (musicBus) musicBus.gain.value = store.vol.music; save(); };
   $('vS').oninput = e => { store.vol.sfx = +e.target.value; if (sfxBus) sfxBus.gain.value = store.vol.sfx; save(); };
   $('tSp').onchange = e => { store.fast = e.target.value === 'f'; save(); };
-  if ($('chDet')) $('chDet').onclick = () => { $('panel').classList.remove('on'); pickDet(titleScreen); };
+  if ($('dep')) $('dep').onchange = e => { store.depth = e.target.checked; save(); };
   $('pOk').onclick = () => $('panel').classList.remove('on');
 }
-
-// ---------------------------------------------------------------- detective pick
-function pickDet(then) {
-  show('pick'); let d = store.det || null;
-  const draw = () => { document.querySelectorAll('.det').forEach(b => b.classList.toggle('sel', b.dataset.d === d)); $('pickGo').disabled = !d; };
-  document.querySelectorAll('.det').forEach(b => b.onclick = () => { d = b.dataset.d; paperSfx(); draw(); });
-  $('pickGo').onclick = () => { store.det = d; save(); ping(); then(); };
-  draw();
+function startOver() {
+  const p = $('pin');
+  p.innerHTML = `<h2>Start over?</h2><p class="muted">This clears your board, your verdicts and your progress. Settings stay.</p>
+  <div class="row"><button class="gold" id="yes">Start over</button><button id="no">Keep my save</button></div>`;
+  $('panel').classList.add('on');
+  $('yes').onclick = () => { ping(); delete store.game; save(); G = null; $('panel').classList.remove('on'); titleScreen(); };
+  $('no').onclick = () => { ping(); $('panel').classList.remove('on'); };
 }
 
-
-// ---------------------------------------------------------------- the opening (backstory, plays before the first case, replay from How to Play)
-function opening(done) {
-  clearInterval(clipTimer); clearInterval(artTimer); hud(false); closeBox();
-  show('opening'); music('main-title'); rain(.06);
-  const dd = det(), st = $('opStage'), cap = $('opCap');
-  const hx = n => { let s = ''; for (let i = 0; i < n; i++) s += '0123456789abcdef'[Math.floor(Math.random() * 16)]; return s; };
-  const sigLines = Array.from({ length: 14 }, (_, i) => ['approve(spender=0x' + hx(10) + '\u2026, amount=MAX)', 'setApprovalForAll(0x' + hx(8) + '\u2026, true)', 'transferFrom(you \u2192 0x' + hx(8) + '\u2026)', 'nonce ' + (4100 + i) + ' \u00B7 gas ' + (21000 + i * 917)][i % 4]).join('\n');
-  const P = [
-    { html: `<img class="full" src="${A}bg/city-map.webp" alt="">`, t: 'This city runs on two things: rain, and other people\u2019s money.' },
-    { html: `<div class="opnews"><i>THE EVENING LEDGER \u00B7 CITY DESK</i><b>Local resident loses life savings in four minutes</b><p>Police say the call came from \u201Csupport\u201D.</p><div class="sig"><pre>${sigLines}</pre><span class="ok">APPROVED</span></div></div>`,
-      t: 'A friendly voice from \u201Csupport\u201D. One signature I didn\u2019t read. Four minutes.', after: el => setTimeout(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3300) },
-    { html: `<img class="full" src="${A}bg/docks-bridge.webp" alt="">`, t: 'The police shrugged, and the exchange sent a canned reply. So I learned to read the chain myself. I followed the crypto all the way here, and then I lost it.' },
-    { html: `<div class="oppair"><div class="photo"><img src="${A}det/${dd.id}-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Followed it through the laundromat and out the other side. Agent Doyle made the arrest, and took the credit.</p></div></div>`,
-      t: 'Then the woman next door got hit the same way. That time I didn\u2019t lose it. Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' },
-    { html: `<div class="opb"><svg viewBox="0 0 1000 562" preserveAspectRatio="none"></svg><div class="clip" style="left:6%;top:8%;width:19%;rotate:-3deg"><i>EVENING LEDGER</i><b>LIFE SAVINGS GONE IN FOUR MINUTES</b></div><div class="pc" style="left:31%;top:5%;width:17%;rotate:2deg">LEDGER<br>0x9f1c\u20262a0e \u2192 Ticker Bar</div><div class="pc" style="left:55%;top:12%;width:17%;rotate:-2deg">LEDGER<br>swapped to ETH, 21:44</div><div class="pc" style="left:10%;top:44%;width:18%;rotate:3deg">LEDGER<br>Ninth St. Laundromat<br>40 loads, one total</div><div class="pc" style="left:34%;top:52%;width:17%;rotate:-3deg">\u201CNever saw it.\u201D<br><i>lie caught</i></div><div class="pc" style="left:57%;top:47%;width:17%;rotate:2deg">LEDGER<br>Docks Bridge<br>crossed as BTC</div><div class="pc" style="left:36%;top:79%;width:17%;rotate:-1deg">TRAIL LOST<br>far side of the bridge</div><div class="tcard" style="left:79%;top:26%;width:16%;rotate:6deg"><b>TIME CARD</b>NIGHT SHIFT<br>no name<u>02:14 \u00B7 BLOCK 18,402,117</u></div></div>`,
-      after: el => { const P = [[155,45],[395,28],[635,67],[190,247],[425,292],[655,264],[445,444],[870,146]], O = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]], sv = el.querySelector('svg');
-        sv.innerHTML = O.map(([a, b], i) => { const p = P[a], q = P[b], sag = Math.abs(p[0] - q[0]) * .1 + 22; return `<path pathLength="1" class="${b === 7 ? 'gold' : ''}" d="M${p[0]},${p[1]} Q${(p[0] + q[0]) / 2},${Math.max(p[1], q[1]) + sag} ${q[0]},${q[1]}" style="transition-delay:${.9 + i * .55}s"/>`; }).join('');
-        setTimeout(() => sv.classList.add('go'), 60); },
-      t: 'And every case I solve gets me a little closer to the one who took mine.' }
-  ];
-  let k = -1, typing = null, auto = null, over = false;
-  const end = () => { if (over) return; over = true; $('opNext').classList.remove('on'); clearInterval(typing); clearTimeout(auto); st.innerHTML = ''; cap.textContent = ''; store.opened = 1; save(); done(); };
-  const capSet = x => { cap.innerHTML = esc(x).replace(/Ledger/g, '<span class="gold">Ledger</span>'); };
-  const typeOut = (t, then) => {
-    let i = 0; cap.textContent = ''; clearInterval(typing);
-    typing = setInterval(() => { i += store.fast ? 3 : 1; capSet(t.slice(0, i)); if (i % 3 === 0) tick(dd.id === 'ray' ? 200 : 330); if (i >= t.length) { clearInterval(typing); typing = null; then(); } }, 38);
-  };
-  const next = () => {
-    clearTimeout(auto); k++;
-    if (k >= P.length) return end();
-    const old = st.querySelector('.op.on'); if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 1500); }
-    const el = document.createElement('div'); el.className = 'op'; el.innerHTML = P[k].html; st.appendChild(el);
-    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-    if (P[k].after) P[k].after(el);
-    paperSfx();
-    $('opNext').classList.remove('on');
-    setTimeout(() => !over && typeOut(P[k].t, () => $('opNext').classList.add('on')), 700);
-  };
-  $('opening').onclick = e => { if (e.target.id === 'opSkip') return; if (typing) { clearInterval(typing); typing = null; capSet(P[k].t); $('opNext').classList.add('on'); } else next(); };
-  $('opSkip').onclick = e => { e.stopPropagation(); ping(); end(); };
-  next();
+// ---------------------------------------------------------------- start or continue the story
+function startStory() {
+  clearInterval(clipTimer); trainOn = false;
+  if (!store.game) store.game = freshGame();
+  G = store.game; F = new Set(G.flags);
+  hud(true); showMap.panned = 0;
+  beginChapter();
 }
-
-// ---------------------------------------------------------------- start a case
-function startCase(practice) {
-  if (!store.det) return pickDet(() => startCase(practice));
-  if (!store.opened) return opening(() => startCase(practice));
-  clearInterval(clipTimer); clearInterval(artTimer); trainOn = false;
-  C = makeCase(window.__csDate || new Date(), practice);
-  G = { used: 0, cash: 100, pulled: new Set(), talked: new Set(), clammed: new Set(), caught: new Set(), tipped: new Set(), cards: [], theory: [], frozen: 0, tiles: [], wrong: 0, lies: 0, ended: false, seen: new Set(), leads: new Map() };
-  hud(true); showMap(true);
-  const dd = det();
-  setTimeout(() => {
-    const go = [{ t: 'Head to ' + LOCS[C.theft].name, f: () => goScene(C.theft) }, { t: 'Look at the map first', f: () => {} }];
-    say('Agent Frank Doyle', `${dd.name}, it's Doyle. Yeah, I know, nobody's supposed to know who the Ledger really is. Your secret's safe with me. ${C.victim === 'Theo Park' ? 'A developer named Theo Park' : 'The Halcyon exchange'} got hit earlier tonight at ${LOCS[C.theft].name}. ${amt(C.usd0, 'USDC')}, gone. By now it\u2019s been sold for cash and handed to a courier, and at 6 that cash leaves town for good.`,
-      [{ t: '"What do you need from me?"', f: () => say('Agent Frank Doyle', `Follow the crypto. Check the chain at each stop and follow the wallet it went to. Somewhere along the way somebody sold it for cash, and a courier took that cash to the Gilded Ace or Pier 9. The courier's lying low there until dawn. Find the courier's name in the books there, <b>call me with the place and the time</b>, and I'll pick him up before 6.`, go, null, 'doyle') }], null, 'doyle');
-  }, 500);
+function beginChapter() {
+  const c = chap(); F.add('ch:' + c.id);
+  const first = !G.started.includes(c.id);
+  if (first) { G.started.push(c.id); G.cash += S.cashPerChapter; (c.gloss || []).forEach(g => F.add('gl:' + g)); }
+  saveG(); showMap();
+  if (first) setTimeout(() => { $('stamp').textContent = c.title.toUpperCase(); flashStamp(1400); setTimeout(() => run(c.intro, () => toast(esc(c.goal), 5000)), 900); }, 400);
 }
+function flashStamp(ms) { $('stamp').classList.add('on'); setTimeout(() => $('stamp').classList.remove('on'), ms || 1500); }
 
 // ---------------------------------------------------------------- map
 let mapRaf = 0;
-function showMap(first) {
-  if (G.ended) return;
-  sceneOff(); show('map'); music('city-map'); rain(.05); updHud();
-  const iw = 1920, ih = 1080, sc = Math.max(innerWidth / iw, innerHeight / ih) * 1.0, fit = Math.min(innerWidth / iw, (innerHeight - 10) / ih);
+function showMap() {
+  if (!G) return;
+  sceneOff(); closeBox(); show('map'); music('city-map'); rain(.05); updHud();
+  const iw = 1920, ih = 1080, sc = Math.max(innerWidth / iw, innerHeight / ih), fit = Math.min(innerWidth / iw, (innerHeight - 10) / ih);
   const s = innerWidth < 700 ? sc : Math.max(fit, sc * .9);
   const w = iw * s, h = ih * s, mw = $('mapwrap'); mw.style.width = w + 'px'; mw.style.height = h + 'px';
+  const open = unlocked();
+  // bigger than the screen (phones): the map scrolls, and starts centred on the open places
+  const pan = w > innerWidth + 1 || h > innerHeight + 1; $('map').classList.toggle('pan', pan);
+  if (pan) {
+    const pts = [...open].map(l => LOCS[l].map), cx = pts.reduce((a, p) => a + p[0], 0) / pts.length / 100 * w, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length / 100 * h;
+    if (!showMap.panned) { $('map').scrollLeft = cx - innerWidth / 2; $('map').scrollTop = cy - innerHeight / 2; showMap.panned = 1; }
+  }
   const mk = $('marks'); mk.innerHTML = '';
   for (const l of LOC_IDS) {
     const L = LOCS[l], b = document.createElement('button'); b.className = 'mk';
-    const seen = G.seen.has(l), todo = seen && (!G.pulled.has(l) || (!G.talked.has(l) && !G.clammed.has(l)));
-    const lead = G.leads.has(l) && !G.pulled.has(l);
-    if (seen) b.classList.add('seen'); if (todo) b.classList.add('todo'); if (lead) b.classList.add('lead');
     b.style.left = L.map[0] + '%'; b.style.top = L.map[1] + '%';
-    const iid = C.inf[l], st = [G.pulled.has(l) ? 'Chain checked' : '', G.caught.has(l) ? 'Lie caught' : G.clammed.has(l) ? 'Not talking' : G.talked.has(l) ? 'Talked' : ''].filter(Boolean).join(' \u00B7 ') || (seen ? 'Visited' : 'Not visited yet');
     if (L.map[1] < 30) b.classList.add('below'); if (L.map[0] > 75) b.classList.add('right'); if (L.map[0] < 22) b.classList.add('left');
-    b.innerHTML = `<i></i><span>${esc(L.name)}</span><div class="tip"><b>${esc(L.name)}</b><p>${esc(BLURB[l])}</p><p class="who">${esc(CH[L.res].name)}${iid ? ` \u00B7 ${esc(INF[iid].name)} is around` : ''}</p><p class="st">${st}</p>${lead ? `<p class="st">Lead from ${esc(G.leads.get(l))}</p>` : ''}</div>${lead ? '<em class="ltag">LEAD</em>' : ''}`;
+    if (!open.has(l)) {
+      b.classList.add('fog'); b.disabled = true; b.setAttribute('aria-label', 'A place still in the fog');
+      b.innerHTML = '<i></i><span>?</span>'; mk.appendChild(b); continue;
+    }
+    const seen = G.visited.includes(l), td = seen && todo(l), fresh = !seen;
+    if (seen && !td) b.classList.add('checked'); if (td) b.classList.add('todo'); if (fresh) b.classList.add('new');
+    const s = sceneOf(l), who = s ? (s.cast || []).map(c => nameOf(c.who)).join(' \u00B7 ') : '';
+    const st = fresh ? 'Not visited yet' : td ? 'Something left to do here' : 'Checked';
+    b.innerHTML = `<i></i><span>${esc(L.name)}</span><div class="tip"><b>${esc(L.name)}</b><p>${esc(L.blurb)}</p>${who ? `<p class="who">${esc(who)}</p>` : ''}<p class="st">${st}</p></div>${seen && !td ? '<em class="stampk">CHECKED</em>' : ''}`;
     b.onclick = () => { ping(); goScene(l); };
     mk.appendChild(b);
   }
   drawTrail();
-  if (!first && [...G.leads.keys()].some(l => !G.pulled.has(l))) coach('lead', 'Those gold <b>LEAD</b> tags come from what people told you. Witnesses lie sometimes, so check the chain there before you trust it.');
-}
-// a lead: somebody pointed at a place on the map
-function addLeads(ls, who) {
-  const fresh = (ls || []).filter(x => x && LOCS[x] && !G.pulled.has(x) && !G.leads.has(x));
-  fresh.forEach(x => G.leads.set(x, who));
-  if (fresh.length) toast(`New lead on your map: ${fresh.map(x => LOCS[x].name).join(' or ')}`);
-}
-// Doyle's pointers on a player's first case, each shown once ever
-function coach(key, text, then) {
-  if (store.tut[key]) { if (then) then(); return false; }
-  store.tut[key] = 1; save();
-  say('Agent Frank Doyle', text, null, then, 'doyle'); return true;
-}
-function coachSeq(list) { const next = list.find(([k, ok]) => ok && !store.tut[k]); if (next) coach(next[0], next[2], () => coachSeq(list)); }
-function goldLinks() {
-  return C.links.filter(k => G.pulled.has(k.a) && G.pulled.has(k.b));
 }
 function drawTrail() {
   const svg = $('trail'), mw = $('mapwrap'), W = mw.clientWidth, H = mw.clientHeight;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let s = '';
-  goldLinks().forEach((k, i) => {
-    const a = LOCS[k.a].map, b = LOCS[k.b].map, x1 = a[0] / 100 * W, y1 = a[1] / 100 * H, x2 = b[0] / 100 * W, y2 = b[1] / 100 * H;
+  [...provenHops()].forEach((hop, i) => {
+    const hp = S.hops[hop]; if (!hp) return;
+    const a = LOCS[hp.a].map, b = LOCS[hp.b].map, x1 = a[0] / 100 * W, y1 = a[1] / 100 * H, x2 = b[0] / 100 * W, y2 = b[1] / 100 * H;
     const mx = (x1 + x2) / 2 + (y2 - y1) * .12, my = (y1 + y2) / 2 - (x2 - x1) * .12;
     let hx = ''; for (let j = 0; j < 60; j++) hx += '0123456789abcdef'[Math.floor(Math.random() * 16)];
     s += `<path id="tp${i}" d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" stroke="#d4a843" stroke-width="2.5" fill="none" opacity=".85" stroke-linecap="round"/>
@@ -684,17 +397,18 @@ function tex(unit, im) {
 }
 const imgCache = {};
 const load = src => imgCache[src] || (imgCache[src] = new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }));
-function genDepth() { // far at the top, near at the bottom: enough for a gentle sense of room
+function genDepth() { // far at the top, near at the bottom: a gentle sense of room
   const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#202020'); g.addColorStop(.45, '#4a4a4a'); g.addColorStop(1, '#dcdcdc'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c;
 }
 const cam = { cx: .5, cy: .5, tx: .5, ty: .5, px: 0, py: 0, zoom: 1.08, tz: 1.08, blur: 0, tb: 0, dark: 0, td: 0 };
 let W = 0, H = 0, sw = 1, shh = 1, mx = 0, my = 0, lastInput = 0, drag = null, interview = false;
 function resize() { if (!gl) return; const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height); layoutOwner(); }
-addEventListener('resize', () => { resize(); if ($('map').classList.contains('on')) showMap(); });
+addEventListener('resize', () => { resize(); if ($('map').classList.contains('on')) showMap(); if ($('board').classList.contains('on')) strings(); });
 function frameCam() { const Ar = W / H, I = IW / IH; if (Ar < I) { sw = Ar / I; shh = 1; } else { sw = 1; shh = I / Ar; } sw /= cam.zoom; shh /= cam.zoom;
   cam.tx = Math.min(1 - sw / 2 - .01, Math.max(sw / 2 + .01, cam.tx)); cam.ty = Math.min(1 - shh / 2 - .01, Math.max(shh / 2 + .01, cam.ty)); }
 function depthAt(u, v) { if (!depthData) return Math.min(1, Math.max(0, .16 + v * .7)); const x = Math.max(0, Math.min(DW - 1, u * DW | 0)), y = Math.max(0, Math.min(DH - 1, v * DH | 0)); return depthData[(y * DW + x) * 4] / 255; }
+// each actor moves with the depth of the floor it stands on, so it can't slide against the room
 function place(el, u, v, w, h, du, dv) {
   const d = depthAt(du, dv), sx = cam.px * (d - .3), sy = cam.py * (d - .3);
   el.style.left = ((u - sx - cam.cx) / sw + .5) * W + 'px'; el.style.top = ((v - sy - cam.cy) / shh + .5) * H + 'px';
@@ -706,9 +420,12 @@ addEventListener('pointermove', e => { mx = e.clientX / W - .5; my = e.clientY /
   if (drag && !interview) { cam.tx = drag.cx - (e.clientX - drag.x) / W * sw * 1.2; cam.ty = drag.cy - (e.clientY - drag.y) / H * shh * 1.2; } });
 addEventListener('pointerup', () => drag = null); addEventListener('pointercancel', () => drag = null);
 let actors = [];
+function addActor(el, box, foot) { $('actors').appendChild(el); actors.push({ el, u: box[0], v: box[1], w: box[2], h: box[3], du: foot[0], dv: foot[1] }); }
+function addFg(fg, foot) { const [x0, y0, x1, y1] = fg.box, fe = document.createElement('div'); fe.className = 'fg'; fe.innerHTML = `<img src="${A}bg/${fg.src}" alt="">`; addActor(fe, [x0 / 1920, y0 / 1080, (x1 - x0) / 1920, (y1 - y0) / 1080], foot); }
 async function goScene(l) {
-  if (G.ended) return;
-  closeBox(); sceneLoc = l; G.seen.add(l); const L = LOCS[l];
+  if (!G) return;
+  closeBox(); sceneLoc = l; const L = LOCS[l], s = sceneOf(l);
+  if (!G.visited.includes(l)) { G.visited.push(l); saveG(); }
   scene.classList.add('loading'); show('scene'); $('placename').textContent = L.name; $('placename').classList.add('on');
   music('city-map'); rain(L.rain === 2 ? .14 : L.rain === 1 ? .08 : .03);
   $('dock').innerHTML = ''; $('actors').innerHTML = ''; actors = [];
@@ -716,64 +433,64 @@ async function goScene(l) {
   try {
     const [bg, dp] = await Promise.all([load(A + 'bg/' + L.bg + '.webp'), L.depth ? load(A + 'bg/laundromat-depth.png') : Promise.resolve(null)]);
     if (sceneLoc !== l || !gl) return;
-    tex(0, bg); const dimg = dp || genDepth(); tex(1, dimg);
+    tex(0, bg); tex(1, dp || genDepth());
     if (dp) { const c2 = document.createElement('canvas'); DW = c2.width = dp.width; DH = c2.height = dp.height; const x = c2.getContext('2d'); x.drawImage(dp, 0, 0); depthData = x.getImageData(0, 0, DW, DH).data; } else depthData = null;
   } catch (e) { toast('This place could not load. Check your connection.'); }
   resize(); cam.tx = cam.cx = L.spot.x > .6 ? .6 : L.spot.x < .4 ? .4 : .5; cam.ty = cam.cy = .5;
   gl && gl.uniform1f(U.rmode, L.rain || 0);
-  // the resident, behind their counter at room scale
-  // (or, with L.full, standing full height on the floor with spot.y = feet)
-  const r = L.res, R = CH[r], F = L.full, vis = F ? 1 : L.vis || .74, hv = L.spot.h / vis, wu = hv * ((F ? F.w : R.w) / 1100) * (IH / IW);
-  const ra = document.createElement('button'); ra.className = F ? 'actor res full' : 'actor res'; ra.setAttribute('aria-label', 'Talk to ' + R.name);
-  ra.innerHTML = `<img src="${A}ch/${F ? F.img : r + '-neutral'}.webp" alt="">${L.grille ? '<div class="grille"></div>' : ''}`;
-  if (L.cut) { // a sloped counter edge: cut along the line through two points of the room
-    const top = L.spot.y - L.spot.h, x0 = L.spot.x - wu / 2, at = x => { const [[ax, ay], [bx, by]] = L.cut; return ((ay + (by - ay) * (x - ax) / (bx - ax)) - top) / hv * 100; };
-    ra.style.clipPath = `polygon(0 -40px, 100% -40px, 100% ${at(x0 + wu)}%, 0 ${at(x0)}%)`;
-  } else if (!F) ra.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
-  ra.onclick = e => { e.stopPropagation(); talk(); };
-  $('actors').appendChild(ra); actors.push({ el: ra, u: L.spot.x - wu / 2, v: L.spot.y - L.spot.h, w: wu, h: hv, du: L.spot.x, dv: L.spot.y });
-  if (L.sharp) ra.classList.add('sharp');
-  // bits of the room that sit in front of the resident (a lamp, a name plate on the ledge)
-  if (L.fg) { const [x0, y0, x1, y1] = L.fg.box, fe = document.createElement('div'); fe.className = 'fg'; fe.innerHTML = `<img src="${A}bg/${L.fg.src}" alt="">`; $('actors').appendChild(fe); actors.push({ el: fe, u: x0 / 1920, v: y0 / 1080, w: (x1 - x0) / 1920, h: (y1 - y0) / 1080, du: L.spot.x, dv: L.spot.y }); }
-  // an informant, if one is here tonight
-  const iid = C.inf[l];
-  if (iid) {
-    const I = INF[iid], P = (L.infAt && L.infAt[iid]) || L.inf, hh = P.h * I.sc, iw = hh * (I.w / 1100) * (IH / IW);
-    const ia = document.createElement('button'); ia.className = 'actor'; ia.setAttribute('aria-label', I.name);
-    ia.innerHTML = `<img src="${A}inf/${iid}-scene.webp" alt="">`;
-    ia.onclick = e => { e.stopPropagation(); tipTalk(); };
-    $('actors').appendChild(ia); actors.push({ el: ia, u: P.x - iw / 2, v: P.y - hh, w: iw, h: hh, du: P.x, dv: Math.min(.98, P.y) });
-    if (P.fg) { const [x0, y0, x1, y1] = P.fg.box, fe = document.createElement('div'); fe.className = 'fg'; fe.innerHTML = `<img src="${A}bg/${P.fg.src}" alt="">`; $('actors').appendChild(fe); actors.push({ el: fe, u: x0 / 1920, v: y0 / 1080, w: (x1 - x0) / 1920, h: (y1 - y0) / 1080, du: P.x, dv: Math.min(.98, P.y) }); }
-  }
+  (s ? s.cast || [] : []).forEach(c => placeCast(l, c));
   dock();
   cancelAnimationFrame(sceneRaf); sceneRaf = requestAnimationFrame(loop);
-  // fade the whole scene in once the people are loaded too, so nobody pops in after the room
+  // fade in once the people are loaded too, so nobody pops in after the room
   await Promise.all([...$('actors').querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 2500); })));
   if (sceneLoc === l) requestAnimationFrame(() => requestAnimationFrame(() => scene.classList.remove('loading')));
-  if (sceneLoc === l && !$('box').classList.contains('on')) setTimeout(() => { if (sceneLoc === l && !$('box').classList.contains('on') && !interview) coach('scene', 'Two ways to dig here. <b>Check the chain</b> shows every transaction at this place. <b>Talk</b> to whoever runs the place for their story, but people lie. Each one costs an hour of your night.'); }, 700);
+  if (!s) setTimeout(() => sceneLoc === l && toast('Nobody here yet. The trail will bring you back.'), 600);
+}
+// one cast member into the room: main characters behind their counter (or standing full height), informants at their spot
+function placeCast(l, c) {
+  const L = LOCS[l], who = c.who, b = document.createElement('button');
+  b.className = 'actor'; b.dataset.who = who; b.setAttribute('aria-label', (INF[who] ? '' : 'Talk to ') + nameOf(who));
+  if (INF[who]) {
+    const I = INF[who], P = c.at || (L.infAt && L.infAt[who]) || L.inf, hh = P.h * I.sc, iw = hh * (I.w / 1100) * (IH / IW);
+    b.innerHTML = `<img src="${A}inf/${who}-scene.webp" alt=""><p class="tag">${esc(I.name)}</p>`;
+    b.onclick = e => { e.stopPropagation(); ping(); tipTalk(c); };
+    addActor(b, [P.x - iw / 2, P.y - hh, iw, hh], [P.x, Math.min(.98, P.y)]);
+    if (P.fg) addFg(P.fg, [P.x, Math.min(.98, P.y)]);
+    return;
+  }
+  const R = CH[who], sp = c.at || L.spot, Fu = c.full || (L.full && L.full[who]), vis = Fu ? 1 : (c.vis || L.vis || .74), hv = sp.h / vis, wu = hv * ((Fu ? Fu.w : R.w) / 1100) * (IH / IW);
+  b.classList.add('res'); if (Fu) b.classList.add('full'); if (L.sharp && !c.at) b.classList.add('sharp');
+  b.innerHTML = `<img src="${A}ch/${Fu ? Fu.img : who + '-neutral'}.webp" alt=""><p class="tag">${esc(R.name)}</p>`;
+  if (!Fu) b.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
+  b.onclick = e => { e.stopPropagation(); ping(); talk(who); };
+  addActor(b, [sp.x - wu / 2, sp.y - sp.h, wu, hv], [sp.x, sp.y]);
+  if (L.fg && !c.at) addFg(L.fg, [sp.x, sp.y]);
 }
 function dock() {
-  const l = sceneLoc, L = LOCS[l], R = CH[L.res], d = $('dock'); d.innerHTML = '';
-  const btn = (t, s, f, done) => { const b = document.createElement('button'); b.innerHTML = `${t}<small>${s}</small>`; if (done) b.classList.add('done'); b.onclick = e => { e.stopPropagation(); ping(); f(); }; d.appendChild(b); return b; };
-  btn(L.type === 'cash' ? 'Check the books' : 'Check the chain', G.pulled.has(l) ? 'On your board' : '1 hour', ledger, G.pulled.has(l));
-  btn('Talk to ' + R.name.split(' ')[0].replace('Capt.', 'the Captain').replace('Ms.', 'Ms. Hale').replace('Old', 'Tomas'), G.clammed.has(l) ? 'Not talking' : G.talked.has(l) ? 'Talk again' : '1 hour', talk, G.clammed.has(l));
-  const iid = C.inf[l]; if (iid) btn(iid === 'bones' ? 'Pet Bones' : 'Tip ' + INF[iid].name, G.tipped.has(l) ? 'Done' : iid === 'bones' ? 'Free' : (iid === 'eddie' ? '$20 or $40' : money(INF[iid].price)), tipTalk, G.tipped.has(l));
+  const l = sceneLoc, s = sceneOf(l), d = $('dock'); d.innerHTML = '';
+  const btn = (t, sub, f, done) => { const b = document.createElement('button'); b.innerHTML = `${t}<small>${sub}</small>`; if (done) b.classList.add('done'); b.onclick = e => { e.stopPropagation(); ping(); f(); }; d.appendChild(b); return b; };
+  viewers(l).forEach(v => { const seen = G.opened.includes(l + ':' + v.k); btn(v.k === 'chain' ? 'Check the chain' : 'Check the books', seen ? 'Read' : 'New', () => viewer(l, v), seen); });
+  (s ? s.cast || [] : []).forEach(c => {
+    if (INF[c.who]) { const done = G.tipped.includes(c.tip && c.tip.card); btn(c.who === 'bones' ? 'Pet Bones' : 'Tip ' + INF[c.who].name, done ? 'Done' : c.tip && c.tip.price ? money(c.tip.price) : 'Free', () => tipTalk(c), done); return; }
+    const left = topicsFor(l, c.who).some(t => !G.asked.includes(t.id));
+    btn('Talk to ' + shortOf(c.who), left ? (G.asked.some(a => topicsFor(l, c.who).some(t => t.id === a)) ? 'New question' : 'New') : 'Talk again', () => talk(c.who), !left);
+  });
   btn('Back to the map', '', showMap);
 }
 function sceneOff() { cancelAnimationFrame(sceneRaf); sceneLoc = null; }
 let t0 = performance.now(), flick = 1, nextFlick = 0;
 function loop(now) {
   if (!sceneLoc || !gl) return;
-  const t = (now - t0) / 1000, k = .06;
+  const t = (now - t0) / 1000, k = .06, dep = depthOn();
   const idle = now - lastInput > 2500; const ix = idle ? Math.sin(t * .35) * .25 : mx, iy = idle ? Math.sin(t * .27) * .12 : my;
   cam.zoom += (cam.tz - cam.zoom) * k; frameCam(); cam.cx += (cam.tx - cam.cx) * k; cam.cy += (cam.ty - cam.cy) * k;
-  const ps = interview ? .0012 : .003; cam.px += (-ix * ps - cam.px) * k; cam.py += (-iy * ps * .6 - cam.py) * k;
+  const ps = !dep ? 0 : interview ? .0012 : .003; cam.px += (-ix * ps - cam.px) * k; cam.py += (-iy * ps * .6 - cam.py) * k;
   cam.blur += (cam.tb - cam.blur) * .05; cam.dark += (cam.td - cam.dark) * .05;
   if (now > nextFlick) { flick = Math.random() < .25 ? .4 + Math.random() * .3 : 1; nextFlick = now + (flick < 1 ? 40 + Math.random() * 90 : 400 + Math.random() * 3000); }
   gl.uniform2f(U.c, cam.cx, cam.cy); gl.uniform2f(U.s, sw, shh); gl.uniform2f(U.par, cam.px, cam.py); gl.uniform1f(U.t, t); gl.uniform1f(U.blur, cam.blur); gl.uniform1f(U.dark, cam.dark); gl.uniform1f(U.flick, flick);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   for (const a of actors) { place(a.el, a.u, a.v, a.w, a.h, a.du, a.dv); a.el.style.opacity = interview ? 0 : 1; }
-  $('owner').style.transform = `translate(${ix * -4}px,${iy * -1.5}px)`;
+  $('owner').style.transform = dep ? `translate(${ix * -4}px,${iy * -1.5}px)` : '';
   sceneRaf = requestAnimationFrame(loop);
 }
 // interview portrait
@@ -784,24 +501,34 @@ function ownerShow(srcs, ar) {
   srcs.forEach((s, i) => { const im = document.createElement('img'); im.src = s; im.alt = ''; im.style.opacity = i ? 0 : 1; im.dataset.f = i; b.appendChild(im); });
   layoutOwner(); $('owner').classList.add('in'); scene.classList.add('talking'); interview = true; cam.tz = 1.2; cam.tb = 1; cam.td = .3;
 }
-function face(i) { $('owner').querySelectorAll('img').forEach(im => im.style.opacity = +im.dataset.f === i ? 1 : 0); }
-function ownerHide() { $('owner').classList.remove('in'); scene.classList.remove('talking'); interview = false; cam.tz = 1.08; cam.tb = 0; cam.td = 0; music('city-map'); }
+function face(i) { $('owner').querySelectorAll('img').forEach(im => im.style.opacity = +im.dataset.f === (i || 0) ? 1 : 0); }
+function ownerHide() { $('owner').classList.remove('in'); scene.classList.remove('talking'); interview = false; cam.tz = 1.08; cam.tb = 0; cam.td = 0; if (sceneLoc) music('city-map'); }
 
 // ---------------------------------------------------------------- dialogue
 let typer = null;
 function closeBox() { $('box').classList.remove('on'); clearInterval(typer); }
-function say(who, text, choices, after, pitchKey, opt) {
+// one line in the box. opt: { pic: caller portrait key, wobble, ray: thought, pitch }
+function say(who, text, choices, after, opt) {
   opt = opt || {};
-  const box = $('box'); box.classList.add('on'); $('who').textContent = who; const pic = $('pic'), pk = CH[pitchKey] && !interview ? pitchKey : null; pic.classList.toggle('on', !!pk); box.classList.toggle('haspic', !!pk);
-  if (pk) { const [fx, fy] = FACE[pk] || [.46, .11], hh = 2.1 * 1100 / CH[pk].w; pic.style.backgroundImage = `url(${A}ch/${pk}-neutral.webp)`;
-    pic.style.backgroundPosition = `${(2.1 * fx - .5) / 1.1 * 100}% ${((fy + .075) * hh - .5) / (hh - 1) * 100}%`; } const line = $('line'), ch = $('choices'); ch.innerHTML = '';
+  const box = $('box'); box.classList.add('on'); $('who').textContent = who;
+  const pic = $('pic'), pk = opt.pic && CH[opt.pic] && FACE[opt.pic] && !interview ? opt.pic : null; pic.classList.toggle('on', !!pk); box.classList.toggle('haspic', !!pk);
+  if (pk) { const [fx, fy] = FACE[pk], hh = 2.1 * 1100 / CH[pk].w; pic.style.backgroundImage = `url(${A}ch/${pk}-neutral.webp)`;
+    pic.style.backgroundPosition = `${(2.1 * fx - .5) / 1.1 * 100}% ${((fy + .075) * hh - .5) / (hh - 1) * 100}%`; }
+  const line = $('line'), ch = $('choices'), th = $('thought'); ch.innerHTML = ''; th.innerHTML = ''; th.classList.remove('on');
   clearInterval(typer); let i = 0; const plain = text; line.innerHTML = '';
-  const p = (CH[pitchKey] && CH[pitchKey].pitch) || 240;
-  const finish = () => { clearInterval(typer); typer = null; line.innerHTML = plain; showChoices(); };
+  const p = opt.pitch || 240;
+  const finish = () => { clearInterval(typer); typer = null; line.innerHTML = plain; thought(); showChoices(); };
+  const thought = () => {
+    if (!opt.ray) return;
+    th.innerHTML = `<span>${esc(opt.ray)}</span><button class="pinbtn">Pin it</button>`; th.classList.add('on'); pencil();
+    const pb = th.querySelector('button'), id = 'note:' + opt.ray;
+    if (G && G.cards.includes(id)) { pb.disabled = true; pb.textContent = 'Pinned'; }
+    pb.onclick = e => { e.stopPropagation(); pinNote(opt.ray); pb.disabled = true; pb.textContent = 'Pinned'; };
+  };
   const showChoices = () => {
     ch.innerHTML = '';
     const list = choices && choices.length ? choices : [{ t: 'Continue', f: () => after && after() }];
-    list.forEach(c => { const b = document.createElement('button'); b.innerHTML = c.t; if (c.ev) b.className = 'ev'; if (c.dis) b.disabled = true;
+    list.forEach(c => { const b = document.createElement('button'); b.innerHTML = c.t; if (c.ev) b.className = 'ev'; if (c.dim) b.classList.add('dim'); if (c.dis) b.disabled = true;
       b.onclick = e => { e.stopPropagation(); ping(); if (!c.keep) closeBox(); c.f(); }; ch.appendChild(b); });
     rollAll(ch);
   };
@@ -813,287 +540,355 @@ function say(who, text, choices, after, pitchKey, opt) {
   }, 24);
   line.onclick = () => typer && finish();
 }
-function stutter(s) { const w = s.split(' '); if (w[0] && /^[A-Za-z]/.test(w[0])) w[0] = w[0][0] + '-' + w[0]; return w.join(' '); }
+function stutter(s) { const w = s.split(' '); const k = w.findIndex(x => /^[A-Za-z]/.test(x)); if (k >= 0) w[k] = w[k][0] + '-' + w[k]; return w.join(' '); }
+// play a list of lines one after another. Lines may switch faces, pin cards, set flags, and carry Ray's thoughts.
+function run(lines, done, speaker) {
+  let k = 0;
+  const next = () => {
+    if (k >= lines.length) { saveG(); return done && done(); }
+    const L = lines[k++], who = L.who || speaker;
+    if (interview) face(L.f);
+    if (L.stmt) pinCard(L.stmt, true);
+    if (L.card) pinCard(L.card);
+    (L.set || []).forEach(f => F.add(f));
+    say(nameOf(who), L.nerv ? stutter(L.t) : L.t, null, next, { pic: who, wobble: L.nerv, ray: L.ray, pitch: CH[who] && CH[who].pitch });
+  };
+  next();
+}
+function pinNote(text) {
+  const id = 'note:' + text;
+  if (G.cards.includes(id)) return;
+  G.cards.push(id); saveG(); pencil(); toast('Ray’s thought is pinned to your board.');
+}
 
-// spend an hour; dawn ends the investigation
-function spend(n) { G.used += n; updHud(); }
-function afterAction() { updHud(); if (hoursLeft() <= 0 && !G.ended) { setTimeout(lastCall, 400); return true; } return false; }
-
-// ---------------------------------------------------------------- ledger
-function seenAt(x, e) {
-  if (!G || !x || !(x.startsWith('0x') || COURIERS.includes(x))) return '';
-  const at = [...new Set(C.E.filter(o => o.loc !== e.loc && G.pulled.has(o.loc) && (o.from === x || o.to === x)).map(o => LOCS[o.loc].name))];
-  return at.length ? ` <span class="seen">also at ${esc(at.join(', '))}</span>` : '';
+// ---------------------------------------------------------------- the chain and the books
+function walletHtml(w) {
+  const W = wallet(w); if (!W) return esc(w);
+  const also = alsoAt(w);
+  return `<span class="wn">${esc(W.n)}</span> <b data-roll="${short(W.a)}">${short(W.a)}</b>${also ? ` <span class="seen">also at ${esc(also)}</span>` : ''}`;
 }
-function entryLine(e, withLoc) {
-  const what = e.cash != null ? `<b>${money(e.cash)} cash</b>` : `<b>${amt(e.a, e.c)}</b>`;
-  return `${fmtT(e.t)} \u00B7 ${what}${withLoc ? ' \u00B7 ' + esc(LOCS[e.loc].name) : ''}<br>${ad(e.from)}${seenAt(e.from, e)} \u2192 ${ad(e.to)}${seenAt(e.to, e)}${e.note ? `<br><em>${esc(e.note)}</em>` : ''}`;
+// a wallet you've seen at another place
+function alsoAt(w) {
+  const at = new Set();
+  G.cards.forEach(id => { const c = card(id); if (c && c.kind === 'chain' && (c.from === w || c.to === w)) at.add(c.loc); });
+  return at.size > 1 ? [...at].map(l => LOCS[l].name).join(', ') : '';
 }
-function ledger() {
-  const l = sceneLoc;
-  if (G.pulled.has(l)) return showLedger(l, false);
-  spend(1); G.pulled.add(l);
-  const es = C.E.filter(e => e.loc === l);
-  es.forEach(e => G.cards.push({ id: e.id, kind: 'led', loc: l, e }));
-  const routeHit = C.route.includes(l);
-  G.tiles.push(routeHit ? '\uD83D\uDFE8' : '\u2B1B');
-  paperSfx(); showLedger(l, true); dock();
+function cardBody(id) {
+  if (id.startsWith('note:')) return `<span class="k">Ray’s thought</span>${esc(id.slice(5))}`;
+  const c = card(id);
+  if (c.kind === 'chain') return `<span class="k">Chain \u00B7 ${esc(LOCS[c.loc].name)}</span>${esc(c.t)} \u00B7 <u>${esc(c.amt)}</u><br>${walletHtml(c.from)} \u2192 ${walletHtml(c.to)}${c.note ? `<br><em>${esc(c.note)}</em>` : ''}`;
+  if (c.kind === 'books') return `<span class="k">Books \u00B7 ${esc(LOCS[c.loc].name)} \u00B7 ${esc(c.book)}</span>${esc(c.t)}<br>${esc(c.text)}`;
+  if (c.kind === 'stmt') { const caught = F.has('caught:' + id); return `<span class="k">${esc(nameOf(c.who))} says${caught ? ' \u00B7 lie caught' : ''}</span>\u201C${esc(c.text)}\u201D`; }
+  if (c.kind === 'fact') return `<span class="k">${esc(nameOf(c.who))} admits</span>${esc(c.text)}`;
+  if (c.kind === 'tip') return `<span class="k">${esc(nameOf(c.who))} \u00B7 tip</span>${esc(c.text)}${INF[c.who] ? `<small>${esc(INF[c.who].quirk)}</small>` : ''}`;
+  return esc(c.text || '');
 }
-function showLedger(l, fresh) {
-  const es = C.E.filter(e => e.loc === l);
-  const early = l === C.swapLoc && G.used <= 2;
-  let extra = '';
-  if (l === C.swapLoc) {
-    if (G.frozen) extra = `<div class="slip"><b>FROZEN</b> \u00B7 ${amt(C.hold, 'USDC')} held by the issuer on your call.</div>`;
-    else if (early && !G.freezeMissed) extra = `<div class="slip">Not swapped yet: <b>${amt(C.hold, 'USDC')}</b> sitting in ${ad(C.swapEntry.from === 'Ticker Bar market' ? C.route_in.ticker.from : C.swapEntry.from)}, not yet turned into ${C.coin}.</div>`;
-    else { G.freezeMissed = true; extra = `<div class="slip"><em>The last batch was swapped before you got here. Nothing left to freeze.</em></div>`; }
-  }
+function viewer(l, v) {
+  const key = l + ':' + v.k, fresh = !G.opened.includes(key);
+  if (fresh) { G.opened.push(key); }
+  let pinned = 0; v.cards.forEach(id => { if (pinCard(id, true)) pinned++; });
+  saveG(); paperSfx();
   const p = $('pin');
-  p.innerHTML = `<h2>${esc(LOCS[l].name)} \u00B7 ${LOCS[l].type === 'cash' ? 'the books' : 'on the chain'}</h2><p class="muted">${fresh ? 'Pinned to your case board.' : 'Already on your case board.'} ${LOCS[l].type === 'cash' ? 'Cash isn\u2019t on the chain, so this is the house\u2019s own record of who paid what.' : 'The chain never lies, but it has gaps.'}</p>
-    ${es.map(e => `<div class="slip">${entryLine(e)}</div>`).join('')}${extra}
-    <div class="row">${early && !G.frozen && l === C.swapLoc ? '<button class="gold" id="frz">Call the issuer: freeze it</button>' : ''}<button id="pOk" class="gold">Back to the scene</button></div>`;
+  p.innerHTML = `<h2>${esc(LOCS[l].name)} \u00B7 ${esc(v.name)}</h2>
+    <p class="muted">${pinned ? 'Pinned to your case board.' : 'Already on your case board.'} ${v.k === 'chain' ? 'The chain never lies, but it has gaps.' : 'Cash and phone calls aren’t on the chain. These are the house’s own records.'}</p>
+    ${v.cards.map(id => `<div class="slip ${v.k}">${cardBody(id)}</div>`).join('')}
+    <div class="row"><button id="pOk" class="gold">Back to the scene</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
-  const f = $('frz'); if (f) f.onclick = () => { G.frozen = C.hold; ping(); toast(`Frozen: ${amt(C.hold, 'USDC')}. The issuer owes you one.`); showLedger(l, false); };
-  $('pOk').onclick = () => { $('panel').classList.remove('on'); if (afterAction()) return;
-    coachSeq([
-      ['chain', true, 'Those are the moves at this place tonight. See where the stolen crypto went? The wallet it went to turns up again at the next stop. Follow the wallet.'],
-      ['gold', goldLinks().length > 0, 'See the gold string? The trail really passed through both places, and the chain proves it. It\u2019s on your map and your board. Keep following it.'],
-      ['off', LOCS[l].type === 'off', 'This is where crypto gets sold for cash. If the stolen crypto came in here, the cash paid out right after names the courier. Remember that name.'],
-      ['cash', LOCS[l].type === 'cash', 'Couriers drop cash here. Lots of people paid cash here tonight. You want the courier\u2019s name, with the same amount they were paid at the off-ramp. Found it? Hit <b>Call Doyle</b> and give me the place and the time.']]); };
+  $('pOk').onclick = () => { $('panel').classList.remove('on'); dock(); };
 }
 
 // ---------------------------------------------------------------- interviews
-function talk() {
-  const l = sceneLoc, L = LOCS[l], r = L.res, R = CH[r], st = C.S[l];
-  if (G.clammed.has(l)) return say(R.name, `${R.name.split(' ')[0]} looks right through you. Not another word tonight.`, [], null, r);
-  const first = !G.talked.has(l);
-  if (first) { spend(1); G.talked.add(l); }
-  const faces = ['neutral', 'nervous', R.third || 'smug'].map(f => `${A}ch/${r}-${f}.webp`);
-  ownerShow(faces, R.w / 1100); music('interview');
-  const dd = det();
-  const caught = G.caught.has(l);
-  const asked = new Set();
-  const ask = (i) => {
-    asked.add(i); face(0);
-    say(R.name, st.parts[i].a, questions().concat(choicesAfter()), null, r);
-    if (i === st.leadPart) addLeads(st.leads, R.name);
-  };
-  const questions = () => st.parts.map((p, i) => asked.has(i) ? null : { t: p.q, f: () => ask(i) }).filter(Boolean);
-  const statement = () => {
-    if (st.parts) { asked.add(0); return asked.size === 1 && first ? ask(0) : say(R.name, 'Anything else?', st.parts.map((p, i) => ({ t: i ? p.q : '"Tell me again what happened."', f: () => ask(i) })).concat(choicesAfter()), null, r); }
-    if (caught) { face(1); return say(R.name, stutter(st.confess), choicesAfter(), null, r, { wobble: 1 }); }
-    face(st.liar ? 2 : 0);
-    say(R.name, st.text, choicesAfter(), null, r);
-    addLeads(st.leads, R.name);
-  };
-  const choicesAfter = () => {
-    const list = [];
-    if (!caught) list.push({ t: 'Show them a transaction\u2026', ev: 1, f: present });
-    list.push({ t: 'Thank them and leave', f: endTalk });
-    return list;
-  };
-  const record = () => { if (!G.cards.find(c => c.kind === 'stmt' && c.loc === l)) G.cards.push({ id: 's' + l, kind: 'stmt', loc: l, who: R.name, text: st.text }); };
-  setTimeout(() => {
-    if (first) { record(); say(R.name, st.parts ? R.theftGreet : R.greet, [{ t: st.parts ? st.parts[0].q : '"Somebody moved stolen crypto through town tonight. Seen anything?"', f: statement }], null, r); }
-    else statement();
-  }, 600);
-  if (first && !st.liar && C.route.includes(l)) G.tiles.push('\uD83D\uDFE8'); else if (first && !st.liar) G.tiles.push('\u2B1B');
+let talking = null;
+function talk(who) {
+  const l = sceneLoc, s = sceneOf(l), T = s && s.talk && s.talk[who]; if (!T) return;
+  const R = CH[who]; talking = who;
+  ownerShow(['neutral', 'nervous', R.third || 'smug'].map(f => `${A}ch/${who}-${f}.webp`), R.w / 1100); music('interview');
+  const met = G.asked.includes('greet:' + l + ':' + who);
+  setTimeout(() => { if (!met) { G.asked.push('greet:' + l + ':' + who); run(T.greet || [], () => menu(who), who); } else menu(who); }, 500);
 }
-function present() {
-  const l = sceneLoc, st = C.S[l], R = CH[LOCS[l].res];
-  const mine = G.cards.filter(c => c.kind === 'led');
-  if (!mine.length) return say('You', 'You have no transactions to show yet. Check the chain first.', [{ t: 'Back', f: () => talkBack() }], null);
-  const here = mine.filter(c => c.loc === l), other = mine.filter(c => c.loc !== l);
-  const opts = here.concat(other).slice(0, 10).map(c => ({ t: `<span class="slip">${entryLine(c.e, c.loc !== l)}</span>`, ev: 1, f: () => challenge(c.e) }));
-  opts.push({ t: 'Never mind', f: () => talkBack() });
-  say('Present evidence', 'Which transaction proves the statement wrong?', opts, null);
+function menu(who) {
+  const l = sceneLoc, s = sceneOf(l), T = s.talk[who];
+  face(0);
+  const ts = topicsFor(l, who), fresh = ts.filter(t => !G.asked.includes(t.id)), old = ts.filter(t => G.asked.includes(t.id));
+  const list = fresh.map(t => ({ t: t.q, f: () => ask(who, t) }));
+  old.forEach(t => list.push({ t: t.q + ' <small>(asked)</small>', dim: 1, f: () => ask(who, t) }));
+  if (G.cards.some(id => card(id) && (card(id).kind === 'chain' || card(id).kind === 'books'))) list.push({ t: 'Show a transaction or record\u2026', ev: 1, f: () => present(who) });
+  list.push({ t: 'Thank them and leave', f: endTalk });
+  say(R(who), fresh.length ? 'Something else?' : 'That’s all I’ve got.', list, null, { pitch: CH[who].pitch });
+  function R(w) { return nameOf(w); }
 }
-function talkBack() { const l = sceneLoc, st = C.S[l], R = CH[LOCS[l].res]; if (st.parts) return talk(); say(R.name, st.text, [{ t: 'Show them a transaction\u2026', ev: 1, f: present }, { t: 'Thank them and leave', f: endTalk }], null, LOCS[l].res); }
-async function challenge(e) {
-  const l = sceneLoc, st = C.S[l], r = LOCS[l].res, R = CH[r];
-  if (st.liar && st.contra === e.id) {
-    G.caught.add(l); G.lies++; G.used = Math.max(0, G.used - 1); updHud(); G.tiles.push('\uD83D\uDFE8');
-    sting('sting-short', .55); face(1);
-    $('stamp').textContent = 'LIE CAUGHT'; $('stamp').classList.add('on'); setTimeout(() => $('stamp').classList.remove('on'), 1500);
-    const dc = $('decode'); dc.innerHTML = ''; const sp = document.createElement('div'); dc.appendChild(sp); dc.classList.add('on');
-    roll(sp, `${fmtT(e.t)} \u00B7 ${e.cash != null ? money(e.cash) + ' cash' : amt(e.a, e.c)} \u00B7 ${LOCS[e.loc].name}`, 900);
-    setTimeout(() => dc.classList.remove('on'), 2300);
-    const c = G.cards.find(c => c.kind === 'stmt' && c.loc === l); if (c) { c.caught = 1; c.text = st.confess; }
-    toast('Lie caught. The hour is refunded.');
-    await sleep(1300);
-    say(R.name, stutter(st.confess), [{ t: 'Thank them and leave', f: endTalk }], null, r, { wobble: 1 });
-    addLeads([st.lead], R.name);
-  } else {
-    G.wrong++; G.clammed.add(l); spend(1); G.tiles.push('\uD83D\uDFE5'); face(R.third === 'stern' ? 2 : 2);
-    toast('Wrong challenge. One more hour gone.');
-    say(R.name, st.liar ? 'That? That proves nothing. We\u2019re done talking.' : 'I told you the truth. We\u2019re done here.', [{ t: 'Leave', f: endTalk }], null, r);
-  }
+function ask(who, t) {
+  if (!G.asked.includes(t.id)) G.asked.push(t.id);
+  run(t.lines, () => menu(who), who);
 }
-function endTalk() { ownerHide(); dock(); if (afterAction()) return; }
+function present(who) {
+  const ev = G.cards.filter(id => card(id) && (card(id).kind === 'chain' || card(id).kind === 'books'));
+  const opts = ev.map(id => ({ t: `<span class="slip">${cardBody(id)}</span>`, ev: 1, f: () => challenge(who, id) }));
+  opts.push({ t: 'Never mind', f: () => menu(who) });
+  say('Show them proof', 'Which transaction or record proves them wrong?', opts, null);
+}
+// a statement of theirs on your board that this card contradicts
+function contradicted(who, evId) {
+  return G.cards.find(id => { const c = card(id); return c && c.kind === 'stmt' && c.who === who && c.lie && !F.has('caught:' + id) && c.lie.contra.includes(evId); });
+}
+function challenge(who, evId, fromBoard) {
+  const st = contradicted(who, evId);
+  if (st) return caught(st, evId, fromBoard);
+  if (interview) face(2);
+  const s = sceneOf(sceneLoc), T = s && s.talk && s.talk[who];
+  const shrug = (T && T.shrug) || 'So? That doesn’t change what I told you.';
+  if (fromBoard) { toast(`${esc(shortOf(who))} would just shrug at that. It doesn’t touch what they said.`); return; }
+  say(nameOf(who), shrug, null, () => menu(who), { pitch: CH[who].pitch });
+}
+async function caught(stId, evId, fromBoard) {
+  const st = card(stId); F.add('caught:' + stId); saveG();
+  sting('sting-short', .55); if (interview) face(1);
+  $('stamp').textContent = 'LIE CAUGHT'; flashStamp(1500);
+  const e = card(evId), dc = $('decode'); dc.innerHTML = ''; const sp = document.createElement('div'); dc.appendChild(sp); dc.classList.add('on');
+  roll(sp, e.kind === 'chain' ? `${e.t} \u00B7 ${e.amt} \u00B7 ${LOCS[e.loc].name}` : `${e.book} \u00B7 ${e.t} \u00B7 ${e.text}`, 900);
+  setTimeout(() => dc.classList.remove('on'), 2300);
+  (st.lie.set || []).forEach(f => F.add(f)); (st.lie.cards || []).forEach(id => pinCard(id, true));
+  if (fromBoard) renderBoard();
+  await sleep(1300);
+  const back = () => { if (fromBoard) { renderBoard(); toast('New questions open up. Go talk to ' + esc(shortOf(st.who)) + ' again.'); } else menu(st.who); };
+  run(st.lie.confess, back, st.who);
+}
+function endTalk() { talking = null; ownerHide(); dock(); }
 
-// ---------------------------------------------------------------- informants
-function tipTalk() {
-  const l = sceneLoc, id = C.inf[l], I = INF[id], tp = C.tip[l];
+// ---------------------------------------------------------------- informants and Doyle
+function tipTalk(c) {
+  const id = c.who, I = INF[id], tp = c.tip || {}, l = sceneLoc;
   ownerShow([`${A}inf/${id}-closeup.webp`], I.cw / 1100);
-  if (G.tipped.has(l)) return say(I.name, id === 'bones' ? 'Bones thumps his tail. That was his one find tonight.' : 'Already told you what I know.', [{ t: 'Leave', f: endTip }], null);
-  if (id === 'bones') {
-    G.tipped.add(l); G.cards.push({ id: 't' + l, kind: 'tip', loc: l, who: 'Bones', text: tp }); addLeads(C.tipLead[l], 'Bones');
-    return say('Bones', tp, [{ t: 'Good boy', f: endTip }], null);
+  if (G.tipped.includes(tp.card)) return say(I.name, id === 'bones' ? 'Bones thumps his tail. That was his one find this chapter.' : 'Already told you what I know.', [{ t: 'Leave', f: endTip }]);
+  if (!tp.price) { // Bones, or anyone free
+    G.tipped.push(tp.card); pinCard(tp.card);
+    return say(I.name, card(tp.card).text, [{ t: id === 'bones' ? 'Good boy' : 'Thanks', f: endTip }]);
   }
-  const ch = [];
-  if (id === 'eddie') {
-    ch.push({ t: 'Pay $20', dis: G.cash < 20, f: () => payTip(20, tp.half) });
-    ch.push({ t: 'Pay $40 (tell me which half)', dis: G.cash < 40, f: () => payTip(40, tp.half + ' ' + tp.full) });
-  } else ch.push({ t: `Pay ${money(I.price)}`, dis: G.cash < I.price, f: () => payTip(I.price, tp) });
-  ch.push({ t: 'Not tonight', f: endTip });
-  say(I.name, `${['For a little something, I\u2019ll tell you what I saw.', 'Information ain\u2019t free, pal.', 'You buying?'][id.length % 3]} <i>(${I.quirk})</i>`, ch, null);
-}
-function payTip(p, text) {
-  const l = sceneLoc, id = C.inf[l]; G.cash -= p; G.tipped.add(l); updHud();
-  G.cards.push({ id: 't' + l, kind: 'tip', loc: l, who: INF[id].name, text, quirk: INF[id].quirk }); addLeads(C.tipLead[l], INF[id].name);
-  say(INF[id].name, text, [{ t: 'Leave', f: endTip }], null);
+  const ch = [{ t: `Pay ${money(tp.price)}`, dis: G.cash < tp.price, f: () => { G.cash -= tp.price; G.tipped.push(tp.card); pinCard(tp.card, true); updHud(); saveG(); say(I.name, card(tp.card).text, [{ t: 'Leave', f: endTip }]); toast('Pinned to your board.'); } }];
+  if (G.cash < tp.price) ch[0].t += ' (not enough cash)';
+  ch.push({ t: 'Not now', f: endTip });
+  say(I.name, `${['For a little something, I’ll tell you what I saw.', 'Information ain’t free, pal.', 'You buying?'][id.length % 3]} <i>(${esc(I.quirk)})</i>`, ch);
+  void l;
 }
 function endTip() { ownerHide(); dock(); }
+function askDoyle() {
+  const c = chap(); closeBox();
+  if (G.doyle.includes(c.id) || !c.doyle) return say(nameOf('doyle'), 'I already leaned on my guy this week. Work the chain, Ray.', null, null, { pic: 'doyle', pitch: CH.doyle.pitch });
+  G.doyle.push(c.id); saveG(); updHud();
+  run(c.doyle.lines, () => { pinCard(c.doyle.card, true); say(nameOf('doyle'), card(c.doyle.card).text, null, () => toast('Pinned to your board.'), { pic: 'doyle', pitch: CH.doyle.pitch }); }, 'doyle');
+}
 
 // ---------------------------------------------------------------- case board
-let bSel = null;
+// Cards sit where you drag them. Drop a card on another: a statement on a transaction or record is a challenge,
+// two pieces of evidence pin a theory in white string, and a proof in the story data turns it gold.
+let bSel = null, glossOn = null;
 function board() {
-  $('board').classList.add('on'); bSel = null; calcMsg();
-  const cols = $('bcols'); cols.innerHTML = '';
-  const locs = [...new Set(G.cards.filter(c => c.kind !== 'tip').map(c => c.loc))];
-  const order = [...G.pulled]; locs.sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
-  const gold = new Set(); goldLinks().forEach(k => { gold.add(k.out); gold.add(k.in); });
-  const mkCard = c => {
-    const b = document.createElement('button'); b.className = 'card ' + (c.kind === 'stmt' ? 'stmt' : c.kind === 'tip' ? 'tip' : ''); b.dataset.id = c.id;
-    if (c.kind === 'led') { if (gold.has(c.id)) b.classList.add('gold'); b.innerHTML = `<span class="k">chain</span>${entryLine(c.e)}`; }
-    else if (c.kind === 'stmt') b.innerHTML = `<span class="k">${esc(c.who)}${c.caught ? ' \u00B7 lie caught' : ''}</span>\u201C${esc(c.text)}\u201D`;
-    else b.innerHTML = `<span class="k">${esc(c.who)} \u00B7 tip</span>${esc(c.text)}`;
-    b.onclick = () => selCard(c, b); return b;
+  $('board').classList.add('on'); bSel = null; glossOn = null;
+  renderBoard(); calcMsg();
+}
+function colOf(id) {
+  if (id.startsWith('note:')) return 'notes';
+  const c = card(id); if (c.kind === 'tip') return 'notes';
+  if (c.loc) return c.loc;
+  const home = LOC_IDS.find(l => Object.values(S.chapters).some(ch => ch.scenes[l] && ch.scenes[l].cast && ch.scenes[l].cast.some(x => x.who === c.who)));
+  return home || 'notes';
+}
+function renderBoard() {
+  const cv = $('bcanvas'); cv.innerHTML = '';
+  const phone = innerWidth < 700, CW = phone ? 172 : 210, GAP = 22;
+  const cols = []; G.cards.forEach(id => { const k = colOf(id); if (!cols.includes(k)) cols.push(k); });
+  cols.sort((a, b) => (a === 'notes') - (b === 'notes'));
+  const cursor = {};
+  let maxX = 0, maxY = 0;
+  // column headers for orientation
+  cols.forEach((k, i) => { const h = document.createElement('h3'); h.className = 'bh'; h.textContent = k === 'notes' ? 'The street & notes' : LOCS[k].name; h.style.left = (14 + i * (CW + GAP)) + 'px'; cv.appendChild(h); });
+  G.cards.forEach(id => {
+    const el = document.createElement('div'); el.className = 'card ' + cardKind(id); el.dataset.id = id; el.style.width = CW + 'px';
+    el.innerHTML = cardBody(id); cv.appendChild(el);
+    let p = G.pos[id];
+    if (!p) {
+      const k = colOf(id), ci = cols.indexOf(k);
+      cursor[k] = cursor[k] || Math.max(40, ...G.cards.filter(o => o !== id && G.pos[o] && colOf(o) === k).map(o => G.pos[o].y + (G.pos[o].h || 120) + 16));
+      p = G.pos[id] = { x: 14 + ci * (CW + GAP), y: cursor[k] };
+      cursor[k] += el.offsetHeight + 16;
+    }
+    p.h = el.offsetHeight;
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+    maxX = Math.max(maxX, p.x + CW); maxY = Math.max(maxY, p.y + el.offsetHeight);
+    cardEvents(el);
+  });
+  cv.style.width = Math.max(maxX + 40, $('bwrap').clientWidth - 2) + 'px'; cv.style.height = Math.max(maxY + 60, $('bwrap').clientHeight - 2) + 'px';
+  if (!G.cards.length) cv.innerHTML = '<p class="bempty">Nothing yet. Check the chain, check the books, or talk to someone, and it lands here.</p>';
+  saveG(); rollAll(cv); strings(); glossary(); verdicts(); highlight();
+}
+const cardKind = id => id.startsWith('note:') ? 'note' : card(id).kind;
+function cardEvents(el) {
+  el.onpointerdown = e => {
+    if (e.button) return; e.preventDefault();
+    const id = el.dataset.id, cvr = $('bcanvas').getBoundingClientRect(), p = G.pos[id];
+    const st = { x: e.clientX, y: e.clientY, ox: p.x, oy: p.y, moved: false };
+    el.setPointerCapture(e.pointerId);
+    el.onpointermove = ev => {
+      const dx = ev.clientX - st.x, dy = ev.clientY - st.y;
+      if (!st.moved && Math.hypot(dx, dy) < 7) return;
+      if (!st.moved) { st.moved = true; el.classList.add('drag'); }
+      p.x = Math.max(0, st.ox + dx); p.y = Math.max(30, st.oy + dy); el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+      const over = dropTarget(ev, el); document.querySelectorAll('#bcanvas .card.over').forEach(c => c !== over && c.classList.remove('over')); if (over) over.classList.add('over');
+      strings(); void cvr;
+    };
+    el.onpointerup = ev => {
+      el.onpointermove = el.onpointerup = null; el.classList.remove('drag');
+      document.querySelectorAll('#bcanvas .card.over').forEach(c => c.classList.remove('over'));
+      if (!st.moved) return tapCard(el);
+      const over = dropTarget(ev, el);
+      if (over) { p.x = st.ox; p.y = st.oy; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; combine(id, over.dataset.id); }
+      else pinSfx();
+      saveG(); strings(); growCanvas();
+    };
   };
-  locs.forEach(l => { const col = document.createElement('div'); col.className = 'bcol'; col.innerHTML = `<h3>${esc(LOCS[l].name)}</h3>`;
-    G.cards.filter(c => c.loc === l && c.kind !== 'tip').sort((a, b) => (a.e ? a.e.t : 99999) - (b.e ? b.e.t : 99999)).forEach(c => col.appendChild(mkCard(c))); cols.appendChild(col); });
-  const tips = G.cards.filter(c => c.kind === 'tip');
-  if (tips.length) { const col = document.createElement('div'); col.className = 'bcol'; col.innerHTML = '<h3>The street</h3>'; tips.forEach(c => col.appendChild(mkCard(c))); cols.appendChild(col); }
-  if (!G.cards.length) cols.innerHTML = '<p style="font:14px var(--type);color:#d9d2c2">Nothing yet. Check the chain or talk to someone, and it lands here.</p>';
-  requestAnimationFrame(strings);
 }
-function strings() {
-  const svg = $('bsvg'), wrap = $('bwrap'), cols = $('bcols');
-  svg.setAttribute('width', cols.scrollWidth + 28); svg.setAttribute('height', cols.scrollHeight + 28);
-  const pos = id => { const el = cols.querySelector(`[data-id="${id}"]`); if (!el) return null; const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect(); return [r.left - w.left + wrap.scrollLeft + r.width / 2, r.top - w.top + wrap.scrollTop + 6]; };
-  let s = '';
-  const line = (a, b, col, wd) => { const p = pos(a), q = pos(b); if (!p || !q) return; const sag = Math.abs(p[0] - q[0]) * .12 + 18; s += `<path d="M${p[0]},${p[1]} Q${(p[0] + q[0]) / 2},${Math.max(p[1], q[1]) + sag} ${q[0]},${q[1]}" stroke="${col}" stroke-width="${wd}" fill="none" opacity=".9"/>`; };
-  G.theory.forEach(([a, b]) => line(a, b, '#f4f1ea', 1.6));
-  goldLinks().forEach(k => line(k.out, k.in, '#d4a843', 2.6));
-  svg.innerHTML = s;
+function dropTarget(ev, self) { const els = document.elementsFromPoint(ev.clientX, ev.clientY); const c = els.find(x => x.classList && x.classList.contains('card') && x !== self); return c || null; }
+function growCanvas() { const cv = $('bcanvas'); let mX = 0, mY = 0; cv.querySelectorAll('.card').forEach(c => { mX = Math.max(mX, c.offsetLeft + c.offsetWidth); mY = Math.max(mY, c.offsetTop + c.offsetHeight); }); cv.style.width = Math.max(mX + 40, parseFloat(cv.style.width) || 0) + 'px'; cv.style.height = Math.max(mY + 60, parseFloat(cv.style.height) || 0) + 'px'; }
+function tapCard(el) {
+  ping(); const id = el.dataset.id;
+  if (!bSel) { bSel = id; el.classList.add('sel'); calcMsg('one'); return; }
+  if (bSel === id) { el.classList.remove('sel'); bSel = null; calcMsg(); return; }
+  const a = bSel; bSel = null; document.querySelectorAll('#bcanvas .card.sel').forEach(x => x.classList.remove('sel'));
+  combine(a, id);
 }
-function selCard(c, el) {
-  ping();
-  if (!bSel) { bSel = c; el.classList.add('sel'); calcMsg(c); return; }
-  if (bSel.id === c.id) { el.classList.remove('sel'); bSel = null; calcMsg(); return; }
-  const a = bSel, b = c; document.querySelectorAll('.card.sel').forEach(x => x.classList.remove('sel')); bSel = null;
-  const k = G.theory.findIndex(([x, y]) => (x === a.id && y === b.id) || (x === b.id && y === a.id));
-  if (k >= 0) G.theory.splice(k, 1); else G.theory.push([a.id, b.id]);
-  calcMsg(null, a, b); strings();
-}
-function calcMsg(one, a, b) {
-  const el = $('bcalc');
-  if (one) { el.innerHTML = 'Now tap a second card to pin them together. The board does the math.'; return; }
-  if (a && b && a.e && b.e) {
-    const [x, y] = a.e.t <= b.e.t ? [a.e, b.e] : [b.e, a.e];
-    const dv = (y.usd - x.usd) / x.usd * 100, dt = y.t - x.t;
-    const sameW = x.to && y.from && x.to === y.from && x.to.startsWith('0x');
-    el.innerHTML = `${money(x.usd)} \u2192 ${money(y.usd)} <b>(${dv >= 0 ? '+' : ''}${dv.toFixed(1)}%)</b> \u00B7 ${dt === 0 ? 'same minute' : dt + ' min later'}${sameW ? ' \u00B7 <b>same wallet</b>' : ''}. ${Math.abs(dv) < 7 ? 'The totals match. Whether it\u2019s really the stolen amount is your call.' : 'The totals don\u2019t match.'}`;
+const isEv = id => !id.startsWith('note:') && ['chain', 'books'].includes(card(id).kind);
+const isStmt = id => !id.startsWith('note:') && card(id).kind === 'stmt';
+const pairKey = (a, b) => [a, b].sort().join('|');
+function combine(a, b) {
+  // a statement on a transaction or record: a challenge
+  if ((isStmt(a) && isEv(b)) || (isStmt(b) && isEv(a))) {
+    const st = isStmt(a) ? a : b, ev = st === a ? b : a, who = card(st).who;
+    if (F.has('caught:' + st)) { toast('You already caught that lie.'); return; }
+    $('board').classList.add('dim');
+    return challengeBoard(who, ev);
+  }
+  // a proof in the story: gold string, the hop is proven
+  const pr = S.proofs.find(p => pairKey(p.a, p.b) === pairKey(a, b) && has(p.need));
+  if (pr) {
+    if (!G.proven.find(x => x.hop === pr.hop)) {
+      G.proven.push({ hop: pr.hop, a: pr.a, b: pr.b }); G.theory = G.theory.filter(k => k !== pairKey(a, b)); saveG();
+      sting('sting-short', .45); $('stamp').textContent = 'HOP ' + pr.hop + ' PROVEN'; flashStamp(1600);
+      $('bcalc').innerHTML = `<b>${esc(S.hops[pr.hop].label)} proven.</b> ${esc(pr.why)}`;
+      renderBoard(); setTimeout(checkChapter, 1900);
+    } else $('bcalc').innerHTML = `Already proven. ${esc(pr.why)}`;
     return;
   }
-  if (a && b) { el.innerHTML = 'Pinned in white string. Compare what they say with what the chain shows.'; return; }
-  el.innerHTML = `${goldLinks().length} proven link${goldLinks().length === 1 ? '' : 's'} so far. Tap two cards to compare them.`;
+  // otherwise: pin or unpin a theory in white string, and do the arithmetic
+  const k = pairKey(a, b), i = G.theory.indexOf(k);
+  if (i >= 0) { G.theory.splice(i, 1); $('bcalc').innerHTML = 'String removed.'; }
+  else { G.theory.push(k); pinSfx(); calcMsg('pair', a, b); }
+  saveG(); strings();
+}
+function challengeBoard(who, ev) {
+  const st = contradicted(who, ev);
+  if (!st) { $('board').classList.remove('dim'); return challenge(who, ev, true); }
+  caught(st, ev, true).then(() => {});
+  // the confession plays in the dialogue box over the board; un-dim after it closes
+  const watch = setInterval(() => { if (!$('box').classList.contains('on')) { clearInterval(watch); $('board').classList.remove('dim'); } }, 400);
+}
+function strings() {
+  const svg = $('bsvg'), cv = $('bcanvas');
+  svg.setAttribute('width', cv.offsetWidth); svg.setAttribute('height', cv.offsetHeight);
+  const pos = id => { const el = cv.querySelector(`[data-id="${CSS.escape(id)}"]`); if (!el) return null; return [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + 4]; };
+  let s = '';
+  const line = (a, b, cls) => { const p = pos(a), q = pos(b); if (!p || !q) return;
+    // across columns the string sags; within a column it bows out to the right so it doesn't hide under the cards
+    const same = Math.abs(p[0] - q[0]) < 60, sag = Math.abs(p[0] - q[0]) * .12 + 22;
+    const c = same ? [Math.max(p[0], q[0]) + 70 + Math.abs(p[1] - q[1]) * .35, (p[1] + q[1]) / 2] : [(p[0] + q[0]) / 2, Math.max(p[1], q[1]) + sag];
+    s += `<path class="${cls}" d="M${p[0]},${p[1]} Q${c[0]},${c[1]} ${q[0]},${q[1]}"/>`; };
+  G.theory.forEach(k => { const [a, b] = k.split('|'); line(a, b, 'white'); });
+  G.proven.forEach(p => line(p.a, p.b, 'gold' + (glossOn && glossHops().includes(p.hop) ? ' lit' : '')));
+  svg.innerHTML = s;
+}
+function calcMsg(mode, a, b) {
+  const el = $('bcalc');
+  if (mode === 'one') { el.innerHTML = 'Now tap a second card, or drag one card onto another.'; return; }
+  if (mode === 'pair') {
+    const x = card(a), y = card(b); const bits = [];
+    if (x && y && x.num != null && y.num != null) {
+      if (x.coin === y.coin) { const d = y.num - x.num; bits.push(d === 0 ? `<b>same amount</b>, ${esc(x.amt)}` : `${esc(x.amt)} vs ${esc(y.amt)}: <b>${d > 0 ? '+' : ''}${(d / x.num * 100).toFixed(1)}%</b>`); }
+      else bits.push(`${esc(x.amt)} vs ${esc(y.amt)}: different coins, so the board can’t compare amounts`);
+    }
+    if (x && y && x.min != null && y.min != null) { const d = Math.abs(y.min - x.min); bits.push(d === 0 ? 'the <b>same minute</b>' : `<b>${d} min</b> apart`); }
+    if (x && y && x.kind === 'chain' && y.kind === 'chain') { const wa = [x.from, x.to], shared = [y.from, y.to].find(w => wa.includes(w) && wallet(w)); if (shared) bits.push(`<b>same wallet</b>: ${esc(wallet(shared).n)}`); }
+    el.innerHTML = 'Pinned in white string. ' + (bits.length ? bits.join(' \u00B7 ') + '. ' : '') + 'Whether it’s proof is your call. Gold string means the case agrees.';
+    return;
+  }
+  const n = G.proven.length, need = chap().hops.length;
+  el.innerHTML = `${n} hop${n === 1 ? '' : 's'} proven. ${chap().hops.every(h => provenHops().has(h)) ? '' : esc(chap().goal) + ' '}Drag a card onto another to connect them, or a statement onto a record to challenge it.`;
+  void need;
+}
+// the glossary strip: terms appear once the story uses them. Tap one to light its hops.
+function glossary() {
+  const g = $('gloss'); g.innerHTML = '';
+  S.glossary.filter(t => F.has('gl:' + t.id)).forEach(t => {
+    const b = document.createElement('button'); b.className = 'gl' + (glossOn === t.id ? ' on' : '') + (t.verdict ? ' v' : '');
+    b.innerHTML = `<b>${esc(t.term)}:</b> ${esc(t.text)}`;
+    b.onclick = () => { ping(); glossOn = glossOn === t.id ? null : t.id; glossary(); strings(); highlight(); };
+    g.appendChild(b);
+  });
+}
+const glossHops = () => { const t = S.glossary.find(x => x.id === glossOn); return t ? t.hops : []; };
+function highlight() {
+  const hs = glossHops(), lit = new Set(); G.proven.filter(p => hs.includes(p.hop)).forEach(p => { lit.add(p.a); lit.add(p.b); });
+  const gold = new Set(); G.proven.forEach(p => { gold.add(p.a); gold.add(p.b); });
+  document.querySelectorAll('#bcanvas .card').forEach(el => { el.classList.toggle('lit', lit.has(el.dataset.id)); el.classList.toggle('gold', gold.has(el.dataset.id)); });
+  if (glossOn && !lit.size) $('bcalc').innerHTML = 'No proven hop of that kind yet.';
+}
+// verdicts: pencil one in for each suspect, change any time. Only the gathering checks them.
+function verdicts() {
+  const box = $('sus'), list = []; S.chapters.slice(0, G.ch + 1).forEach(c => (c.suspects || []).forEach(s => !list.includes(s) && list.push(s)));
+  box.innerHTML = '<h3>Verdicts</h3><p class="muted">Pencil one in. You can change it any time.</p>';
+  list.forEach(w => {
+    const row = document.createElement('div'); row.className = 'vrow';
+    row.innerHTML = `<div class="vface" style="background-image:url(${A}ch/${w}-neutral.webp)"></div><span>${esc(nameOf(w))}</span><div class="vopts">${['accomplice', 'patsy', 'clean'].map(v => `<button data-v="${v}" class="${G.verdicts[w] === v ? 'on' : ''}">${v}</button>`).join('')}</div>`;
+    row.querySelectorAll('button').forEach(b => b.onclick = () => { pencil(); G.verdicts[w] = G.verdicts[w] === b.dataset.v ? undefined : b.dataset.v; saveG(); verdicts(); });
+    box.appendChild(row);
+  });
 }
 
-// ---------------------------------------------------------------- accusation and endings
-function accuse(forced) {
-  const cands = G.cards.filter(c => c.kind === 'led' && LOCS[c.loc].type === 'cash' && c.e.cash != null).sort((a, b) => a.e.t - b.e.t);
-  const p = $('pin');
-  p.innerHTML = `<h2>${forced ? 'Dawn. Last call to Doyle.' : 'Call Doyle'}</h2>
-  <p class="muted">${forced ? 'No more digging. ' : ''}Tell Doyle <b>where and when</b> the courier dropped the cash: pick the courier who was paid for the stolen crypto. The courier is still there until dawn. You get one call.</p>
-  <div class="pickrow">${cands.map(c => `<button class="ev call" data-id="${c.id}"><b>${esc(LOCS[c.loc].name)} \u00B7 ${fmtT(c.e.t)}</b><span>${money(c.e.cash)} cash from ${esc(c.e.from)}${c.e.note ? ' \u00B7 ' + esc(c.e.note) : ''}</span></button>`).join('') || '<p class="muted">You haven\u2019t checked the chain at the Gilded Ace Casino or Pier 9 yet. The courier dropped the cash at one of those.</p>'}</div>
-  <div class="row">${forced ? '<button id="giveup">I don\u2019t know</button>' : '<button id="pOk">Not yet</button>'}</div>`;
-  $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
-  p.querySelectorAll('.pickrow button').forEach(b => b.onclick = () => { const c = G.cards.find(x => x.id === b.dataset.id); confirmAccuse(c.e, forced); });
-  if ($('pOk')) $('pOk').onclick = () => $('panel').classList.remove('on');
-  if ($('giveup')) $('giveup').onclick = () => finish(null);
-}
-function confirmAccuse(e, forced) {
-  const p = $('pin');
-  p.innerHTML = `<h2>Your call to Doyle</h2><div class="slip"><b>${esc(LOCS[e.loc].name)} \u00B7 ${fmtT(e.t)}</b><br>${money(e.cash)} cash from ${esc(e.from)}</div>
-  <p class="muted">Doyle goes to ${esc(LOCS[e.loc].name)} and picks up ${esc(e.from)}, who paid ${money(e.cash)} cash at ${fmtT(e.t)}. If you\u2019re wrong, the real courier leaves at dawn.</p>
-  <div class="row"><button class="gold" id="yes">Make the call</button><button id="no">Let me look again</button></div>`;
-  rollAll(p); $('yes').onclick = () => finish(e); $('no').onclick = () => accuse(forced);
-}
-function lastCall() { if (G.ended) return; closeBox(); ownerHide(); toast('Dawn is coming. Last call.'); accuse(true); }
-function score(ok) { if (!ok) return 0; return 1000 + Math.max(0, hoursLeft()) * 100 + G.lies * 100 + (G.frozen ? 150 : 0) - G.wrong * 100; }
-function finish(e) {
-  G.ended = true; closeBox(); sceneOff(); hud(false);
-  const ok = !!(e && e.route && e.final);
-  G.tiles.push(ok ? '\u2705' : '\u274C');
-  const sc = score(ok), dd = det(), route = C.route.map(l => LOCS[l].name);
-  const headline = ok ? `${money(C.pay)} STOPPED AT ${LOCS[C.cash].name.toUpperCase()}` : `${money(C.pay)} SAILS AT DAWN`;
-  const sub = ok ? `Followed from ${route[0]} through ${route.slice(1, -1).join(', ')}.` : 'The trail went cold.';
-  if (!C.practice && !store.played[C.date]) { store.played[C.date] = { no: C.no, solved: ok, score: sc, tiles: G.tiles.join(''), headline, sub, card: ok && C.nightShift ? 1 : 0 }; save(); }
-  const share = `Chain Sleuth #${C.no} \u00B7 ${C.D.day}\n${G.tiles.join('')}\n${ok ? `Case closed with ${hoursLeft()}h to spare` : 'Gone cold'}\nproofoffight.com/chain-sleuth/`;
-  const why = !e ? 'Nobody called Doyle.' : !e.route && !e.decoy && e.cash != null ? (COURIERS.includes(e.from) ? `Doyle picked up ${e.from}, who cashed out their own crypto. Somebody else\u2019s cash.` : 'Doyle grabbed a regular on a night out. Somebody else\u2019s cash.') : !e.final ? 'That wasn\u2019t the courier\u2019s drop at all.' : e.decoy ? (e.t < C.route_out[C.off].t ? 'That cash showed up before the stolen crypto had even been sold. Wrong time.' : 'That amount doesn\u2019t match the cash the courier was paid.') : 'That was somebody else\u2019s cash.';
-  const routeHtml = C.route.map((l, i) => { const ent = i === 0 ? C.route_out[l] : C.route_in[l]; return `<div class="slip"><b>${i + 1}. ${esc(LOCS[l].name)}</b><br>${entryLine(ent)}</div>`; }).join('');
-  show('title'); $('clips').innerHTML = '';
-  const p = $('pin');
-  const go = () => {
-    p.innerHTML = ok ? `<h2>Case closed</h2>
-      <div class="paper"><div class="mast">The Ledger</div><div class="by">Case #${C.no} \u00B7 by the Ledger</div>
-      <p><b>${esc(headline)}.</b> ${esc(C.victim.replace(/^the/, 'The'))} lost ${amt(C.usd0, 'USDC')} tonight to ${esc(C.method)}. The trail ran ${route.join(' \u2192 ')}. ${G.frozen ? `${amt(C.hold, 'USDC')} was frozen before it could be swapped. ` : ''}Before dawn, Agent Doyle walked into ${esc(LOCS[C.cash].name)} and picked up the courier, ${esc(C.courier)}, who paid in cash at ${fmtT(C.route_in[C.cash].t)}, cash and all. ${C.nightShift ? `${esc(C.courier.split(' ')[0])} wouldn\u2019t say who hired the job. In the coat pocket: a punched time card, stamped ${fmtT(C.stamp)}. The Night Shift.` : `${esc(C.courier.split(' ')[0])} was hired for the night and never met the thief.`} As usual, he took the credit.</p></div>
-      <p>Score <b>${sc}</b> \u00B7 ${hoursLeft()}h to spare \u00B7 ${G.lies} lie${G.lies === 1 ? '' : 's'} caught${G.wrong ? ` \u00B7 ${G.wrong} wrong challenge${G.wrong === 1 ? '' : 's'}` : ''}${C.practice ? ' \u00B7 practice, not counted' : ''}</p>`
-      : `<h2>Gone cold</h2>
-      <div class="paper"><div class="mast">The Evening Gazette</div><div class="by">Case #${C.no}</div>
-      <p>At 6:00 AM ${C.cash === 'pier' ? 'the morning ship slipped out past the breakwater' : 'the high-roller cage at the Gilded Ace cashed out its chips'}, and ${money(C.pay)} went with it. ${esc(why)}</p></div>
-      <h3>The real route</h3>${routeHtml}`;
-    p.innerHTML += `<div class="tiles">${G.tiles.join('')}</div>
-      ${!store.ini && !C.practice ? `<label>Your initials <input class="ini" id="ini" maxlength="3" autocomplete="off"></label>` : ''}
-      <div class="row"><button class="gold" id="shr">Share</button><button id="rt">${ok ? 'See the route' : 'Back to the title'}</button></div>`;
-    $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
-    const ini = $('ini'); if (ini) ini.oninput = () => { ini.value = ini.value.replace(/[^a-z]/gi, '').toUpperCase(); if (ini.value.length === 3) { store.ini = ini.value; save(); toast('Saved, ' + ini.value + '.'); } };
-    $('shr').onclick = async () => { try { if (navigator.share) await navigator.share({ text: share }); else { await navigator.clipboard.writeText(share); toast('Copied. Paste it anywhere.'); } } catch (err) {} };
-    $('rt').onclick = () => { if (ok && $('rt').textContent === 'See the route') { p.querySelector('.row').insertAdjacentHTML('beforebegin', `<h3>The route</h3>${routeHtml}`); $('rt').textContent = 'Back to the title'; rollAll(p); } else { $('panel').classList.remove('on'); titleScreen(); } };
-  };
-  if (ok) { music(null); sting('sting-long', .9); $('stamp').textContent = 'CASE CLOSED'; $('stamp').classList.add('on'); setTimeout(() => { $('stamp').classList.remove('on'); music('case-solved'); go(); }, 2600); }
-  else { music('case-cold'); go(); }
+// ---------------------------------------------------------------- chapter end
+function checkChapter() {
+  const c = chap();
+  if (G.done.includes(c.id) || !c.hops.every(h => provenHops().has(h))) return;
+  G.done.push(c.id); (c.endGloss || []).forEach(g => F.add('gl:' + g)); saveG();
+  closeBox(); $('board').classList.remove('on');
+  music(null); sting('sting-long', .8);
+  const p = $('pin'), next = S.chapters[G.ch + 1];
+  p.innerHTML = `<h2>${esc(c.end.title)}</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div><p>${esc(c.end.text)}</p></div>${c.end.note ? `<p class="muted">${esc(c.end.note)}</p>` : ''}
+    <p class="muted">Cash carried over: ${money(G.cash)}.</p>
+    <div class="row"><button class="gold" id="cNext">${next ? 'On to ' + esc(next.title) : 'Back to the map'}</button><button id="cTitle">Title screen</button></div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0;
+  setTimeout(() => music('case-solved'), 2500);
+  $('cNext').onclick = () => { ping(); $('panel').classList.remove('on'); if (next) { G.ch++; saveG(); beginChapter(); } else showMap(); };
+  $('cTitle').onclick = () => { ping(); titleScreen(); };
 }
 
 // ---------------------------------------------------------------- wiring
-const inCase = () => !!(G && !G.ended && $('hud').classList.contains('on'));
 function pauseMenu() {
   const p = $('pin');
   p.innerHTML = `<h2>Menu</h2>
-  <div class="pickrow"><button class="gold" id="pRes">Back to the case</button><button id="pHow">How to Play</button><button id="pSet">Settings</button><button id="pQuit">Quit to the title screen</button></div>`;
+  <div class="pickrow"><button class="gold" id="pRes">Back to the case</button><button id="pHow">How to Play</button><button id="pSet">Settings</button><button id="pQuit">Save and go to the title screen</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0;
   $('pRes').onclick = () => { ping(); $('panel').classList.remove('on'); };
   $('pHow').onclick = () => { ping(); howTo(); };
   $('pSet').onclick = () => { ping(); settings(); };
-  $('pQuit').onclick = () => { ping();
-    p.innerHTML = `<h2>Quit tonight's case?</h2><p class="muted">${C && C.practice ? 'This is a practice run, so nothing is lost.' : 'Your progress on this case won\u2019t be saved. You can start tonight\u2019s case again from the beginning.'}</p>
-    <div class="row"><button class="gold" id="qYes">Quit to the title screen</button><button id="qNo">Keep playing</button></div>`;
-    $('qYes').onclick = () => { ping(); G.ended = true; sceneOff(); ownerHide(); closeBox(); $('board').classList.remove('on'); titleScreen(); };
-    $('qNo').onclick = () => { ping(); $('panel').classList.remove('on'); };
-  };
+  $('pQuit').onclick = () => { ping(); saveG(); ownerHide(); titleScreen(); };
 }
 $('bMenu').onclick = () => { ping(); pauseMenu(); };
-$('bMap').onclick = () => { ping(); closeBox(); ownerHide(); showMap(); };
-$('bBoard').onclick = () => { ping(); board(); };
-$('bAccuse').onclick = () => { ping(); accuse(false); };
-document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.remove('on'));
+$('bMap').onclick = () => { ping(); closeBox(); ownerHide(); talking = null; $('board').classList.remove('on'); showMap(); };
+$('bBoard').onclick = () => { ping(); closeBox(); board(); };
+$('bDoyle').onclick = () => { ping(); askDoyle(); };
+$('bVerd').onclick = () => { ping(); $('board').classList.toggle('showsus'); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { $(b.dataset.close).classList.remove('on'); if (sceneLoc) dock(); else if ($('map').classList.contains('on')) showMap(); });
 $('enterBtn').onclick = () => { audioInit(); titleScreen(); };
 resize();
-// warm the cache for the title art
-load(A + 'det/ray-title.webp'); load(A + 'det/vivian-title.webp');
-// test hook: ?case=YYYY-MM-DD plays that day's case
-const q = new URLSearchParams(location.search).get('case');
-if (q) { const [y, m, d] = q.split('-').map(Number); const real = Date; window.__csDate = new real(y, m - 1, d); }
-window.__cs = { makeCase, goScene: l => goScene(l), showMap: () => showMap(), board: () => board(), accuse: () => accuse(), ledger: l => ledger(l), talk: l => talk(l), get C() { return C; }, get G() { return G; } };
+load(A + 'det/ray-title.webp');
+// test hooks
+window.__cs = { goScene: l => goScene(l), showMap: () => showMap(), board: () => board(), combine: (a, b) => combine(a, b), start: () => startStory(), get G() { return G; }, get F() { return F; }, S };
 })();
