@@ -335,10 +335,10 @@ function opening(done) {
     { html: `<div class="opface">${img('ch/doyle-neutral.webp', 50, 20, 'portrait')}</div>`, caps: [{ k: 'ray', t: 'Agent Frank Doyle came knocking after that. He has the badge, I have the chain.' }, { k: 'ray', t: 'We don\u2019t like each other much. We work together anyway.' }], fade: 1, onEnd: () => music(null) },
     { part: 'Back to today', html: `<div class="opcard"><b>Back to today.</b><span>Monday, 10:15 PM.</span></div>`, caps: [], hold: 2600, on: () => { rain(.08); for (let i = 0; i < 3; i++) later(clockTick, 400 + i * 1000); },
       next: { html: img('det/ray-desk.webp', 50, 35), caps: [], hold: 3400, on: () => { for (let i = 0; i < 3; i++) later(clockTick, i * 1000); } } },
-    { html: img('det/ray-desk.webp', 50, 35, 'dim') + `<div class="alert"><i>WATCH ALERT</i><b>Old wallet \u00B7 Sent 12 USDC</b><span class="ad"></span><u>Mon 10:15 PM</u></div>`, caps: [{ k: 'think', t: 'That wallet\u2019s been dead for three years.' }],
+    { html: img('det/ray-desk.webp', 50, 35, 'dim') + `<div class="alert"><i>WATCH ALERT</i><b>Old wallet \u00B7 Sent 12 USDC</b><span class="ad"></span><u>Mon 10:15 PM</u></div>`, caps: [{ k: 'think', t: 'That wallet\u2019s been dead for three years\u2026 and it just moved!' }],
       on: el => { buzz(); later(() => sting('sting-short', .55), 500); later(() => roll(el.querySelector('.ad'), short(addr).replace('\u2026', '\u2026'), 1600), 700); later(() => el.querySelector('.alert').classList.add('on'), 50); } },
-    { html: img('det/ray-shock.webp', 58, 28, 'close'), caps: [{ k: 'think', t: 'Somebody\u2019s still out there. And they just got careless.' }], on: () => lowNote() },
-    { html: `<div class="opface">${img('ch/doyle-smug.webp', 50, 20, 'portrait')}<div class="phone">\u260E</div></div>`, caps: [{ k: 'ray', who: 'Ray', t: 'Your old wallet just woke up.' }, { k: 'doyle', who: 'Doyle', t: 'My office. Eight sharp.' }], on: () => dialTone(), onEnd: () => sting('sting-short', .4) }
+    { html: img('det/ray-desk.webp', 51, 17, 'face'), caps: [{ k: 'think', t: 'Somebody\u2019s still out there. And they just got careless.' }], on: () => lowNote() },
+    { html: `<div class="opface">${img('ch/doyle-smug.webp', 50, 20, 'portrait')}<div class="phone">\u260E</div></div>`, caps: [{ k: 'ray', who: 'Ray', t: 'Doyle, it\u2019s Ray. The wallet that took my savings three years ago just moved.' }, { k: 'doyle', who: 'Doyle', t: 'Moved where? \u2026Forget it, I wouldn\u2019t follow it anyway. My office. Eight sharp.' }], on: () => dialTone(), onEnd: () => sting('sting-short', .4) }
   ];
   // flatten "next" shots (a second picture inside the same beat)
   const shots = []; P.forEach(p => { shots.push(p); if (p.next) shots.push(p.next); });
