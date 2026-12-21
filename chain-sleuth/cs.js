@@ -44,7 +44,7 @@ const LOCS = {
 };
 const LOC_IDS = Object.keys(LOCS);
 // where each face sits in its portrait (x, top of head), for the small caller portrait
-const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.456, .111], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
+const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.47, .135], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
 // w = width of the face images at 1100px tall; pitch = typewriter tick
 const CH = {
   sal: { name: 'Sal', w: 746, pitch: 170 },
@@ -58,7 +58,7 @@ const CH = {
   brandt: { name: 'Capt. Carl Brandt', short: 'the Captain', w: 884, pitch: 95 },
   theo: { name: 'Theo Park', short: 'Theo', w: 704, pitch: 330 },
   nadia: { name: 'Nadia Voss', short: 'Nadia', w: 738, pitch: 280 },
-  doyle: { name: 'Agent Frank Doyle', short: 'Doyle', w: 758, pitch: 160 },
+  doyle: { name: 'Agent Frank Doyle', short: 'Doyle', w: 699, pitch: 160, second: 'annoyed' }, // Doyle is never nervous: his second face is annoyed
   ray: { name: 'Ray', pitch: 200 }
 };
 // sc = height relative to a standing person (sitting, kids, the dog)
@@ -736,7 +736,7 @@ let talking = null;
 function talk(who) {
   const l = sceneLoc, s = sceneOf(l), T = s && s.talk && s.talk[who]; if (!T) return;
   const R = CH[who]; talking = who;
-  ownerShow(['neutral', 'nervous', R.third || 'smug'].map(f => `${A}ch/${who}-${f}.webp`), R.w / 1100); music('interview');
+  ownerShow(['neutral', R.second || 'nervous', R.third || 'smug'].map(f => `${A}ch/${who}-${f}.webp`), R.w / 1100); music('interview');
   const met = G.asked.includes('greet:' + l + ':' + who);
   setTimeout(() => { if (!met) { G.asked.push('greet:' + l + ':' + who); run(T.greet || [], () => menu(who), who); } else menu(who); }, 500);
 }
