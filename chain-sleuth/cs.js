@@ -173,7 +173,22 @@ const provenHops = () => new Set(G.proven.map(p => p.hop));
 
 // ---------------------------------------------------------------- screens
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
-function toast(t, ms) { const el = $('toast'); el.innerHTML = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 3200); }
+// Notices appear where the player is already looking: just above the dialogue box when it's open,
+// else just above the buttons at the bottom; on the case board they go in the board's own message line.
+// They stay long enough to read (longer for longer text).
+function toast(t, ms) {
+  if ($('board').classList.contains('on') && !$('box').classList.contains('on')) { $('bcalc').innerHTML = t; return; }
+  const el = $('toast'); el.innerHTML = t;
+  // placed a moment later, so a dialogue line opening in the same step is already there to sit above
+  const at = () => { const box = $('box'), dock = $('dock'); let bottom = 24;
+    // with a dialogue line open, the notice goes inside the box, on top, until the next line
+    if (box.classList.contains('on')) { $('bnote').innerHTML = t; $('bnote').classList.add('on'); return; }
+    else if ($('scene').classList.contains('on') && dock.offsetHeight && !interview) bottom = innerHeight - dock.getBoundingClientRect().top + 10;
+    el.style.bottom = bottom + 'px'; el.classList.add('on'); };
+  setTimeout(at, 40); clearTimeout(toast.t);
+  const read = Math.max(ms || 0, 3500 + el.textContent.length * 55);
+  toast.t = setTimeout(() => el.classList.remove('on'), read);
+}
 function hud(on) { $('hud').classList.toggle('on', on); if (on) updHud(); }
 function updHud() {
   if (!G) return; const c = chap();
@@ -605,7 +620,7 @@ function closeBox() { $('box').classList.remove('on'); clearInterval(typer); }
 // one line in the box. opt: { pic: caller portrait key, wobble, ray: thought, pitch }
 function say(who, text, choices, after, opt) {
   opt = opt || {};
-  const box = $('box'); box.classList.add('on'); $('who').textContent = who;
+  const box = $('box'); box.classList.add('on'); $('who').textContent = who; $('bnote').classList.remove('on');
   const pic = $('pic'), pk = opt.pic && CH[opt.pic] && FACE[opt.pic] && !interview ? opt.pic : null; pic.classList.toggle('on', !!pk); box.classList.toggle('haspic', !!pk);
   if (pk) { const [fx, fy] = FACE[pk], hh = 2.1 * 1100 / CH[pk].w; pic.style.backgroundImage = `url(${A}ch/${pk}-neutral.webp)`;
     pic.style.backgroundPosition = `${(2.1 * fx - .5) / 1.1 * 100}% ${((fy + .075) * hh - .5) / (hh - 1) * 100}%`; }
