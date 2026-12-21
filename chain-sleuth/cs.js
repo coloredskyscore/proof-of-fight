@@ -44,7 +44,7 @@ const LOCS = {
 };
 const LOC_IDS = Object.keys(LOCS);
 // where each face sits in its portrait (x, top of head), for the small caller portrait
-const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.47, .135], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
+const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.48, .08], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
 // w = width of the face images at 1100px tall; pitch = typewriter tick
 const CH = {
   sal: { name: 'Sal', w: 746, pitch: 170 },
