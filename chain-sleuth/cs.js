@@ -863,7 +863,13 @@ function combine(a, b) {
     return challengeBoard(who, ev);
   }
   // a proof in the story: gold string, the hop is proven
-  const pr = S.proofs.find(p => pairKey(p.a, p.b) === pairKey(a, b) && has(p.need));
+  const pr = S.proofs.find(p => pairKey(p.a, p.b) === pairKey(a, b));
+  // the right pair, but the story isn't ready to prove it yet (a witness still stands in the way)
+  if (pr && !has(pr.need)) {
+    const k = pairKey(a, b); if (!G.theory.includes(k)) G.theory.push(k); saveG(); strings(); pinSfx();
+    $('bcalc').innerHTML = `Pinned in white string. ${esc(pr.blocked || 'Something still doesn’t add up. Keep digging.')}`;
+    return;
+  }
   if (pr) {
     if (!G.proven.find(x => x.hop === pr.hop)) {
       G.proven.push({ hop: pr.hop, a: pr.a, b: pr.b }); G.theory = G.theory.filter(k => k !== pairKey(a, b)); saveG();
