@@ -12,7 +12,8 @@
 //   lines        = [{ f: face 0 neutral / 1 nervous / 2 smug or stern, t: text, nerv: stutter, stmt: pins a statement,
 //                     card: pins a card, set: [flags], ray: Ray's thought shown under the line }]
 //   topics       = [{ id, q, need: flag or [flags], lines }]. Flags: 'caught:<stmt>', 'seen:<card>', 'ch:<chapter id>', or any name.
-//   proofs       = [{ a, b, hop, why, need }]: dragging card a onto card b (either way) proves the hop (gold string).
+//   proofs       = [{ a, b, hop, why, need, blocked }]: dragging card a onto card b (either way) proves the hop (gold string)
+//                  once the need flags are met; before that it pins white string and shows `blocked`.
 window.CS_STORY = {
   cashPerChapter: 100,
 
@@ -65,7 +66,8 @@ window.CS_STORY = {
   },
 
   proofs: [
-    { a: 'h1', b: 'b1', hop: 1, why: 'The call from room 6B ran from 2:10 to 2:14 AM. Your approval was signed at 2:14 AM. Same four minutes.' }
+    { a: 'h1', b: 'b1', hop: 1, need: 'caught:s_danny', why: 'The call from room 6B ran from 2:10 to 2:14 AM. Your approval was signed at 2:14 AM. Same four minutes, and Danny admits the line lit up.',
+      blocked: 'The times line up, but it won’t hold yet: the bellhop swears nobody on the sixth floor called out. Talk to him at the Starlight.' }
   ],
 
   chapters: [{
@@ -80,8 +82,8 @@ window.CS_STORY = {
     hops: [1],
     goal: 'Prove hop 1: how the crypto left your Halcyon account.',
     intro: [
-      { who: 'doyle', f: 0, t: 'Your old wallet woke up, Ray. Fine. But I can’t cuff a wallet. Prove every hop, and who helped.' },
-      { who: 'doyle', f: 2, t: 'Start where it started. Halcyon Tower, and the Starlight Hotel.' }
+      { who: 'doyle', f: 0, t: 'Sit down, Ray. Your wallet woke up. Fine. But I can’t cuff a wallet. Prove every hop, and who helped.' },
+      { who: 'doyle', f: 2, t: 'Start where it all began. Halcyon Tower, and the Starlight Hotel.' }
     ],
     doyle: { lines: [{ who: 'doyle', f: 0, t: 'I leaned on my guy at Halcyon. Here’s what he said. You owe me one.' }], card: 't_doyle0' },
     scenes: {
