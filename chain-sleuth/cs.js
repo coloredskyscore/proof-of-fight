@@ -316,8 +316,9 @@ function opening(done) {
   const P = [
     { part: 'Three years ago', html: `<div class="black"></div>`, caps: [{ k: 'ray', t: 'Three years ago, something awful happened to me.' }],
       next: { html: img('bg/city-map.webp', 50, 45), caps: [{ k: 'ray', t: 'This city runs on two things: rain, and other people\u2019s money.' }] } },
-    { html: img('det/ray-call.webp', 62, 30) + `<div class="sig"><i>HALCYON \u00B7 SECURE CHECK</i><pre>${sigLines}</pre><span class="ok">APPROVED</span></div>`, caps: [{ k: 'voice', t: 'Just sign right there, friend. Easy does it.' }],
-      on: el => { later(foghorn, 300); later(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3600); } },
+    { html: img('det/ray-call.webp', 62, 30) + `<div class="sig"><i>HALCYON \u00B7 SECURE CHECK</i><pre>${sigLines}</pre><span class="ok">APPROVED</span></div>`, caps: [{ k: 'ray', t: 'Two in the morning, the phone rang. Halcyon, where I kept my life savings. Suspicious activity on my account, they said. Could I verify a few details?' }, { k: 'voice', t: 'Just sign right there, friend. Easy does it.',
+        on: el => { el.querySelector('.sig').classList.add('on'); later(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3600); } }],
+      on: () => later(foghorn, 300) },
     { html: `<div class="laptop"><div class="scr"><i>HALCYON \u00B7 YOUR ACCOUNT</i><b class="bal">140,000.00</b><span class="cur">USDC</span><u class="clk">2:14 AM</u></div></div>`, caps: [], hold: 5200,
       on: el => { music(null); const b = el.querySelector('.bal'), c = el.querySelector('.clk'), t0 = performance.now(), dur = 4200;
         const step = now => { const k = Math.min(1, (now - t0) / dur), v = 140000 * Math.pow(1 - k, 1.6); b.textContent = v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); c.textContent = `2:${14 + Math.min(4, Math.floor(k * 4.2))} AM`; if (k < 1 && el.isConnected) requestAnimationFrame(step); else b.classList.add('zero'); };
@@ -350,7 +351,7 @@ function opening(done) {
     typing = setInterval(() => { i += store.fast ? 3 : 1; cap.innerHTML = capHtml(cp, cp.t.slice(0, i)); if (i % 3 === 0 && cp.k !== 'think') tick(pitch, cp.k === 'voice'); if (i >= cp.t.length) { clearInterval(typing); typing = null; then(); } }, cp.k === 'voice' ? 52 : 40);
   };
   const ready = () => $('opNext').classList.add('on');
-  const showCap = () => { const s = shots[k]; $('opNext').classList.remove('on'); typeCap(s.caps[c], ready); };
+  const showCap = () => { const s = shots[k], cp = s.caps[c]; $('opNext').classList.remove('on'); if (cp.on) cp.on(st.querySelector('.op.on') || st.lastChild); typeCap(cp, ready); };
   const nextShot = () => {
     clearTimeout(autoT); const prev = shots[k]; if (prev && prev.onEnd) prev.onEnd();
     k++; c = 0;

@@ -274,7 +274,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 @keyframes kbclose{from{transform:scale(1.08)}to{transform:scale(1.32)}}
 .op .sig{position:absolute;right:6%;top:12%;width:min(330px,62vw);height:150px;overflow:hidden;border:1px solid rgba(212,168,67,.55);background:rgba(10,10,8,.82);font:11px/1.4 var(--type);color:#cfc4a6;padding:8px 10px;z-index:2;box-shadow:0 10px 30px rgba(0,0,0,.7)}
 .op .sig i{display:block;color:var(--gold);font-style:normal;letter-spacing:.1em;margin-bottom:4px}
-.op .sig pre{margin:0;font:inherit;white-space:pre-wrap;word-break:break-all;animation:sigscroll 3.4s linear forwards}
+.op .sig{opacity:0;transition:opacity .6s}.op .sig.on{opacity:1}
+.op .sig pre{margin:0;font:inherit;white-space:pre-wrap;word-break:break-all}
+.op .sig.on pre{animation:sigscroll 3.4s linear forwards}
 @keyframes sigscroll{from{transform:translateY(0)}to{transform:translateY(-68%)}}
 .op .sig .ok{position:absolute;left:50%;top:56%;translate:-50% -50%;rotate:-8deg;font:700 30px var(--type);color:#d64a3a;border:3px solid #d64a3a;padding:2px 12px;opacity:0;scale:1.6;transition:opacity .25s,scale .25s;background:rgba(10,10,8,.85)}
 .op .sig .ok.on{opacity:1;scale:1}
