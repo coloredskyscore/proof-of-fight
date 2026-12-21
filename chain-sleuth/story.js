@@ -23,6 +23,7 @@ window.CS_STORY = {
   },
 
   glossary: [
+    { id: 'hop', term: 'Hop', text: 'one move of the crypto, from one wallet to the next. Line the hops up and you have the trail.', hops: [] },
     { id: 'theft', term: 'Theft', text: 'the crypto is taken from its owner.', hops: [1] },
     { id: 'swap', term: 'Swap', text: 'the crypto is changed into a different coin. The amount moves, only the coin changes.', hops: [] },
     { id: 'wash', term: 'Wash', text: 'the trail is broken, by splitting at the laundromat or a chain hop at the bridge. The coin stays, only the link between wallets is lost.', hops: [] },
@@ -78,7 +79,7 @@ window.CS_STORY = {
     sub: 'Engine test',
     opens: ['tower', 'hotel'],
     next: ['ticker'],
-    gloss: ['theft', 'accomplice', 'patsy', 'clean'],
+    gloss: ['hop', 'theft', 'accomplice', 'patsy', 'clean'],
     endGloss: ['swap'],
     suspects: ['kenji', 'danny'],
     hops: [1],
