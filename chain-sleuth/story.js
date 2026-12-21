@@ -80,8 +80,8 @@ window.CS_STORY = {
     hops: [1],
     goal: 'Prove hop 1: how the crypto left your Halcyon account.',
     intro: [
-      { who: 'doyle', f: 0, t: 'Your old wallet woke up, Ray. Fine. But I can’t cuff a wallet. Prove every hop, and who helped.' },
-      { who: 'doyle', f: 2, t: 'Start where it started. Halcyon Tower, and the Starlight Hotel.' }
+      { who: 'doyle', f: 0, t: 'Sit down, Ray. Your wallet woke up. Fine. But I can’t cuff a wallet. Prove every hop, and who helped.' },
+      { who: 'doyle', f: 2, t: 'Start where it all began. Halcyon Tower, and the Starlight Hotel.' }
     ],
     doyle: { lines: [{ who: 'doyle', f: 0, t: 'I leaned on my guy at Halcyon. Here’s what he said. You owe me one.' }], card: 't_doyle0' },
     scenes: {
