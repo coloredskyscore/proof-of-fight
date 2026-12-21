@@ -424,7 +424,9 @@ function showMap() {
     if (seen && !td) b.classList.add('checked'); if (td) b.classList.add('todo'); if (fresh) b.classList.add('new');
     const s = sceneOf(l), who = s ? (s.cast || []).map(c => nameOf(c.who)).join(' \u00B7 ') : '';
     const st = fresh ? 'Not visited yet' : td ? 'Something left to do here' : 'Checked';
-    b.innerHTML = `<i></i><span>${esc(L.name)}</span><div class="tip"><b>${esc(L.name)}</b><p>${esc(L.blurb)}</p>${who ? `<p class="who">${esc(who)}</p>` : ''}<p class="st">${st}</p></div>${seen && !td ? '<em class="stampk">CHECKED</em>' : ''}`;
+    // the state in plain words under the name: New, More to do, or Done
+    const tag = fresh ? '<em class="state s-new">New</em>' : td ? '<em class="state s-todo">More to do</em>' : '<em class="state s-done">\u2713 Done</em>';
+    b.innerHTML = `<i></i><span>${esc(L.name)}</span>${tag}<div class="tip"><b>${esc(L.name)}</b><p>${esc(L.blurb)}</p>${who ? `<p class="who">${esc(who)}</p>` : ''}<p class="st">${st}</p></div>`;
     b.onclick = () => { ping(); goScene(l); };
     mk.appendChild(b);
   }

@@ -175,7 +175,6 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .mk.fog:disabled{opacity:1;cursor:default}
 .mk.checked i{animation:none;border-color:rgba(212,168,67,.55)}
 .mk.checked i::after{content:"\2713";position:absolute;inset:0;display:grid;place-items:center;font:13px var(--type);color:var(--gold)}
-.mk .stampk{position:absolute;top:-2px;left:calc(50% + 10px);rotate:-12deg;font:bold 9px var(--type);letter-spacing:.1em;color:rgba(214,74,58,.9);border:1.5px solid rgba(214,74,58,.9);padding:0 3px;font-style:normal;pointer-events:none;background:rgba(0,0,0,.35)}
 .mk.todo i{animation:none;border-color:rgba(212,168,67,.75)}
 
 /* dialogue: Ray's thoughts in gray pencil */
@@ -326,3 +325,12 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #opNext.on{opacity:1;animation:blink 2.4s ease-in-out infinite}
 @media(max-width:640px){.opnews,.oppair{margin-bottom:28vh}.oppair .opnews{width:min(300px,84vw)}.op .sig{right:auto;left:5%;top:auto;bottom:24vh;height:110px}.laptop{margin-bottom:22vh}.opface img.full.portrait{height:70%;margin-bottom:24vh}}
 @media(prefers-reduced-motion:reduce){.op img.full{animation:none}}
+
+/* map marker state, in words */
+.mk .state{font:bold 11px var(--type);font-style:normal;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;margin-top:1px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.mk .s-new{color:#111;background:var(--gold)}
+.mk .s-todo{color:var(--gold);background:rgba(0,0,0,.85);border:1.5px solid var(--gold)}
+.mk .s-done{color:#cfc9bb;background:rgba(0,0,0,.8);border:1px solid rgba(236,232,223,.35)}
+.mk.checked i::after{content:none}
+.mk.checked i{opacity:.6}
+.mk.todo i::before{width:11px;height:11px}
