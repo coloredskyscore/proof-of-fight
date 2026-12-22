@@ -129,6 +129,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #stamp.on{opacity:1;scale:1}
 #decode{position:fixed;left:50%;top:38%;translate:-50% 0;font:clamp(15px,2.6vw,22px) var(--type);color:var(--gold);background:rgba(8,8,8,.88);border:1px solid rgba(236,232,223,.28);padding:10px 16px;z-index:9;pointer-events:none;opacity:0;transition:opacity .4s;text-align:center;width:fit-content;max-width:min(720px,94vw)}
 #decode.on{opacity:1}
+@media(max-width:640px){#decode{top:max(118px,15vh);font-size:14px;padding:8px 12px}}
 #toast{position:fixed;left:50%;top:auto;bottom:24px;text-align:center;translate:-50% 0;font:14px var(--type);background:rgba(8,8,8,.88);border:1px solid rgba(236,232,223,.28);padding:8px 12px;z-index:9;opacity:0;transition:opacity .4s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
 
@@ -158,7 +159,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   #line{font-size:16px}
   .tside{top:auto;bottom:max(18px,env(safe-area-inset-bottom));translate:0 0}
   .tart{object-position:72% 50%}
-  .clip{width:min(220px,58vw)}
+  .clip{width:min(210px,50vw)}
   #hud{gap:6px;padding-left:8px;padding-right:8px}
   #chapter,#cash{font-size:13px}
   #chapter b{display:none}

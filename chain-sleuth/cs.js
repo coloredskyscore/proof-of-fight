@@ -223,6 +223,8 @@ const CLIPS = [
 let clipTimer = null;
 const HEAD = [.555, .04, .815, .43]; // Ray's head in the title art, kept clear of clippings
 function clipSpot(w, h) {
+  // phones have no free space beside Ray: clippings take turns in one fixed slot, top left, above the title and clear of his face
+  if (innerWidth < 640) return document.querySelector('#clips .clip.on') ? null : [12, 64];
   const W = innerWidth, H = innerHeight, phone = W < 640, s = Math.max(W / 1920, H / 1080), dw = 1920 * s * 1.05, dh = 1080 * s * 1.05;
   const ox = (W - dw) * (phone ? .72 : .7), oy = (H - dh) * .5, pad = 14;
   const keep = [[ox + HEAD[0] * dw - pad, oy + HEAD[1] * dh - pad, ox + HEAD[2] * dw + pad, oy + HEAD[3] * dh + pad]];
@@ -595,7 +597,7 @@ function placeCast(l, c) {
   const R = CH[who], sp = c.at || L.spot, Fu = c.full || (L.full && L.full[who]), vis = Fu ? 1 : (c.vis || L.vis || .74), hv = sp.h / vis, wu = hv * ((Fu ? Fu.w : R.w) / 1100) * (IH / IW);
   b.classList.add('res'); if (Fu) b.classList.add('full'); if (L.sharp && !c.at) b.classList.add('sharp');
   b.innerHTML = `<img src="${A}ch/${Fu ? Fu.img : who + '-neutral'}.webp" alt=""><p class="tag">${esc(R.name)}</p>`;
-  if (!Fu) b.style.clipPath = `inset(-40px 0 ${(1 - vis) * 100}% 0)`;
+  if (!Fu) b.style.clipPath = `inset(-60px -300px ${(1 - vis) * 100}% -300px)`;
   b.onclick = e => { e.stopPropagation(); ping(); talk(who); };
   addActor(b, [sp.x - wu / 2, sp.y - sp.h, wu, hv], [sp.x, sp.y]);
   if (L.fg && !c.at) addFg(L.fg, [sp.x, sp.y]);
@@ -640,7 +642,9 @@ function ownerHide() { $('owner').classList.remove('in'); scene.classList.remove
 
 // ---------------------------------------------------------------- dialogue
 let typer = null;
-function closeBox() { $('box').classList.remove('on'); clearInterval(typer); }
+function closeBox() { $('box').classList.remove('on'); clearInterval(typer); clearDecode(); }
+// the gold evidence line from a caught lie: up through the confession, gone the moment anything else happens
+function clearDecode() { $('decode').classList.remove('on'); }
 // one line in the box. opt: { pic: caller portrait key, wobble, ray: thought, pitch }
 function say(who, text, choices, after, opt) {
   opt = opt || {};
@@ -741,6 +745,7 @@ function talk(who) {
   setTimeout(() => { if (!met) { G.asked.push('greet:' + l + ':' + who); run(T.greet || [], () => menu(who), who); } else menu(who); }, 500);
 }
 function menu(who) {
+  clearDecode();
   const l = sceneLoc, s = sceneOf(l), T = s.talk[who];
   face(0);
   const ts = topicsFor(l, who), fresh = ts.filter(t => !G.asked.includes(t.id)), old = ts.filter(t => G.asked.includes(t.id));
@@ -777,6 +782,7 @@ function challenge(who, evId, fromBoard) {
   say(nameOf(who), shrug, null, () => menu(who), { pitch: CH[who].pitch });
 }
 async function caught(stId, evId, fromBoard) {
+  if (F.has('caught:' + stId)) return; // a double tap must not catch the same lie twice
   const st = card(stId); F.add('caught:' + stId); saveG();
   sting('sting-short', .55); if (interview) face(1);
   $('stamp').textContent = 'LIE CAUGHT'; flashStamp(1500);
@@ -789,7 +795,7 @@ async function caught(stId, evId, fromBoard) {
   const back = () => { dc.classList.remove('on'); updHud(); if (fromBoard) { renderBoard(); toast('New questions open up. Go talk to ' + esc(shortOf(st.who)) + ' again.'); } else menu(st.who); };
   run(st.lie.confess, back, st.who);
 }
-function endTalk() { talking = null; ownerHide(); dock(); updHud(); nudgeBoard(); }
+function endTalk() { clearDecode(); talking = null; ownerHide(); dock(); updHud(); nudgeBoard(); }
 
 // ---------------------------------------------------------------- informants and Doyle
 function tipTalk(c) {
@@ -819,6 +825,7 @@ function askDoyle() {
 // two pieces of evidence pin a theory in white string, and a proof in the story data turns it gold.
 let bSel = null, glossOn = null;
 function board() {
+  clearDecode();
   $('board').classList.add('on'); bSel = null; glossOn = null;
   renderBoard(); calcMsg();
   // a white string the player already tied between the right two cards turns gold
@@ -1000,6 +1007,7 @@ function verdicts() {
 
 // ---------------------------------------------------------------- chapter end
 function checkChapter() {
+  clearDecode();
   const c = chap();
   if (G.done.includes(c.id) || !c.hops.every(h => provenHops().has(h))) return;
   G.done.push(c.id); (c.endGloss || []).forEach(g => F.add('gl:' + g)); saveG();
