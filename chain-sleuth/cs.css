@@ -386,3 +386,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   .opboard .wide{display:none}.opboard .tall{display:block}.opboard path{stroke-width:.6}
   .opboard em{left:50%!important}.opboard .h1{top:28.5%}.opboard .h2{top:61.5%}
 }
+
+/* no browser scroll bars anywhere in the game (Brian, Dec 22): areas still scroll by wheel, trackpad, drag or swipe */
+#gloss,#bwrap,#sus,#box,.modal,#panel,#map{scrollbar-width:none;-ms-overflow-style:none}
+#gloss::-webkit-scrollbar,#bwrap::-webkit-scrollbar,#sus::-webkit-scrollbar,#box::-webkit-scrollbar,.modal::-webkit-scrollbar,#panel::-webkit-scrollbar,#map::-webkit-scrollbar{display:none}
+/* on wider screens the glossary wraps onto a second line instead of hiding terms off to the side */
+@media(min-width:700px){#gloss{flex-wrap:wrap;overflow:visible}.gl{flex:0 1 auto}}
