@@ -34,7 +34,7 @@ const has = f => !f || (Array.isArray(f) ? f.every(x => F.has(x)) : F.has(f));
 const LOCS = {
   tower: { name: 'Halcyon Tower', bg: 'halcyon-tower', map: [30, 41], spot: { x: .845, y: .642, h: .13 }, vis: .96, sharp: 1, fg: { src: 'halcyon-tower-fg.png', box: [1515, 620, 1730, 715] }, inf: { x: .435, y: .688, h: .165 }, infAt: { agnes: { x: .56, y: .688, h: .165 } }, rain: 0, blurb: 'The Halcyon exchange. Glass, marble and a night desk.' },
   hotel: { name: 'Starlight Hotel', bg: 'starlight-hotel', map: [59, 24], spot: { x: .37, y: .91, h: .6 }, full: { danny: { img: 'danny-full', w: 329 } }, inf: { x: .66, y: .585, h: .24 }, infAt: { rosie: { x: .614, y: .585, h: .24 }, pip: { x: .66, y: .585, h: .204 }, eddie: { x: .66, y: .585, h: .264 } }, rain: 0, blurb: 'A faded art-deco lobby and a bell desk.' },
-  ticker: { name: 'Ticker Bar', bg: 'ticker-bar', map: [21, 22], spot: { x: .16, y: .527, h: .2115 }, vis: 1, sharp: 1, inf: { x: .63, y: .92, h: .52 }, infAt: { eddie: { x: .63, y: .92, h: .598 } }, rain: 0, blurb: 'Where coins get swapped. The ticker never sleeps.' },
+  ticker: { name: 'Ticker Bar', bg: 'ticker-bar', map: [21, 22], spot: { x: .16, y: .527, h: .2115 }, vis: 1, sharp: 1, inf: { x: .63, y: .92, h: .52 }, infAt: { eddie: { x: .685, y: .67, h: .341 } }, rain: 0, blurb: 'Where coins get swapped. The ticker never sleeps.' },
   laundromat: { name: 'Ninth St. Laundromat', bg: 'laundromat', map: [14, 53], spot: { x: .694, y: .555, h: .221 }, vis: .96, sharp: 1, inf: { x: .4, y: .74, h: .4 }, infAt: { bones: { x: .42, y: .76, h: .42 }, agnes: { x: .4, y: .74, h: .34 } }, rain: 1, depth: true, blurb: 'Washes shirts, and crypto, in little loads.' },
   bridge: { name: 'Docks Bridge', bg: 'docks-bridge', map: [50, 46], spot: { x: .805, y: .715, h: .185 }, full: { tomas: { img: 'tomas-full', w: 378 } }, inf: { x: .2, y: .83, h: .4 }, infAt: { hollis: { x: .2, y: .83, h: .368 } }, rain: 2, blurb: 'Iron drawbridge, a toll booth and fog.' },
   deli: { name: "Benny's Deli", bg: 'bennys-deli', map: [69, 42], spot: { x: .55, y: .69, h: .44 }, full: { benny: { img: 'benny-full', w: 403 } }, inf: { x: .8, y: .82, h: .36 }, infAt: { hollis: { x: .8, y: .835, h: .467 }, eddie: { x: .8, y: .82, h: .59 } }, rain: 0, blurb: 'Pickles up front. A cash desk in the back.' },
@@ -428,6 +428,7 @@ function startStory() {
   if (store.game && (store.game.started || []).includes('sample')) store.game = Object.assign(freshGame(), { intro: store.game.intro });
   if (!store.game) store.game = freshGame();
   G = store.game; F = new Set(G.flags);
+  while (G.done.includes(chap().id) && S.chapters[G.ch + 1]) G.ch++;
   showMap.panned = 0;
   if (!G.intro) return opening(() => { G.intro = 1; saveG(); hud(true); beginChapter(); });
   hud(true); beginChapter();
@@ -595,23 +596,31 @@ addEventListener('pointerup', () => drag = null); addEventListener('pointercance
 let actors = [];
 function addActor(el, box, foot) { $('actors').appendChild(el); actors.push({ el, u: box[0], v: box[1], w: box[2], h: box[3], du: foot[0], dv: foot[1] }); }
 function addFg(fg, foot) { const [x0, y0, x1, y1] = fg.box, fe = document.createElement('div'); fe.className = 'fg'; fe.innerHTML = `<img src="${A}bg/${fg.src}" alt="">`; addActor(fe, [x0 / 1920, y0 / 1080, (x1 - x0) / 1920, (y1 - y0) / 1080], foot); }
-async function goScene(l) {
+// A place can open on a street view first (scene.street): a background, its own cast and a door to go in.
+// It shows until everything out there is done (Bones's find), then the place opens straight inside.
+let outside = false;
+const streetOf = l => { const s = sceneOf(l); return s && s.street; };
+const streetDone = st => (st.cast || []).every(c => !c.tip || G.tipped.includes(c.tip.card));
+async function goScene(l, inside) {
   if (!G) return;
-  closeBox(); sceneLoc = l; const L = LOCS[l], s = sceneOf(l);
+  const st0 = streetOf(l); outside = !!(st0 && !inside && !streetDone(st0));
+  closeBox(); sceneLoc = l; const L = LOCS[l], s0 = sceneOf(l), s = outside ? st0 : s0;
   if (!G.visited.includes(l)) { G.visited.push(l); saveG(); }
   scene.classList.add('loading'); show('scene'); $('placename').textContent = L.name; $('placename').classList.add('on');
   music('city-map'); rain(L.rain === 2 ? .14 : L.rain === 1 ? .08 : .03);
   $('dock').innerHTML = ''; $('actors').innerHTML = ''; actors = [];
   $('owner').classList.remove('in'); interview = false; cam.tb = 0; cam.td = 0; cam.tz = 1.08;
   try {
-    const [bg, dp] = await Promise.all([load(A + 'bg/' + L.bg + '.webp'), L.depth ? load(A + 'bg/laundromat-depth.png') : Promise.resolve(null)]);
+    const [bg, dp] = await Promise.all([load(A + 'bg/' + ((s && s.bg) || L.bg) + '.webp'), L.depth && !outside ? load(A + 'bg/laundromat-depth.png') : Promise.resolve(null)]);
     if (sceneLoc !== l || !gl) return;
     tex(0, bg); tex(1, dp || genDepth());
     if (dp) { const c2 = document.createElement('canvas'); DW = c2.width = dp.width; DH = c2.height = dp.height; const x = c2.getContext('2d'); x.drawImage(dp, 0, 0); depthData = x.getImageData(0, 0, DW, DH).data; } else depthData = null;
   } catch (e) { toast('This place could not load. Check your connection.'); }
-  resize(); cam.tx = cam.cx = L.spot.x > .6 ? .6 : L.spot.x < .4 ? .4 : .5; cam.ty = cam.cy = .5;
-  gl && gl.uniform1f(U.rmode, L.rain || 0);
+  resize(); cam.tx = cam.cx = outside ? (s.cx || .5) : L.spot.x > .6 ? .6 : L.spot.x < .4 ? .4 : .5; cam.ty = cam.cy = .5;
+  gl && gl.uniform1f(U.rmode, outside ? (s.rain != null ? s.rain : 2) : L.rain || 0);
+  if (outside) rain(.14);
   (s ? s.cast || [] : []).forEach(c => placeCast(l, c));
+  if (outside && s.door) placeSpot(s.door, 'Go inside', () => goScene(l, true));
   dock();
   cancelAnimationFrame(sceneRaf); sceneRaf = requestAnimationFrame(loop);
   // fade in once the people are loaded too, so nobody pops in after the room
@@ -619,8 +628,16 @@ async function goScene(l) {
   if (sceneLoc === l) requestAnimationFrame(() => requestAnimationFrame(() => scene.classList.remove('loading')));
   if (!s) setTimeout(() => sceneLoc === l && toast('Nobody here yet. The trail will bring you back.'), 600);
 }
+// a tap spot over something painted into the background (a door, or someone baked into the room): box = [x0, y0, x1, y1] as fractions
+function placeSpot(box, tag, f, who) {
+  const b = document.createElement('button'); b.className = 'actor spot'; if (who) b.dataset.who = who;
+  b.setAttribute('aria-label', tag); b.innerHTML = `<p class="tag">${esc(tag)}</p>`;
+  b.onclick = e => { e.stopPropagation(); ping(); f(); };
+  addActor(b, [box[0], box[1], box[2] - box[0], box[3] - box[1]], [(box[0] + box[2]) / 2, Math.min(.98, box[3])]);
+}
 // one cast member into the room: main characters behind their counter (or standing full height), informants at their spot
 function placeCast(l, c) {
+  if (c.baked) return placeSpot(c.baked, nameOf(c.who), () => talk(c.who), c.who);
   const L = LOCS[l], who = c.who, b = document.createElement('button');
   b.className = 'actor'; b.dataset.who = who; b.setAttribute('aria-label', (INF[who] ? '' : 'Talk to ') + nameOf(who));
   if (INF[who]) {
@@ -640,11 +657,16 @@ function placeCast(l, c) {
   if (L.fg && !c.at) addFg(L.fg, [sp.x, sp.y]);
 }
 function dock() {
-  const l = sceneLoc, s = sceneOf(l), d = $('dock'); d.innerHTML = '';
+  const l = sceneLoc, d = $('dock'); d.innerHTML = ''; const s = outside ? streetOf(l) : sceneOf(l);
   const btn = (t, sub, f, done) => { const b = document.createElement('button'); b.innerHTML = `${t}<small>${sub}</small>`; if (done) b.classList.add('done'); b.onclick = e => { e.stopPropagation(); ping(); f(); }; d.appendChild(b); return b; };
+  if (outside) {
+    (s.cast || []).forEach(c => { if (INF[c.who]) { const done = G.tipped.includes(c.tip && c.tip.card); btn(c.who === 'bones' ? 'Pet Bones' : 'Tip ' + INF[c.who].name, done ? 'Done' : c.tip && c.tip.price ? money(c.tip.price) : 'Free', () => tipTalk(c), done); } });
+    btn('Go inside', '', () => goScene(l, true)); btn('Back to the map', '', showMap); return;
+  }
   viewers(l).forEach(v => { const seen = G.opened.includes(l + ':' + v.k); btn(v.k === 'chain' ? 'Check the chain' : 'Check the books', seen ? 'Read' : 'New', () => viewer(l, v), seen); });
   (s ? s.cast || [] : []).forEach(c => {
-    if (INF[c.who]) { const done = G.tipped.includes(c.tip && c.tip.card); btn(c.who === 'bones' ? 'Pet Bones' : 'Tip ' + INF[c.who].name, done ? 'Done' : c.tip && c.tip.price ? money(c.tip.price) : 'Free', () => tipTalk(c), done); return; }
+    if (INF[c.who]) { const tp = c.tip || {}, base = G.tipped.includes(tp.card), done = base && (!tp.more || G.tipped.includes(tp.more.card));
+      btn(c.who === 'bones' ? 'Pet Bones' : 'Tip ' + INF[c.who].name, done ? 'Done' : base ? money(tp.more.price) + ' more' : tp.price ? money(tp.price) + (tp.more ? ' or ' + money(tp.price + tp.more.price) : '') : 'Free', () => tipTalk(c), done); return; }
     const left = topicsFor(l, c.who).some(t => !G.asked.includes(t.id));
     btn('Talk to ' + shortOf(c.who), left ? (G.asked.some(a => topicsFor(l, c.who).some(t => t.id === a)) ? 'New question' : 'New') : 'Talk again', () => talk(c.who), !left);
   });
@@ -758,7 +780,12 @@ function alsoAt(w, here) {
 function cardBody(id) {
   if (id.startsWith('note:')) return `<span class="k">Ray’s thought</span>${esc(id.slice(5))}`;
   if (id.startsWith('hop:')) { const p = G.proven.find(x => x.hop === +id.slice(4)), hp = S.hops[p.hop], pr = S.proofs.find(x => x.hop === p.hop);
-    return `<span class="k">${esc(hp.label)} · proven</span>${esc(pr ? pr.why : '')}${hopOpen.has(id) ? `<div class="sub">${cardBody(p.a)}</div><div class="sub">${cardBody(p.b)}</div><small>Tap to fold</small>` : '<small>Tap to open</small>'}`; }
+    const subs = [p.a, p.b, ...((pr && pr.with) || []).filter(onBoard)];
+    return `<span class="k">${esc(hp.label)} · proven</span>${esc(pr ? pr.why : '')}${hopOpen.has(id) ? subs.map(x => `<div class="sub">${cardBody(x)}</div>`).join('') + '<small>Tap to fold</small>' : '<small>Tap to open</small>'}`; }
+  if (id.startsWith('folder:')) { const c = S.chapters.find(x => x.id === id.slice(7)), inside = G.cards.filter(x => BL.alias[x] === id);
+    const inHop = new Set(); G.proven.filter(p => (c.hops || []).includes(p.hop)).forEach(p => { const pr = S.proofs.find(q => q.hop === p.hop); [p.a, p.b, ...((pr && pr.with) || [])].forEach(x => inHop.add(x)); });
+    const subs = [...(c.hops || []).filter(h => provenHops().has(h)).map(h => 'hop:' + h), ...inside.filter(x => !inHop.has(x))];
+    return `<span class="k">${esc(c.title)} · ${esc(c.sub || '')} · closed</span>${inside.length} cards from this chapter.${hopOpen.has(id) ? subs.map(x => `<div class="sub">${x.startsWith('hop:') ? `<span class="k">${esc(S.hops[+x.slice(4)].label)} · proven</span>${esc((S.proofs.find(q => q.hop === +x.slice(4)) || {}).why || '')}` : cardBody(x)}</div>`).join('') + '<small>Tap to fold</small>' : '<small>Tap to open</small>'}`; }
   const c = card(id);
   if (c.kind === 'chain') return `<span class="k">Chain \u00B7 ${esc(LOCS[c.loc].name)}</span>${esc(c.t)} \u00B7 <u>${esc(c.amt)}</u><br>${walletHtml(c.from, c.loc)} \u2192 ${walletHtml(c.to, c.loc)}${c.note ? `<br><em>${esc(c.note)}</em>` : ''}`;
   if (c.kind === 'books') return `<span class="k">Books \u00B7 ${esc(LOCS[c.loc].name)} \u00B7 ${esc(c.book)}</span>${esc(c.t)}<br>${esc(c.text)}`;
@@ -793,8 +820,8 @@ function talk(who) {
   const l = sceneLoc, s = sceneOf(l), T = s && s.talk && s.talk[who]; if (!T) return;
   const R = CH[who]; talking = who;
   faceList = facesOf(who); ownerShow(faceList.map(f => `${A}ch/${who}-${f}.webp`), R.w / 1100); music('interview');
-  const met = G.asked.includes('greet:' + l + ':' + who);
-  setTimeout(() => { if (!met) { G.asked.push('greet:' + l + ':' + who); run(T.greet || [], () => menu(who), who); } else menu(who); }, 500);
+  const gk = 'greet:' + l + ':' + who + (G.ch ? ':' + chap().id : ''), met = G.asked.includes(gk);
+  setTimeout(() => { if (!met) { G.asked.push(gk); run(T.greet || [], () => menu(who), who); } else menu(who); }, 500);
 }
 function menu(who) {
   clearDecode();
@@ -815,7 +842,8 @@ function ask(who, t) {
   run(t.lines, () => menu(who), who);
 }
 function present(who) {
-  const ev = G.cards.filter(id => card(id) && (card(id).kind === 'chain' || card(id).kind === 'books'));
+  // records packed away in a closed chapter's folder stay off this list, so it only shows what's in play
+  const packed = boardLayout().alias, ev = G.cards.filter(id => card(id) && (card(id).kind === 'chain' || card(id).kind === 'books') && !String(packed[id] || '').startsWith('folder:'));
   const opts = ev.map(id => ({ t: `<span class="slip">${cardBody(id)}</span>`, ev: 1, f: () => challenge(who, id) }));
   opts.push({ t: 'Never mind', f: () => menu(who) });
   say('Show them proof', 'Which transaction or record proves them wrong?', opts, null);
@@ -853,14 +881,21 @@ function endTalk() { clearDecode(); talking = null; ownerHide(); dock(); updHud(
 function tipTalk(c) {
   const id = c.who, I = INF[id], tp = c.tip || {}, l = sceneLoc;
   ownerShow([`${A}inf/${id}-closeup.webp`], I.cw / 1100);
-  if (G.tipped.includes(tp.card)) return say(I.name, id === 'bones' ? 'Bones thumps his tail. That was his one find this chapter.' : 'Already told you what I know.', [{ t: 'Leave', f: endTip }]);
-  if (!tp.price) { // Bones, or anyone free
-    G.tipped.push(tp.card); pinCard(tp.card);
-    return say(I.name, card(tp.card).text, [{ t: id === 'bones' ? 'Good boy' : 'Thanks', f: endTip }]);
+  const M = tp.more, base = G.tipped.includes(tp.card);
+  if (base && (!M || G.tipped.includes(M.card))) return say(I.name, id === 'bones' ? 'Bones thumps his tail. That was his one find this chapter.' : 'Already told you what I know.', [{ t: 'Leave', f: endTip }]);
+  if (!tp.price) { // Bones, or anyone free. line: what he does (shown first), ray: Ray's thought on the find
+    G.tipped.push(tp.card); pinCard(tp.card, true); saveG();
+    const find = () => { say(I.name, card(tp.card).text, [{ t: id === 'bones' ? 'Good boy' : 'Thanks', f: endTip }], null, { ray: tp.ray }); toast('Pinned to your board.'); };
+    return tp.line ? say(I.name, `<i>${esc(tp.line)}</i>`, null, find) : find();
   }
-  const ch = [{ t: `Pay ${money(tp.price)}`, dis: G.cash < tp.price, f: () => { G.cash -= tp.price; G.tipped.push(tp.card); pinCard(tp.card, true); updHud(); saveG(); say(I.name, card(tp.card).text, [{ t: 'Leave', f: endTip }]); toast('Pinned to your board.'); } }];
-  if (G.cash < tp.price) ch[0].t += ' (not enough cash)';
+  // pay for the tip; an informant with a second price (Eddie) says which half is true for the extra
+  const buy = (cost, ids) => () => { G.cash -= cost; ids.forEach(c => { G.tipped.push(c); pinCard(c, true); }); updHud(); saveG();
+    const lines = ids.map(c => card(c).text); const next = () => lines.length ? say(I.name, lines.shift(), lines.length ? null : [{ t: 'Leave', f: endTip }], next) : endTip(); next(); toast('Pinned to your board.'); };
+  const opt = (t, cost, ids) => ({ t: `${t}${G.cash < cost ? ' (not enough cash)' : ''}`, dis: G.cash < cost, f: buy(cost, ids) });
+  const ch = base ? [opt(`Pay ${money(M.price)} more: ${esc(M.ask || 'which half is true?')}`, M.price, [M.card])]
+    : [opt(`Pay ${money(tp.price)}`, tp.price, [tp.card])].concat(M ? [opt(`Pay ${money(tp.price + M.price)}: ${esc(M.ask || 'and which half is true')}`, tp.price + M.price, [tp.card, M.card])] : []);
   ch.push({ t: 'Not now', f: endTip });
+  if (base) return say(I.name, 'Back for the rest? It’ll cost you.', ch);
   say(I.name, `${['For a little something, I’ll tell you what I saw.', 'Information ain’t free, pal.', 'You buying?'][id.length % 3]} <i>(${esc(I.quirk)})</i>`, ch);
   void l;
 }
@@ -886,6 +921,7 @@ function board() {
   if (p && G.theory.includes(pairKey(p.a, p.b))) setTimeout(() => combine(p.a, p.b), 700);
 }
 function colOf(id) {
+  if (id.startsWith('folder:')) return 'closed';
   if (id.startsWith('note:')) return 'notes';
   if (id.startsWith('hop:')) { const p = G.proven.find(x => x.hop === +id.slice(4)); return colOf(p.a); }
   const c = card(id); if (c.kind === 'tip') return 'notes';
@@ -898,7 +934,7 @@ function renderBoard() {
   const phone = innerWidth < 700, CW = phone ? 172 : 198, GAP = phone ? 22 : 16, TOP = 40, H = Math.max(360, $('bwrap').clientHeight - 24);
   BL = boardLayout(); const list = BL.shown;
   const cols = []; list.forEach(id => { const k = colOf(id); if (!cols.includes(k)) cols.push(k); });
-  cols.sort((a, b) => (a === 'notes') - (b === 'notes'));
+  cols.sort((a, b) => (a === 'notes') - (b === 'notes') || (b === 'closed') - (a === 'closed'));
   const els = {};
   list.forEach(id => {
     const el = document.createElement('div'); el.className = 'card ' + cardKind(id); el.dataset.id = id; el.style.width = CW + 'px';
@@ -908,7 +944,7 @@ function renderBoard() {
   // A place whose cards outgrow the board's height wraps into a second column, so the laptop board needs no scrolling.
   let x = 14, maxX = 0, maxY = 0;
   cols.forEach(k => {
-    const h = document.createElement('h3'); h.className = 'bh'; h.textContent = k === 'notes' ? 'The street & notes' : LOCS[k].name; h.style.left = x + 'px'; cv.appendChild(h);
+    const h = document.createElement('h3'); h.className = 'bh'; h.textContent = k === 'notes' ? 'The street & notes' : k === 'closed' ? 'Closed chapters' : LOCS[k].name; h.style.left = x + 'px'; cv.appendChild(h);
     let y = TOP;
     list.filter(id => colOf(id) === k).forEach(id => {
       const p = G.pos[id] = G.pos[id] || {}, eh = els[id].offsetHeight;
@@ -924,18 +960,26 @@ function renderBoard() {
   const ab = $('bArch'); ab.textContent = `Archive (${BL.archived.length})`; ab.style.display = BL.archived.length ? 'inline-block' : 'none';
   saveG(); rollAll(cv); strings(); glossary(); verdicts(); highlight();
 }
-const cardKind = id => id.startsWith('note:') ? 'note' : id.startsWith('hop:') ? 'hop' : card(id).kind;
+const cardKind = id => id.startsWith('note:') ? 'note' : id.startsWith('hop:') ? 'hop' : id.startsWith('folder:') ? 'hop folder' : card(id).kind;
 // Board tidy-up. A caught lie folds its admissions into itself, a proven hop folds its two cards into one gold card,
 // and the noise around a proven hop goes to the archive drawer. Returns which card stands in for each hidden one.
 const hopOpen = new Set();
 function boardLayout() {
   const alias = {}, archived = [];
   G.cards.forEach(id => { const c = card(id); if (c && c.kind === 'stmt' && F.has('caught:' + id)) (c.lie.fold || []).forEach(f => { if (onBoard(f)) alias[f] = id; }); });
-  G.proven.forEach(p => { alias[p.a] = alias[p.b] = 'hop:' + p.hop; });
+  G.proven.forEach(p => { const pr = S.proofs.find(x => x.hop === p.hop); [p.a, p.b, ...((pr && pr.with) || [])].forEach(id => { if (onBoard(id)) alias[id] = 'hop:' + p.hop; }); });
   const ph = provenHops();
   G.cards.forEach(id => { const c = card(id); if (c && c.noise && ph.has(c.noise) && !alias[id]) { alias[id] = null; archived.push(id); } });
+  // a chapter you've moved past packs its finished cards into one folder (its folder list, its proven hops, and what folded into them)
+  const folded = new Set();
+  S.chapters.slice(0, G.ch).forEach(c => { if (!c.folder || !G.done.includes(c.id)) return; const fid = 'folder:' + c.id;
+    const hops = (c.hops || []).map(h => 'hop:' + h);
+    G.cards.forEach(id => { if (c.folder.includes(id) || hops.includes(alias[id])) { alias[id] = fid; } });
+    hops.forEach(h => folded.add(h)); });
   const shown = G.cards.filter(id => !(id in alias));
-  G.proven.forEach(p => shown.push('hop:' + p.hop));
+  G.proven.forEach(p => { if (!folded.has('hop:' + p.hop)) shown.push('hop:' + p.hop); });
+  archived.splice(0, archived.length, ...archived.filter(id => alias[id] === null)); // noise packed into a folder isn't in the drawer
+  S.chapters.slice(0, G.ch).forEach(c => { if (c.folder && G.done.includes(c.id)) shown.unshift('folder:' + c.id); });
   return { alias, archived, shown };
 }
 let BL = { alias: {}, archived: [], shown: [] };
@@ -970,7 +1014,7 @@ function dropTarget(ev, self) { const els = document.elementsFromPoint(ev.client
 function growCanvas() { const cv = $('bcanvas'); let mX = 0, mY = 0; cv.querySelectorAll('.card').forEach(c => { mX = Math.max(mX, c.offsetLeft + c.offsetWidth); mY = Math.max(mY, c.offsetTop + c.offsetHeight); }); cv.style.width = Math.max(mX + 40, parseFloat(cv.style.width) || 0) + 'px'; cv.style.height = Math.max(mY + 60, parseFloat(cv.style.height) || 0) + 'px'; }
 function tapCard(el) {
   ping(); const id = el.dataset.id;
-  if (id.startsWith('hop:')) { hopOpen.has(id) ? hopOpen.delete(id) : hopOpen.add(id); renderBoard(); return; }
+  if (id.startsWith('hop:') || id.startsWith('folder:')) { hopOpen.has(id) ? hopOpen.delete(id) : hopOpen.add(id); renderBoard(); return; }
   if (!bSel) { bSel = id; el.classList.add('sel'); calcMsg('one'); return; }
   if (bSel === id) { el.classList.remove('sel'); bSel = null; calcMsg(); return; }
   const a = bSel; bSel = null; document.querySelectorAll('#bcanvas .card.sel').forEach(x => x.classList.remove('sel'));
@@ -980,6 +1024,7 @@ const isEv = id => !!card(id) && ['chain', 'books'].includes(card(id).kind);
 const isStmt = id => !!card(id) && card(id).kind === 'stmt';
 const pairKey = (a, b) => [a, b].sort().join('|');
 function combine(a, b) {
+  if (a.startsWith('folder:') || b.startsWith('folder:')) { $('bcalc').innerHTML = 'That chapter is closed and packed away. Tap it to open it.'; return; }
   if (a.startsWith('hop:') || b.startsWith('hop:')) { $('bcalc').innerHTML = 'That hop is proven and folded away. Tap it to open it.'; return; }
   // a statement on a transaction or record: a challenge
   if ((isStmt(a) && isEv(b)) || (isStmt(b) && isEv(a))) {
@@ -1130,5 +1175,5 @@ $('enterBtn').onclick = () => { audioInit(); titleScreen(); };
 resize();
 load(A + 'det/ray-title.webp');
 // test hooks
-window.__cs = { goScene: l => goScene(l), showMap: () => showMap(), board: () => board(), combine: (a, b) => combine(a, b), start: () => startStory(), get G() { return G; }, get F() { return F; }, S };
+window.__cs = { goScene: (l, inside) => goScene(l, inside), showMap: () => showMap(), board: () => board(), combine: (a, b) => combine(a, b), start: () => startStory(), get G() { return G; }, get F() { return F; }, S };
 })();
