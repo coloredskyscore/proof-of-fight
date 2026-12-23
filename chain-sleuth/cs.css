@@ -249,6 +249,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .vopts button.on{color:#15130f;background:#cfc4a6;border-color:#cfc4a6;font-style:italic}
 #bcalc{flex:none;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:#080808;font:14px var(--type);min-height:44px;border-top:1px solid rgba(236,232,223,.1)}
 #bcalc b{color:var(--gold);font-weight:normal}
+#bcalc #bFinish{display:block;margin-top:8px;animation:pulse 1.6s ease-in-out infinite}
 @media(max-width:700px){
   #board .mhead p{display:none}
   #bVerd{display:block}
