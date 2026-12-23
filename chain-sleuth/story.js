@@ -17,7 +17,7 @@
 //                  ready = Ray's nudge once the proof can be made (need met, both cards pinned) but isn't yet
 //                  once the need flags are met; before that it pins white string and shows `blocked`.
 window.CS_STORY = {
-  cashPerChapter: 100,
+  cashPerChapter: 50,
 
   hops: {
     1: { kind: 'theft', a: 'tower', b: 'hotel', label: 'Hop 1 · the theft' }

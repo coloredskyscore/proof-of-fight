@@ -742,23 +742,25 @@ function pinNote(text) {
 }
 
 // ---------------------------------------------------------------- the chain and the books
-function walletHtml(w) {
+function walletHtml(w, here) {
   const W = wallet(w); if (!W) return esc(w);
-  const also = alsoAt(w);
+  const also = alsoAt(w, here);
   return `<span class="wn">${esc(W.n)}</span> <b data-roll="${short(W.a)}">${short(W.a)}</b>${also ? ` <span class="seen">also at ${esc(also)}</span>` : ''}`;
 }
 // a wallet you've seen at another place
-function alsoAt(w) {
+function alsoAt(w, here) {
   const at = new Set();
   G.cards.forEach(id => { const c = card(id); if (c && c.kind === 'chain' && (c.from === w || c.to === w)) at.add(c.loc); });
-  return at.size > 1 ? [...at].map(l => LOCS[l].name).join(', ') : '';
+  if (at.size < 2) return '';
+  at.delete(here);
+  return [...at].map(l => LOCS[l].name).join(', ');
 }
 function cardBody(id) {
   if (id.startsWith('note:')) return `<span class="k">Ray’s thought</span>${esc(id.slice(5))}`;
   if (id.startsWith('hop:')) { const p = G.proven.find(x => x.hop === +id.slice(4)), hp = S.hops[p.hop], pr = S.proofs.find(x => x.hop === p.hop);
     return `<span class="k">${esc(hp.label)} · proven</span>${esc(pr ? pr.why : '')}${hopOpen.has(id) ? `<div class="sub">${cardBody(p.a)}</div><div class="sub">${cardBody(p.b)}</div><small>Tap to fold</small>` : '<small>Tap to open</small>'}`; }
   const c = card(id);
-  if (c.kind === 'chain') return `<span class="k">Chain \u00B7 ${esc(LOCS[c.loc].name)}</span>${esc(c.t)} \u00B7 <u>${esc(c.amt)}</u><br>${walletHtml(c.from)} \u2192 ${walletHtml(c.to)}${c.note ? `<br><em>${esc(c.note)}</em>` : ''}`;
+  if (c.kind === 'chain') return `<span class="k">Chain \u00B7 ${esc(LOCS[c.loc].name)}</span>${esc(c.t)} \u00B7 <u>${esc(c.amt)}</u><br>${walletHtml(c.from, c.loc)} \u2192 ${walletHtml(c.to, c.loc)}${c.note ? `<br><em>${esc(c.note)}</em>` : ''}`;
   if (c.kind === 'books') return `<span class="k">Books \u00B7 ${esc(LOCS[c.loc].name)} \u00B7 ${esc(c.book)}</span>${esc(c.t)}<br>${esc(c.text)}`;
   if (c.kind === 'stmt') { const caught = F.has('caught:' + id);
     if (!caught) return `<span class="k">${esc(nameOf(c.who))} says</span>\u201C${esc(c.text)}\u201D`;
@@ -999,7 +1001,8 @@ function combine(a, b) {
       G.proven.push({ hop: pr.hop, a: pr.a, b: pr.b }); G.theory = G.theory.filter(k => k !== pairKey(a, b)); saveG();
       sting('sting-short', .45); $('stamp').textContent = 'HOP ' + pr.hop + ' PROVEN'; flashStamp(1600);
       $('bcalc').innerHTML = `<b>${esc(S.hops[pr.hop].label)} proven.</b> ${esc(pr.why)}`;
-      renderBoard(); updHud(); setTimeout(checkChapter, 1900);
+      renderBoard(); updHud();
+      if (chapterReady()) setTimeout(() => { $('bcalc').innerHTML += ` <button class="gold" id="bFinish">Close the chapter \u25B8</button>`; $('bFinish').onclick = () => { ping(); checkChapter(); }; }, 2600);
     } else $('bcalc').innerHTML = `Already proven. ${esc(pr.why)}`;
     return;
   }
@@ -1084,17 +1087,18 @@ function verdicts() {
 }
 
 // ---------------------------------------------------------------- chapter end
+function chapterReady() { const c = chap(); return !G.done.includes(c.id) && c.hops.every(h => provenHops().has(h)); }
 function checkChapter() {
   clearDecode();
   const c = chap();
-  if (G.done.includes(c.id) || !c.hops.every(h => provenHops().has(h))) return;
+  if (!chapterReady()) return;
   G.done.push(c.id); (c.endGloss || []).forEach(g => F.add('gl:' + g));
   if (c.end.card && !G.cards.includes(c.end.card)) pinCard(c.end.card, true);
   saveG();
   closeBox(); $('board').classList.remove('on');
   music(null); sting('sting-long', .8);
   const p = $('pin'), next = S.chapters[G.ch + 1];
-  p.innerHTML = `<h2>${esc(c.end.title)}</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div>${c.end.head ? `<h3>${esc(c.end.head)}</h3>` : ''}<p>${esc(c.end.text)}</p></div>
+  p.innerHTML = `<h2>${esc(c.title)} complete</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div>${c.end.head ? `<h3>${esc(c.end.head)}</h3>` : ''}<p>${esc(c.end.text)}</p></div>
     ${c.end.card ? `<p class="muted">New on your board:</p><div class="slip chain">${cardBody(c.end.card)}</div>` : ''}${c.end.ray ? `<p class="think"><span>${esc(c.end.ray)}</span></p>` : ''}${c.end.note ? `<p class="muted">${esc(c.end.note)}</p>` : ''}
     <p class="muted">Cash carried over: ${money(G.cash)}.</p>
     <div class="row"><button class="gold" id="cNext">${next ? 'On to ' + esc(next.title) : 'Back to the map'}</button><button id="cTitle">Title screen</button></div>`;
@@ -1121,7 +1125,7 @@ $('bBoard').onclick = () => { ping(); closeBox(); board(); };
 $('bDoyle').onclick = () => { ping(); askDoyle(); };
 $('bVerd').onclick = () => { ping(); $('board').classList.toggle('showsus'); };
 $('bArch').onclick = archive;
-document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { $(b.dataset.close).classList.remove('on'); if (sceneLoc) dock(); else if ($('map').classList.contains('on')) showMap(); });
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { if (b.dataset.close === 'board' && chapterReady()) return checkChapter(); $(b.dataset.close).classList.remove('on'); if (sceneLoc) dock(); else if ($('map').classList.contains('on')) showMap(); });
 $('enterBtn').onclick = () => { audioInit(); titleScreen(); };
 resize();
 load(A + 'det/ray-title.webp');
