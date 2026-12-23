@@ -341,7 +341,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #opSkip{position:absolute;right:14px;top:max(12px,env(safe-area-inset-top));z-index:6;background:rgba(0,0,0,.5);text-align:center}
 #opNext{position:absolute;left:50%;bottom:max(16px,3vh);translate:-50% 0;font:13px var(--type);color:var(--gold);letter-spacing:.12em;z-index:5;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 #opNext.on{opacity:1;animation:blink 2.4s ease-in-out infinite}
-@media(max-width:640px){.alert{left:50%;translate:-50% 0;top:8vh;height:min(44vh,380px)}.opnews,.oppair{margin-bottom:28vh}.oppair .opnews{width:min(300px,84vw)}.op .sig{right:auto;left:5%;top:auto;bottom:24vh}.op .sig .sb{height:84px}.laptop{margin-bottom:22vh}.opface img.full.portrait{height:70%;margin-bottom:24vh}}
+@media(max-width:640px){.alert{left:50%;translate:-50% 0;top:8vh;height:auto;width:clamp(200px,58vw,240px)}.alert .lt{font-size:clamp(30px,10vw,40px)}.alert .nt{padding:9px 10px}.alert b{font-size:14px}.alert .ad{font-size:13px}.opnews,.oppair{margin-bottom:28vh}.oppair .opnews{width:min(300px,84vw)}.op .sig{right:auto;left:5%;top:auto;bottom:24vh}.op .sig .sb{height:84px}.laptop{margin-bottom:22vh}.opface img.full.portrait{height:70%;margin-bottom:24vh}}
 @media(prefers-reduced-motion:reduce){.op img.full{animation:none}}
 
 /* map marker state, in words */
@@ -412,7 +412,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #ofcard{position:absolute;left:50%;top:44%;translate:-50% -50%;text-align:center;font:clamp(20px,3.4vw,30px) var(--type);color:var(--ink);transition:opacity .9s;pointer-events:none}
 #ofcard b{display:block;font-weight:normal;color:var(--gold)}
 #ofcard span{display:block;margin-top:6px;font-size:.8em;color:var(--dim)}
-#office.room #ofcard{opacity:0}
+#office.room #ofcard,#office.done #ofcard{opacity:0}
 /* board tidy-up: a caught lie carries its admission; a proven hop folds into one gold card; the archive drawer */
 .card.stmt s{text-decoration:line-through;text-decoration-color:rgba(120,30,20,.7);opacity:.75}
 .card .adm{display:block;margin-top:6px;font-style:normal;font-family:var(--type);color:#2a261e}

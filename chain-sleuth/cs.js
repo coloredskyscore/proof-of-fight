@@ -459,13 +459,13 @@ function layoutOffice() {
 function officeFace(f) { const i = faceIdx(f, OFFICE_FACES); document.querySelectorAll('#ofdoyle img').forEach((im, k) => im.style.opacity = k === i ? 1 : 0); }
 function office(c, done) {
   closeBox(); sceneOff(); hud(false); show('office'); music('interview'); rain(.06);
-  const o = $('office'); o.classList.remove('room');
+  const o = $('office'); o.classList.remove('room', 'done');
   $('ofdoyle').innerHTML = OFFICE_FACES.map((f, i) => `<img src="${A}ch/doyle-sit-${OFFICE_FILE[f] || f}.webp" alt="" style="opacity:${i ? 0 : 1}">`).join('');
   $('ofcard').innerHTML = `<b>${esc(c.office.when)}</b><span>${esc(c.office.where)}</span>`;
   layoutOffice(); for (let i = 0; i < 3; i++) setTimeout(clockTick, 300 + i * 1000);
   setTimeout(() => {
     o.classList.add('room'); officeOn = true;
-    setTimeout(() => run(c.intro, () => { officeOn = false; o.classList.remove('room'); setTimeout(() => { hud(true); done(); }, 700); }, 'doyle'), 1500);
+    setTimeout(() => run(c.intro, () => { officeOn = false; o.classList.add('done'); o.classList.remove('room'); setTimeout(() => { hud(true); done(); }, 700); }, 'doyle'), 1500);
   }, 2600);
 }
 function flashStamp(ms) { $('stamp').classList.add('on'); setTimeout(() => $('stamp').classList.remove('on'), ms || 1500); }
