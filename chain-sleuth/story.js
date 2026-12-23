@@ -71,9 +71,10 @@ window.CS_STORY = {
     s_kenji2: { kind: 'stmt', who: 'kenji', text: 'A guess. A phone book. Our customer data is perfectly secure.',
       hint: 'A phone book. Sure. If he had my number, he had others. The chain would show it.',
       lie: { contra: ['h3'], admit: 'Halcyon’s customer list leaked that month.', fold: ['f_leak'], cards: ['f_leak', 'b_log'], confess: [
-        { f: 1, t: '...Our customer list walked out the door that month. Names, numbers, balances.', nerv: 1,
+        { f: 1, t: '...Our customer list walked out the door that month. Names, numbers, balances.', nerv: 1 },
+        { f: 1, t: 'Our own investigators traced it. A night clerk in our records room copied the list and sold it to a fence on the waterfront.' },
+        { f: 1, t: 'Copies went around the docks for the price of a drink. We told no one.',
           ray: 'Sold around the docks. Everything in this town washes up at the docks sooner or later.' },
-        { f: 1, t: 'It was sold around the docks for the price of a drink. We told no one.' },
         { f: 0, t: 'Here. Our incident log. You weren’t the first.' },
         { f: 0, t: 'He never reported it either. A month later he changed the address on his account to the Starlight Hotel. A hotel, for a mailing address.' }] } },
     s_danny: { kind: 'stmt', who: 'danny', text: 'Sixth floor was dead quiet that night. Nobody called out. I’d have seen the light on the board.',
@@ -86,7 +87,7 @@ window.CS_STORY = {
         { f: 'ashamed', t: '...A week before you. A kind old voice. Called me “friend”. Knew my balance to the dollar.' },
         { f: 'ashamed', t: 'I signed, and I felt so stupid I never told anyone.', ray: '“Friend.” Somebody in this town says that a lot.' }] } },
     // admissions
-    f_leak: { kind: 'fact', who: 'kenji', text: 'Halcyon’s customer list leaked that month: names, numbers, balances. Sold around the docks. Halcyon told no one.' },
+    f_leak: { kind: 'fact', who: 'kenji', text: 'Halcyon’s customer list leaked that month: names, numbers, balances. A night clerk sold it to a fence on the waterfront, and copies went around the docks. Halcyon told no one.' },
     f_danny: { kind: 'fact', who: 'danny', text: '“Figured the fella was hiding from his wife.” Took $50 to skip the ID. Never heard the call.' },
     f_theo: { kind: 'fact', who: 'theo', text: 'Got the same “support” call a week before you. A kind old voice called him “friend” and knew his balance. He signed.' },
     // tips
