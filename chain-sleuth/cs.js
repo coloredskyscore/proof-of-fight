@@ -458,7 +458,7 @@ function layoutOffice() {
 }
 function officeFace(f) { const i = faceIdx(f, OFFICE_FACES); document.querySelectorAll('#ofdoyle img').forEach((im, k) => im.style.opacity = k === i ? 1 : 0); }
 function office(c, done) {
-  closeBox(); sceneOff(); hud(false); show('office'); music('case-cold'); rain(.06);
+  closeBox(); sceneOff(); hud(false); show('office'); music('interview'); rain(.06);
   const o = $('office'); o.classList.remove('room');
   $('ofdoyle').innerHTML = OFFICE_FACES.map((f, i) => `<img src="${A}ch/doyle-sit-${OFFICE_FILE[f] || f}.webp" alt="" style="opacity:${i ? 0 : 1}">`).join('');
   $('ofcard').innerHTML = `<b>${esc(c.office.when)}</b><span>${esc(c.office.where)}</span>`;
