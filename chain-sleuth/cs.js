@@ -56,7 +56,7 @@ const CH = {
   hale: { name: 'Ms. Hale', w: 760, pitch: 390, third: 'stern' },
   lou: { name: 'Lou Castellano', short: 'Lou', w: 721, pitch: 190 },
   brandt: { name: 'Capt. Carl Brandt', short: 'the Captain', w: 884, pitch: 95 },
-  theo: { name: 'Theo Park', short: 'Theo', w: 704, pitch: 330 },
+  theo: { name: 'Theo Park', short: 'Theo', w: 704, pitch: 330, second: 'ashamed' }, // Theo's lie comes from shame, not nerves
   nadia: { name: 'Nadia Voss', short: 'Nadia', w: 738, pitch: 280 },
   doyle: { name: 'Agent Frank Doyle', short: 'Doyle', w: 699, pitch: 160, second: 'annoyed' }, // Doyle is never nervous: his second face is annoyed
   ray: { name: 'Ray', pitch: 200 }
@@ -373,7 +373,7 @@ function opening(done) {
       caps: [{ k: 'ray', t: 'I followed my crypto all the way here. And here I lost it.' }], on: () => later(foghorn, 900) },
     { html: `<div class="oppair"><div class="photo"><img src="${A}det/ray-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Mrs. Pell got the same call. This time the trail didn\u2019t go cold. Agent Doyle made the arrest.</p></div></div>`,
       caps: [{ k: 'ray', t: 'Months later, Mrs. Pell next door got the same call. That time I didn\u2019t lose it.' }, { k: 'ray', t: 'Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' }], on: () => pinSfx() },
-    { html: `<div class="opface">${img('ch/doyle-neutral.webp', 50, 20, 'portrait')}</div>`, caps: [{ k: 'ray', t: 'Agent Frank Doyle came knocking after that. He has the badge, I have the chain.' }, { k: 'ray', t: 'We don\u2019t like each other much. We work together anyway.' }], fade: 1, onEnd: () => music(null) },
+    { html: `<div class="opface">${img('ch/doyle-neutral.webp', 50, 20, 'portrait')}</div>`, caps: [{ k: 'ray', t: 'Agent Frank Doyle came knocking after that. He has the badge, I have the chain.' }, { k: 'ray', t: 'He gets the arrest. I get people their savings back. It works for both of us.' }], fade: 1, onEnd: () => music(null) },
     { part: 'Back to today', html: `<div class="opcard"><b>Back to today.</b><span>Monday, 10:15 PM.</span></div>`, caps: [], hold: 2600, on: () => { rain(.08); for (let i = 0; i < 3; i++) later(clockTick, 400 + i * 1000); },
       next: { html: img('det/ray-desk.webp', 50, 35), caps: [], hold: 3400, on: () => { for (let i = 0; i < 3; i++) later(clockTick, i * 1000); } } },
     { html: img('det/ray-desk.webp', 50, 35, 'dim') + `<div class="alert"><i>WATCH ALERT</i><b>Old wallet \u00B7 Sent 12 USDC</b><span class="ad"></span><u>Mon 10:15 PM</u></div>`, caps: [{ k: 'think', t: 'That wallet\u2019s been dead for three years\u2026 and it just moved!' }],
@@ -424,6 +424,8 @@ function opening(done) {
 // ---------------------------------------------------------------- start or continue the story
 function startStory() {
   clearInterval(clipTimer); trainOn = false;
+  // saves from the old sample case start over at Chapter 1 (the opening stays watched)
+  if (store.game && (store.game.started || []).includes('sample')) store.game = Object.assign(freshGame(), { intro: store.game.intro });
   if (!store.game) store.game = freshGame();
   G = store.game; F = new Set(G.flags);
   showMap.panned = 0;
@@ -434,8 +436,37 @@ function beginChapter() {
   const c = chap(); F.add('ch:' + c.id);
   const first = !G.started.includes(c.id);
   if (first) { G.started.push(c.id); G.cash += S.cashPerChapter; (c.gloss || []).forEach(g => F.add('gl:' + g)); }
-  saveG(); showMap();
-  if (first) setTimeout(() => { $('stamp').textContent = c.title.toUpperCase(); flashStamp(1400); setTimeout(() => run(c.intro, () => toast(esc(c.goal), 5000)), 900); }, 400);
+  saveG();
+  const toMap = () => { showMap(); setTimeout(() => { $('stamp').textContent = (c.sub || c.title).toUpperCase(); flashStamp(1600); setTimeout(() => toast(esc(c.goal), 6000), 1500); }, 400); };
+  if (!first) return showMap();
+  // the briefing: in Doyle's office when the chapter has one, else over the map
+  if (c.office) return office(c, toMap);
+  showMap(); setTimeout(() => { $('stamp').textContent = (c.sub || c.title).toUpperCase(); flashStamp(1400); setTimeout(() => run(c.intro, () => toast(esc(c.goal), 5000)), 900); }, 400);
+}
+
+// ---------------------------------------------------------------- Doyle's office: each chapter's briefing
+// The empty office with Doyle seated at his desk. His seated cut-outs share one crop; the forearm line rests on the blotter.
+// Sizes are fractions of the 16:9 background (approved by Brian, Dec 22): figure 44.8% of its height, top at 25.3%, centred.
+const OFFICE_FACES = ['neutral', 'pleased', 'smug', 'annoyed'], OFFICE_FILE = { smug: 'steepled' }; // Brian calls the steepled pose smug
+let officeOn = false;
+function layoutOffice() {
+  const wrap = $('ofwrap'), w = innerWidth, h = innerHeight, phone = w < 700;
+  // phones: sized so Doyle's elbows fit the width, with his desk above the dialogue box
+  const cw = phone ? Math.max(w / .34, w) : Math.max(w, h * 16 / 9), chh = cw * 9 / 16;
+  wrap.style.width = cw + 'px'; wrap.style.height = chh + 'px'; wrap.style.left = (w - cw) / 2 + 'px';
+  wrap.style.top = (phone ? h * .56 - chh * .7 : (h - chh) / 2) + 'px';
+}
+function officeFace(f) { const i = faceIdx(f, OFFICE_FACES); document.querySelectorAll('#ofdoyle img').forEach((im, k) => im.style.opacity = k === i ? 1 : 0); }
+function office(c, done) {
+  closeBox(); sceneOff(); hud(false); show('office'); music('case-cold'); rain(.06);
+  const o = $('office'); o.classList.remove('room');
+  $('ofdoyle').innerHTML = OFFICE_FACES.map((f, i) => `<img src="${A}ch/doyle-sit-${OFFICE_FILE[f] || f}.webp" alt="" style="opacity:${i ? 0 : 1}">`).join('');
+  $('ofcard').innerHTML = `<b>${esc(c.office.when)}</b><span>${esc(c.office.where)}</span>`;
+  layoutOffice(); for (let i = 0; i < 3; i++) setTimeout(clockTick, 300 + i * 1000);
+  setTimeout(() => {
+    o.classList.add('room'); officeOn = true;
+    setTimeout(() => run(c.intro, () => { officeOn = false; o.classList.remove('room'); setTimeout(() => { hud(true); done(); }, 700); }, 'doyle'), 1500);
+  }, 2600);
 }
 function flashStamp(ms) { $('stamp').classList.add('on'); setTimeout(() => $('stamp').classList.remove('on'), ms || 1500); }
 
@@ -462,6 +493,12 @@ function showMap() {
     if (!open.has(l)) {
       b.classList.add('fog'); b.disabled = true; b.setAttribute('aria-label', 'A place still in the fog');
       b.innerHTML = '<i></i><span>?</span>'; mk.appendChild(b); continue;
+    }
+    // out of the fog but its chapter isn't written yet (the end of the last released chapter)
+    if (!sceneOf(l)) {
+      b.classList.add('soon'); b.innerHTML = `<i></i><span>${esc(L.name)}</span><em class="state s-soon">Coming soon</em><div class="tip"><b>${esc(L.name)}</b><p>${esc(L.blurb)}</p><p class="st">The trail picks up here in the next chapter.</p></div>`;
+      b.onclick = () => { ping(); toast('The trail picks up at the ' + esc(L.name) + ' in the next chapter.', 4000); };
+      mk.appendChild(b); continue;
     }
     const seen = G.visited.includes(l), td = seen && todo(l), fresh = !seen;
     if (seen && !td) b.classList.add('checked'); if (td) b.classList.add('todo'); if (fresh) b.classList.add('new');
@@ -540,7 +577,7 @@ function genDepth() { // far at the top, near at the bottom: a gentle sense of r
 const cam = { cx: .5, cy: .5, tx: .5, ty: .5, px: 0, py: 0, zoom: 1.08, tz: 1.08, blur: 0, tb: 0, dark: 0, td: 0 };
 let W = 0, H = 0, sw = 1, shh = 1, mx = 0, my = 0, lastInput = 0, drag = null, interview = false;
 function resize() { if (!gl) return; const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height); layoutOwner(); }
-addEventListener('resize', () => { resize(); if ($('map').classList.contains('on')) showMap(); if ($('board').classList.contains('on')) strings(); });
+addEventListener('resize', () => { resize(); if ($('office').classList.contains('on')) layoutOffice(); if ($('map').classList.contains('on')) showMap(); if ($('board').classList.contains('on')) strings(); });
 function frameCam() { const Ar = W / H, I = IW / IH; if (Ar < I) { sw = Ar / I; shh = 1; } else { sw = 1; shh = I / Ar; } sw /= cam.zoom; shh /= cam.zoom;
   cam.tx = Math.min(1 - sw / 2 - .01, Math.max(sw / 2 + .01, cam.tx)); cam.ty = Math.min(1 - shh / 2 - .01, Math.max(shh / 2 + .01, cam.ty)); }
 function depthAt(u, v) { if (!depthData) return Math.min(1, Math.max(0, .16 + v * .7)); const x = Math.max(0, Math.min(DW - 1, u * DW | 0)), y = Math.max(0, Math.min(DH - 1, v * DH | 0)); return depthData[(y * DW + x) * 4] / 255; }
@@ -629,15 +666,17 @@ function loop(now) {
   $('owner').style.transform = dep ? `translate(${ix * -4}px,${iy * -1.5}px)` : '';
   sceneRaf = requestAnimationFrame(loop);
 }
-// interview portrait
-let ownerAR = .68;
+// interview portrait. Faces are named (neutral, nervous, smug, ashamed...); a line picks one by name or by place in the list.
+let ownerAR = .68, faceList = [];
+const facesOf = who => { const R = CH[who] || {}; return R.faces || ['neutral', R.second || 'nervous', R.third || 'smug']; };
+const faceIdx = (f, list) => typeof f === 'string' ? Math.max(0, list.indexOf(f)) : (f || 0);
 function layoutOwner() { const o = $('owner'); const h = W < 700 ? Math.min(H * .7, W * 1.3) : H * .92; const w = h * ownerAR; o.style.height = h + 'px'; o.style.width = w + 'px'; o.style.left = (W < 700 ? (W - w) / 2 : Math.min(W * .55, W - w - 10)) + 'px'; }
 function ownerShow(srcs, ar) {
   ownerAR = ar; const b = $('owner').querySelector('.body'); b.innerHTML = '';
   srcs.forEach((s, i) => { const im = document.createElement('img'); im.src = s; im.alt = ''; im.style.opacity = i ? 0 : 1; im.dataset.f = i; b.appendChild(im); });
   layoutOwner(); $('owner').classList.add('in'); scene.classList.add('talking'); interview = true; cam.tz = 1.2; cam.tb = 1; cam.td = .3;
 }
-function face(i) { $('owner').querySelectorAll('img').forEach(im => im.style.opacity = +im.dataset.f === (i || 0) ? 1 : 0); }
+function face(f) { const i = faceIdx(f, faceList); $('owner').querySelectorAll('img').forEach(im => im.style.opacity = +im.dataset.f === i ? 1 : 0); }
 function ownerHide() { $('owner').classList.remove('in'); scene.classList.remove('talking'); interview = false; cam.tz = 1.08; cam.tb = 0; cam.td = 0; if (sceneLoc) music('city-map'); }
 
 // ---------------------------------------------------------------- dialogue
@@ -685,11 +724,14 @@ function run(lines, done, speaker) {
   const next = () => {
     if (k >= lines.length) { saveG(); return done && done(); }
     const L = lines[k++], who = L.who || speaker;
-    if (interview) face(L.f);
-    if (L.stmt) pinCard(L.stmt, true);
+    if (who !== 'ray') { if (officeOn) officeFace(L.f); else if (interview) face(L.f); }
+    let ray = L.ray;
+    if (L.stmt) { pinCard(L.stmt, true); const sc = card(L.stmt);
+      // a lie pinned before the record that beats it: Ray says where to look
+      if (sc.hint && !F.has('caught:' + L.stmt) && !sc.lie.contra.some(onBoard)) ray = ray || sc.hint; }
     if (L.card) pinCard(L.card);
     (L.set || []).forEach(f => F.add(f));
-    say(nameOf(who), L.nerv ? stutter(L.t) : L.t, null, next, { pic: who, wobble: L.nerv, ray: L.ray, pitch: CH[who] && CH[who].pitch });
+    say(nameOf(who), L.nerv ? stutter(L.t) : L.t, null, next, { pic: officeOn || who === 'ray' ? null : who, wobble: L.nerv, ray, pitch: CH[who] && CH[who].pitch });
   };
   next();
 }
@@ -713,10 +755,16 @@ function alsoAt(w) {
 }
 function cardBody(id) {
   if (id.startsWith('note:')) return `<span class="k">Ray’s thought</span>${esc(id.slice(5))}`;
+  if (id.startsWith('hop:')) { const p = G.proven.find(x => x.hop === +id.slice(4)), hp = S.hops[p.hop], pr = S.proofs.find(x => x.hop === p.hop);
+    return `<span class="k">${esc(hp.label)} · proven</span>${esc(pr ? pr.why : '')}${hopOpen.has(id) ? `<div class="sub">${cardBody(p.a)}</div><div class="sub">${cardBody(p.b)}</div><small>Tap to fold</small>` : '<small>Tap to open</small>'}`; }
   const c = card(id);
   if (c.kind === 'chain') return `<span class="k">Chain \u00B7 ${esc(LOCS[c.loc].name)}</span>${esc(c.t)} \u00B7 <u>${esc(c.amt)}</u><br>${walletHtml(c.from)} \u2192 ${walletHtml(c.to)}${c.note ? `<br><em>${esc(c.note)}</em>` : ''}`;
   if (c.kind === 'books') return `<span class="k">Books \u00B7 ${esc(LOCS[c.loc].name)} \u00B7 ${esc(c.book)}</span>${esc(c.t)}<br>${esc(c.text)}`;
-  if (c.kind === 'stmt') { const caught = F.has('caught:' + id); return `<span class="k">${esc(nameOf(c.who))} says${caught ? ' \u00B7 lie caught' : ''}</span>\u201C${esc(c.text)}\u201D`; }
+  if (c.kind === 'stmt') { const caught = F.has('caught:' + id);
+    if (!caught) return `<span class="k">${esc(nameOf(c.who))} says</span>\u201C${esc(c.text)}\u201D`;
+    // a caught lie: struck through, with what they admitted underneath
+    const folded = (c.lie.fold || []).filter(onBoard).map(f => `<span class="adm">${esc(card(f).text)}</span>`).join('');
+    return `<span class="k">${esc(nameOf(c.who))} said \u00B7 lie caught</span><s>\u201C${esc(c.text)}\u201D</s><span class="adm"><i>Admits:</i> ${esc(c.lie.admit || '')}</span>${folded}`; }
   if (c.kind === 'fact') return `<span class="k">${esc(nameOf(c.who))} admits</span>${esc(c.text)}`;
   if (c.kind === 'tip') return `<span class="k">${esc(nameOf(c.who))} \u00B7 tip</span>${esc(c.text)}${INF[c.who] ? `<small>${esc(INF[c.who].quirk)}</small>` : ''}`;
   return esc(c.text || '');
@@ -729,9 +777,11 @@ function viewer(l, v) {
   const p = $('pin');
   p.innerHTML = `<h2>${esc(LOCS[l].name)} \u00B7 ${esc(v.name)}</h2>
     <p class="muted">${pinned ? 'Pinned to your case board.' : 'Already on your case board.'} ${v.k === 'chain' ? 'The chain never lies, but it has gaps.' : 'Cash and phone calls aren’t on the chain. These are the house’s own records.'}</p>
-    ${v.cards.map(id => `<div class="slip ${v.k}">${cardBody(id)}</div>`).join('')}
+    ${v.cards.map(id => `<div class="slip ${v.k}">${cardBody(id)}</div>${card(id).ray ? `<p class="think" data-n="${esc(card(id).ray)}"><span>${esc(card(id).ray)}</span><button class="pinbtn">${G.cards.includes('note:' + card(id).ray) ? 'Pinned' : 'Pin it'}</button></p>` : ''}`).join('')}
     <div class="row"><button id="pOk" class="gold">Back to the scene</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
+  p.querySelectorAll('.think').forEach(t => { const b = t.querySelector('button'); if (b.textContent === 'Pinned') b.disabled = true; b.onclick = () => { pinNote(t.dataset.n); b.disabled = true; b.textContent = 'Pinned'; }; });
+  if (v.cards.some(id => card(id).ray)) pencil();
   $('pOk').onclick = () => { $('panel').classList.remove('on'); dock(); updHud(); nudgeBoard(); };
 }
 
@@ -740,7 +790,7 @@ let talking = null;
 function talk(who) {
   const l = sceneLoc, s = sceneOf(l), T = s && s.talk && s.talk[who]; if (!T) return;
   const R = CH[who]; talking = who;
-  ownerShow(['neutral', R.second || 'nervous', R.third || 'smug'].map(f => `${A}ch/${who}-${f}.webp`), R.w / 1100); music('interview');
+  faceList = facesOf(who); ownerShow(faceList.map(f => `${A}ch/${who}-${f}.webp`), R.w / 1100); music('interview');
   const met = G.asked.includes('greet:' + l + ':' + who);
   setTimeout(() => { if (!met) { G.asked.push('greet:' + l + ':' + who); run(T.greet || [], () => menu(who), who); } else menu(who); }, 500);
 }
@@ -775,8 +825,8 @@ function contradicted(who, evId) {
 function challenge(who, evId, fromBoard) {
   const st = contradicted(who, evId);
   if (st) return caught(st, evId, fromBoard);
-  if (interview) face(2);
   const s = sceneOf(sceneLoc), T = s && s.talk && s.talk[who];
+  if (interview) face(T && T.shrugFace != null ? T.shrugFace : 2);
   const shrug = (T && T.shrug) || 'So? That doesn’t change what I told you.';
   if (fromBoard) { toast(`${esc(shortOf(who))} would just shrug at that. It doesn’t touch what they said.`); return; }
   say(nameOf(who), shrug, null, () => menu(who), { pitch: CH[who].pitch });
@@ -784,7 +834,7 @@ function challenge(who, evId, fromBoard) {
 async function caught(stId, evId, fromBoard) {
   if (F.has('caught:' + stId)) return; // a double tap must not catch the same lie twice
   const st = card(stId); F.add('caught:' + stId); saveG();
-  sting('sting-short', .55); if (interview) face(1);
+  sting('sting-short', .55); if (interview) face(st.lie.face || 1);
   $('stamp').textContent = 'LIE CAUGHT'; flashStamp(1500);
   const e = card(evId), dc = $('decode'); dc.innerHTML = ''; const sp = document.createElement('div'); dc.appendChild(sp); dc.classList.add('on');
   roll(sp, e.kind === 'chain' ? `${e.t} \u00B7 ${e.amt} \u00B7 ${LOCS[e.loc].name}` : `${e.book} \u00B7 ${e.t} \u00B7 ${e.text}`, 900);
@@ -835,6 +885,7 @@ function board() {
 }
 function colOf(id) {
   if (id.startsWith('note:')) return 'notes';
+  if (id.startsWith('hop:')) { const p = G.proven.find(x => x.hop === +id.slice(4)); return colOf(p.a); }
   const c = card(id); if (c.kind === 'tip') return 'notes';
   if (c.loc) return c.loc;
   const home = LOC_IDS.find(l => Object.values(S.chapters).some(ch => ch.scenes[l] && ch.scenes[l].cast && ch.scenes[l].cast.some(x => x.who === c.who)));
@@ -842,43 +893,62 @@ function colOf(id) {
 }
 function renderBoard() {
   const cv = $('bcanvas'); cv.innerHTML = '';
-  const phone = innerWidth < 700, CW = phone ? 172 : 210, GAP = 22;
-  const cols = []; G.cards.forEach(id => { const k = colOf(id); if (!cols.includes(k)) cols.push(k); });
+  const phone = innerWidth < 700, CW = phone ? 172 : 198, GAP = phone ? 22 : 16, TOP = 40, H = Math.max(360, $('bwrap').clientHeight - 24);
+  BL = boardLayout(); const list = BL.shown;
+  const cols = []; list.forEach(id => { const k = colOf(id); if (!cols.includes(k)) cols.push(k); });
   cols.sort((a, b) => (a === 'notes') - (b === 'notes'));
-  const cursor = {};
-  let maxX = 0, maxY = 0;
-  // column headers for orientation
-  cols.forEach((k, i) => { const h = document.createElement('h3'); h.className = 'bh'; h.textContent = k === 'notes' ? 'The street & notes' : LOCS[k].name; h.style.left = (14 + i * (CW + GAP)) + 'px'; cv.appendChild(h); });
-  G.cards.forEach(id => {
+  const els = {};
+  list.forEach(id => {
     const el = document.createElement('div'); el.className = 'card ' + cardKind(id); el.dataset.id = id; el.style.width = CW + 'px';
-    el.innerHTML = cardBody(id); cv.appendChild(el);
-    let p = G.pos[id];
-    if (!p) {
-      const k = colOf(id), ci = cols.indexOf(k);
-      cursor[k] = cursor[k] || Math.max(40, ...G.cards.filter(o => o !== id && G.pos[o] && colOf(o) === k).map(o => G.pos[o].y + (G.pos[o].h || 120) + 16));
-      p = G.pos[id] = { x: 14 + ci * (CW + GAP), y: cursor[k] };
-      cursor[k] += el.offsetHeight + 16;
-    }
-    p.h = el.offsetHeight;
-    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
-    maxX = Math.max(maxX, p.x + CW); maxY = Math.max(maxY, p.y + el.offsetHeight);
-    cardEvents(el);
+    el.innerHTML = cardBody(id); cv.appendChild(el); els[id] = el; cardEvents(el);
   });
+  // cards the player hasn't moved reflow every time, so a card that grows (a caught lie) never covers the next one.
+  // A place whose cards outgrow the board's height wraps into a second column, so the laptop board needs no scrolling.
+  let x = 14, maxX = 0, maxY = 0;
+  cols.forEach(k => {
+    const h = document.createElement('h3'); h.className = 'bh'; h.textContent = k === 'notes' ? 'The street & notes' : LOCS[k].name; h.style.left = x + 'px'; cv.appendChild(h);
+    let y = TOP;
+    list.filter(id => colOf(id) === k).forEach(id => {
+      const p = G.pos[id] = G.pos[id] || {}, eh = els[id].offsetHeight;
+      if (p.moved) return;
+      if (y > TOP && y + eh > H) { x += CW + GAP; y = TOP; }
+      p.x = x; p.y = y; y += eh + 16;
+    });
+    x += CW + GAP;
+  });
+  list.forEach(id => { const p = G.pos[id], el = els[id]; p.h = el.offsetHeight; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; maxX = Math.max(maxX, p.x + CW); maxY = Math.max(maxY, p.y + p.h); });
   cv.style.width = Math.max(maxX + 40, $('bwrap').clientWidth - 2) + 'px'; cv.style.height = Math.max(maxY + 60, $('bwrap').clientHeight - 2) + 'px';
   if (!G.cards.length) cv.innerHTML = '<p class="bempty">Nothing yet. Check the chain, check the books, or talk to someone, and it lands here.</p>';
+  const ab = $('bArch'); ab.textContent = `Archive (${BL.archived.length})`; ab.style.display = BL.archived.length ? 'inline-block' : 'none';
   saveG(); rollAll(cv); strings(); glossary(); verdicts(); highlight();
 }
-const cardKind = id => id.startsWith('note:') ? 'note' : card(id).kind;
+const cardKind = id => id.startsWith('note:') ? 'note' : id.startsWith('hop:') ? 'hop' : card(id).kind;
+// Board tidy-up. A caught lie folds its admissions into itself, a proven hop folds its two cards into one gold card,
+// and the noise around a proven hop goes to the archive drawer. Returns which card stands in for each hidden one.
+const hopOpen = new Set();
+function boardLayout() {
+  const alias = {}, archived = [];
+  G.cards.forEach(id => { const c = card(id); if (c && c.kind === 'stmt' && F.has('caught:' + id)) (c.lie.fold || []).forEach(f => { if (onBoard(f)) alias[f] = id; }); });
+  G.proven.forEach(p => { alias[p.a] = alias[p.b] = 'hop:' + p.hop; });
+  const ph = provenHops();
+  G.cards.forEach(id => { const c = card(id); if (c && c.noise && ph.has(c.noise) && !alias[id]) { alias[id] = null; archived.push(id); } });
+  const shown = G.cards.filter(id => !(id in alias));
+  G.proven.forEach(p => shown.push('hop:' + p.hop));
+  return { alias, archived, shown };
+}
+let BL = { alias: {}, archived: [], shown: [] };
+const vis = id => (id in BL.alias ? BL.alias[id] : id);
 function cardEvents(el) {
   el.onpointerdown = e => {
     if (e.button) return; e.preventDefault();
     const id = el.dataset.id, cvr = $('bcanvas').getBoundingClientRect(), p = G.pos[id];
-    const st = { x: e.clientX, y: e.clientY, ox: p.x, oy: p.y, moved: false };
+    const st = { x: e.clientX, y: e.clientY, ox: p.x, oy: p.y, moved: false, wasMoved: p.moved };
     el.setPointerCapture(e.pointerId);
     el.onpointermove = ev => {
       const dx = ev.clientX - st.x, dy = ev.clientY - st.y;
       if (!st.moved && Math.hypot(dx, dy) < 7) return;
       if (!st.moved) { st.moved = true; el.classList.add('drag'); }
+      p.moved = 1;
       p.x = Math.max(0, st.ox + dx); p.y = Math.max(30, st.oy + dy); el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
       const over = dropTarget(ev, el); document.querySelectorAll('#bcanvas .card.over').forEach(c => c !== over && c.classList.remove('over')); if (over) over.classList.add('over');
       strings(); void cvr;
@@ -888,7 +958,7 @@ function cardEvents(el) {
       document.querySelectorAll('#bcanvas .card.over').forEach(c => c.classList.remove('over'));
       if (!st.moved) return tapCard(el);
       const over = dropTarget(ev, el);
-      if (over) { p.x = st.ox; p.y = st.oy; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; combine(id, over.dataset.id); }
+      if (over) { p.x = st.ox; p.y = st.oy; if (!st.wasMoved) delete p.moved; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; combine(id, over.dataset.id); }
       else pinSfx();
       saveG(); strings(); growCanvas();
     };
@@ -898,15 +968,17 @@ function dropTarget(ev, self) { const els = document.elementsFromPoint(ev.client
 function growCanvas() { const cv = $('bcanvas'); let mX = 0, mY = 0; cv.querySelectorAll('.card').forEach(c => { mX = Math.max(mX, c.offsetLeft + c.offsetWidth); mY = Math.max(mY, c.offsetTop + c.offsetHeight); }); cv.style.width = Math.max(mX + 40, parseFloat(cv.style.width) || 0) + 'px'; cv.style.height = Math.max(mY + 60, parseFloat(cv.style.height) || 0) + 'px'; }
 function tapCard(el) {
   ping(); const id = el.dataset.id;
+  if (id.startsWith('hop:')) { hopOpen.has(id) ? hopOpen.delete(id) : hopOpen.add(id); renderBoard(); return; }
   if (!bSel) { bSel = id; el.classList.add('sel'); calcMsg('one'); return; }
   if (bSel === id) { el.classList.remove('sel'); bSel = null; calcMsg(); return; }
   const a = bSel; bSel = null; document.querySelectorAll('#bcanvas .card.sel').forEach(x => x.classList.remove('sel'));
   combine(a, id);
 }
-const isEv = id => !id.startsWith('note:') && ['chain', 'books'].includes(card(id).kind);
-const isStmt = id => !id.startsWith('note:') && card(id).kind === 'stmt';
+const isEv = id => !!card(id) && ['chain', 'books'].includes(card(id).kind);
+const isStmt = id => !!card(id) && card(id).kind === 'stmt';
 const pairKey = (a, b) => [a, b].sort().join('|');
 function combine(a, b) {
+  if (a.startsWith('hop:') || b.startsWith('hop:')) { $('bcalc').innerHTML = 'That hop is proven and folded away. Tap it to open it.'; return; }
   // a statement on a transaction or record: a challenge
   if ((isStmt(a) && isEv(b)) || (isStmt(b) && isEv(a))) {
     const st = isStmt(a) ? a : b, ev = st === a ? b : a, who = card(st).who;
@@ -954,8 +1026,7 @@ function strings() {
     const same = Math.abs(p[0] - q[0]) < 60, sag = Math.abs(p[0] - q[0]) * .12 + 22;
     const c = same ? [Math.max(p[0], q[0]) + 70 + Math.abs(p[1] - q[1]) * .35, (p[1] + q[1]) / 2] : [(p[0] + q[0]) / 2, Math.max(p[1], q[1]) + sag];
     s += `<path class="${cls}" d="M${p[0]},${p[1]} Q${c[0]},${c[1]} ${q[0]},${q[1]}"/>`; };
-  G.theory.forEach(k => { const [a, b] = k.split('|'); line(a, b, 'white'); });
-  G.proven.forEach(p => line(p.a, p.b, 'gold' + (glossOn && glossHops().includes(p.hop) ? ' lit' : '')));
+  G.theory.forEach(k => { const [a, b] = k.split('|').map(vis); if (a && b && a !== b) line(a, b, 'white'); });
   svg.innerHTML = s;
 }
 function calcMsg(mode, a, b) {
@@ -988,10 +1059,17 @@ function glossary() {
 }
 const glossHops = () => { const t = S.glossary.find(x => x.id === glossOn); return t ? t.hops : []; };
 function highlight() {
-  const hs = glossHops(), lit = new Set(); G.proven.filter(p => hs.includes(p.hop)).forEach(p => { lit.add(p.a); lit.add(p.b); });
-  const gold = new Set(); G.proven.forEach(p => { gold.add(p.a); gold.add(p.b); });
+  const hs = glossHops(), lit = new Set(); G.proven.filter(p => hs.includes(p.hop)).forEach(p => lit.add('hop:' + p.hop));
+  const gold = new Set(); G.proven.forEach(p => gold.add('hop:' + p.hop));
   document.querySelectorAll('#bcanvas .card').forEach(el => { el.classList.toggle('lit', lit.has(el.dataset.id)); el.classList.toggle('gold', gold.has(el.dataset.id)); });
   if (glossOn && !lit.size) $('bcalc').innerHTML = 'No proven hop of that kind yet.';
+}
+// the archive drawer: noise from proven hops, out of the way but never gone
+function archive() {
+  ping(); const p = $('pin');
+  p.innerHTML = `<h2>Archive</h2><p class="muted">Records that turned out to be noise once their hop was proven.</p>${BL.archived.map(id => `<div class="slip ${card(id).kind}">${cardBody(id)}</div>`).join('')}<div class="row"><button class="gold" id="pOk">Back to the board</button></div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
+  $('pOk').onclick = () => { ping(); $('panel').classList.remove('on'); };
 }
 // verdicts: pencil one in for each suspect, change any time. Only the gathering checks them.
 function verdicts() {
@@ -1010,14 +1088,17 @@ function checkChapter() {
   clearDecode();
   const c = chap();
   if (G.done.includes(c.id) || !c.hops.every(h => provenHops().has(h))) return;
-  G.done.push(c.id); (c.endGloss || []).forEach(g => F.add('gl:' + g)); saveG();
+  G.done.push(c.id); (c.endGloss || []).forEach(g => F.add('gl:' + g));
+  if (c.end.card && !G.cards.includes(c.end.card)) pinCard(c.end.card, true);
+  saveG();
   closeBox(); $('board').classList.remove('on');
   music(null); sting('sting-long', .8);
   const p = $('pin'), next = S.chapters[G.ch + 1];
-  p.innerHTML = `<h2>${esc(c.end.title)}</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div><p>${esc(c.end.text)}</p></div>${c.end.note ? `<p class="muted">${esc(c.end.note)}</p>` : ''}
+  p.innerHTML = `<h2>${esc(c.end.title)}</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div>${c.end.head ? `<h3>${esc(c.end.head)}</h3>` : ''}<p>${esc(c.end.text)}</p></div>
+    ${c.end.card ? `<p class="muted">New on your board:</p><div class="slip chain">${cardBody(c.end.card)}</div>` : ''}${c.end.ray ? `<p class="think"><span>${esc(c.end.ray)}</span></p>` : ''}${c.end.note ? `<p class="muted">${esc(c.end.note)}</p>` : ''}
     <p class="muted">Cash carried over: ${money(G.cash)}.</p>
     <div class="row"><button class="gold" id="cNext">${next ? 'On to ' + esc(next.title) : 'Back to the map'}</button><button id="cTitle">Title screen</button></div>`;
-  $('panel').classList.add('on'); $('panel').scrollTop = 0;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
   setTimeout(() => music('case-solved'), 2500);
   $('cNext').onclick = () => { ping(); $('panel').classList.remove('on'); if (next) { G.ch++; saveG(); beginChapter(); } else showMap(); };
   $('cTitle').onclick = () => { ping(); titleScreen(); };
@@ -1039,6 +1120,7 @@ $('bMap').onclick = () => { ping(); closeBox(); ownerHide(); talking = null; $('
 $('bBoard').onclick = () => { ping(); closeBox(); board(); };
 $('bDoyle').onclick = () => { ping(); askDoyle(); };
 $('bVerd').onclick = () => { ping(); $('board').classList.toggle('showsus'); };
+$('bArch').onclick = archive;
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { $(b.dataset.close).classList.remove('on'); if (sceneLoc) dock(); else if ($('map').classList.contains('on')) showMap(); });
 $('enterBtn').onclick = () => { audioInit(); titleScreen(); };
 resize();
