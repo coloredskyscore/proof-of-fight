@@ -120,10 +120,20 @@ function loadSfx() { ['paper', 'stamp', 'key', 'click', 'pencil', 'pin'].forEach
 function sfx(n, vol, rate) { if (!ac || !SFX[n]) return false; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = SFX[n]; s.playbackRate.value = rate || 1; g.gain.value = vol == null ? 1 : vol; s.connect(g).connect(sfxBus); s.start(); return true; }
 const tick = (p, wob) => sfx('key', .4, (wob ? .9 + Math.random() * .2 : .95 + Math.random() * .1) * p / 240) || tone(p * (wob ? 0.9 + Math.random() * 0.2 : 1), .025, 'square', .025);
 const ping = () => sfx('click', .5) || tone(880, .12, 'sine', .05);
-const paperSfx = () => sfx('paper', .6) || tone(1250, .035, 'triangle', .035);
-const pinSfx = () => sfx('pin', .6) || (tone(1800, .03, 'triangle', .05), tone(600, .06, 'sine', .04, .02));
-// pencil: a few soft scratchy ticks
-function pencil() { if (sfx('pencil', .5)) return; for (let i = 0; i < 7; i++) tone(2400 + Math.random() * 1600, .018, 'sawtooth', .006, i * .045 + Math.random() * .02); }
+// filtered noise bursts for the fallbacks: paper, pins and pencil sound like things, not beeps
+let noiseBuf = null;
+function hiss(dur, vol, freq, q, when, type) {
+  if (!ac) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t0 = ac.currentTime + (when || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(.01, dur / 4)); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  s.connect(f).connect(g).connect(sfxBus); s.start(t0, Math.random() * .5); s.stop(t0 + dur + .02);
+}
+const paperSfx = () => sfx('paper', .6) || (hiss(.16, .12, 2600, .7), hiss(.12, .08, 4200, .9, .1));
+const pinSfx = () => sfx('pin', .6) || (hiss(.025, .16, 3500, 1.2), hiss(.07, .14, 260, 1.5));
+// pencil: a few soft scratches
+function pencil() { if (sfx('pencil', .5)) return; for (let i = 0; i < 5; i++) hiss(.05, .035, 5000 + Math.random() * 1500, 2, i * .07 + Math.random() * .02); }
 let rainG = null;
 function rainNoise() {
   rainG = ac.createGain(); rainG.gain.value = 0; rainG.connect(sfxBus);
@@ -325,12 +335,9 @@ function startOver() {
 // ---------------------------------------------------------------- the opening: Ray's backstory, 14 shots in three parts
 // Plays once when the story first starts; How to Play can replay it. Tap moves on, Skip is always there.
 // Caption kinds: ray (narration), voice (the phone "support" voice), think (Ray's pencil thought), doyle.
-const foghorn = () => { if (!ac) return; const t = ac.currentTime, g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .5); g.gain.setValueAtTime(.16, t + 1.8); g.gain.exponentialRampToValueAtTime(.0001, t + 3.4);
-  [82, 110.5].forEach(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp); o.start(t); o.stop(t + 3.5); }); lp.connect(g).connect(sfxBus); };
 const lowNote = () => { if (!ac) return; [[65.4, .2], [130.8, .08], [196.2, .035]].forEach(([f, v]) => { const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + 4); o.connect(g).connect(sfxBus); o.start(t); o.stop(t + 4.1); }); };
 const clockTick = () => tone(2600, .015, 'square', .03);
-const buzz = () => { for (let i = 0; i < 2; i++) for (let k = 0; k < 8; k++) tone(150, .03, 'square', .05, i * .55 + k * .045); };
+const buzz = () => { for (let i = 0; i < 2; i++) for (let k = 0; k < 8; k++) tone(150, .03, 'triangle', .09, i * .55 + k * .045); };
 const dialTone = () => { tone(350, 1.1, 'sine', .04); tone(440, 1.1, 'sine', .04); };
 function opening(done) {
   clearInterval(clipTimer); trainOn = false; hud(false); closeBox(); sceneOff();
@@ -347,7 +354,7 @@ function opening(done) {
       next: { html: img('bg/city-map.webp', 50, 45), caps: [{ k: 'ray', t: 'This city runs on two things: rain, and other people\u2019s money.' }] } },
     { html: img('det/ray-call.webp', 62, 30) + `<div class="sig"><div class="tb"><i>HALCYON \u00B7 SECURE CHECK</i><b><s>\u2013</s><s>\u25A1</s><s>\u00D7</s></b></div><div class="sb"><pre>${sigLines}</pre></div><span class="ok">APPROVED</span></div>`, caps: [{ k: 'ray', t: 'Two in the morning, the phone rang. Halcyon, where I kept my life savings. Suspicious activity on my account, they said. Could I verify a few details?' }, { k: 'voice', t: 'Just sign right there, friend. Easy does it.',
         on: el => { el.querySelector('.sig').classList.add('on'); later(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3600); } }],
-      on: () => later(foghorn, 300) },
+    },
     { html: `<div class="laptop"><div class="scr"><i>HALCYON \u00B7 YOUR ACCOUNT</i><b class="bal">140,000.00</b><span class="cur">USDC</span><u class="clk">2:14 AM</u></div></div>`, caps: [], hold: 5200,
       on: el => { music(null); const b = el.querySelector('.bal'), c = el.querySelector('.clk'), t0 = performance.now(), dur = 4200;
         const step = now => { const k = Math.min(1, (now - t0) / dur), v = 140000 * Math.pow(1 - k, 1.6); b.textContent = v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); c.textContent = `2:${14 + Math.min(4, Math.floor(k * 4.2))} AM`; if (k < 1 && el.isConnected) requestAnimationFrame(step); else b.classList.add('zero'); };
@@ -370,7 +377,7 @@ function opening(done) {
       caps: [{ k: 'ray', t: 'Every time crypto moves from one wallet to the next, that\u2019s a hop.' }, { k: 'ray', t: 'Pin up each record, tie them together with string, and the hops line up into a trail. Follow it far enough and it leads to whoever has your crypto.' }],
       on: () => { pinSfx(); later(pinSfx, 450); later(pinSfx, 900); } },
     { html: img('bg/docks-bridge.webp', 55, 50) + `<svg class="optrail" viewBox="0 0 1000 562" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="otg" x1="0" x2="1"><stop offset="0" stop-color="#d4a843"/><stop offset=".7" stop-color="#d4a843"/><stop offset="1" stop-color="#d4a843" stop-opacity="0"/></linearGradient></defs><path pathLength="1" d="M-20,520 C160,470 260,430 380,400 S560,360 640,350"/></svg>`,
-      caps: [{ k: 'ray', t: 'I followed my crypto all the way here. And here I lost it.' }], on: () => later(foghorn, 900) },
+      caps: [{ k: 'ray', t: 'I followed my crypto all the way here. And here I lost it.' }] },
     { html: `<div class="oppair"><div class="photo"><img src="${A}det/ray-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Mrs. Pell got the same call. This time the trail didn\u2019t go cold. Agent Doyle made the arrest.</p></div></div>`,
       caps: [{ k: 'ray', t: 'Months later, Mrs. Pell next door got the same call. That time I didn\u2019t lose it.' }, { k: 'ray', t: 'Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' }], on: () => pinSfx() },
     { html: `<div class="opface">${img('ch/doyle-neutral.webp', 50, 20, 'portrait')}</div>`, caps: [{ k: 'ray', t: 'Agent Frank Doyle came knocking after that. He has the badge, I have the chain.' }, { k: 'ray', t: 'He gets the arrest. I get people their savings back. It works for both of us.' }], fade: 1, onEnd: () => music(null) },
@@ -388,9 +395,7 @@ function opening(done) {
   const capHtml = (cp, t) => `${cp.who ? `<em>${esc(cp.who)}</em>` : cp.k === 'voice' ? '<em>\u201CSupport\u201D, on the phone</em>' : ''}<span>${esc(t).replace(/Ledger/g, '<b>Ledger</b>')}</span>`;
   const typeCap = (cp, then) => {
     let i = 0; cap.className = 'k-' + cp.k; clearInterval(typing);
-    const pitch = cp.k === 'voice' ? 150 : cp.k === 'doyle' ? CH.doyle.pitch : 200;
-    if (cp.k === 'think') pencil();
-    typing = setInterval(() => { i += store.fast ? 3 : 1; cap.innerHTML = capHtml(cp, cp.t.slice(0, i)); if (i % 3 === 0 && cp.k !== 'think') tick(pitch, cp.k === 'voice'); if (i >= cp.t.length) { clearInterval(typing); typing = null; then(); } }, cp.k === 'voice' ? 52 : 40);
+    typing = setInterval(() => { i += store.fast ? 3 : 1; cap.innerHTML = capHtml(cp, cp.t.slice(0, i)); if (i >= cp.t.length) { clearInterval(typing); typing = null; then(); } }, cp.k === 'voice' ? 52 : 40);
   };
   const ready = () => $('opNext').classList.add('on');
   const showCap = () => { const s = shots[k], cp = s.caps[c]; $('opNext').classList.remove('on'); if (cp.on) cp.on(st.querySelector('.op.on') || st.lastChild); typeCap(cp, ready); };
