@@ -418,7 +418,23 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .card.stmt s{text-decoration:line-through;text-decoration-color:rgba(120,30,20,.7);opacity:.75}
 .card .adm{display:block;margin-top:6px;font-style:normal;font-family:var(--type);color:#2a261e}
 .card .adm i{font-style:normal;color:#7a2018}
-.card.hop{background:#efe3bf;cursor:pointer}
+.card.hop{background:#efe3bf;cursor:pointer;padding-top:14px}
+/* a proven hop card: two gold pins with gold string slung between them, across the top */
+.card.hop::before,.card.hop::after{content:"";position:absolute;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 1px 2px #000;translate:-50% 0}
+.card.hop::before{left:9%}.card.hop::after{left:91%}
+.card.hop .tie{position:absolute;left:0;top:-1px;width:100%;height:12px;overflow:visible;pointer-events:none}
+.card.hop .tie path{fill:none;stroke:var(--gold);stroke-width:2.4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.card.hop .tied{display:block;margin:1px 0 5px;font-size:11px;color:#6b4f10}
+.card.hop .knot{display:block;width:2px;height:14px;margin:0 auto -6px;background:var(--gold);position:relative}
+.card.hop .knot::before,.card.hop .knot::after{content:"";position:absolute;left:50%;width:7px;height:7px;border-radius:50%;background:var(--gold);translate:-50% 0}
+.card.hop .knot::before{top:-4px}.card.hop .knot::after{bottom:-4px}
+.card.hop .knot+.sub{margin-top:6px}
+.card.hop.fresh{animation:fresh 1.6s ease-out 2}
+@keyframes fresh{0%{box-shadow:0 0 0 3px #ffd66e,0 0 28px rgba(255,214,110,.95)}100%{box-shadow:0 0 0 2px var(--gold),0 3px 10px rgba(0,0,0,.5)}}
+.card.merge{transition:left .5s ease-in,top .5s ease-in,opacity .5s ease-in;opacity:0;z-index:4}
+#bsvg path.tie{stroke-dasharray:1;stroke-dashoffset:1;animation:tiedraw .7s ease-out forwards;stroke-width:3.2;filter:drop-shadow(0 0 6px rgba(255,214,110,.9))}
+#bsvg path.tie.fade{opacity:0;transition:opacity .45s}
+@keyframes tiedraw{to{stroke-dashoffset:0}}
 .card.hop .sub{margin-top:8px;padding:6px 7px;background:#e9e2d0;border:1px solid rgba(21,19,15,.2)}
 .card.hop small{display:block;margin-top:6px;font-size:10px;color:#6a6458}
 #bArch{display:none}

@@ -313,7 +313,7 @@ function howTo() {
   <h3>No clock</h3><p class="muted">Visiting places, checking the chain and talking are free, as often as you like. There are no penalties.</p>
   <h3>Check the chain, check the books</h3><p class="muted">The chain shows every transaction at a place: amount, time, from and to. The books are the records that aren’t on the chain, like the hotel switchboard. Everything you read lands on your case board.</p>
   <h3>People lie. The chain doesn’t.</h3><p class="muted">When a statement doesn’t match the chain or the books, show them the proof, in the interview or by dragging the statement onto the card on your board. A wrong challenge just gets a shrug.</p>
-  <h3>The case board</h3><p class="muted">Drag one card onto another. Two cards that are the same crypto get pinned with white string. When the chain or the books prove it, the string turns gold and the hop is proven. Pencil in a verdict for each person: accomplice, patsy or clean.</p>
+  <h3>The case board</h3><p class="muted">Drag one card onto another. Two cards that are the same crypto get pinned with white string. When the chain or the books prove it, the string turns gold, the hop is proven, and its records are tied together into one gold hop card. Tap that card to see them. Pencil in a verdict for each person: accomplice, patsy or clean.</p>
   <h3>Ray’s thoughts</h3><p class="muted">The gray pencil lines are Ray thinking. Pin one to the board if it helps. Ray isn’t always right.</p>
   <h3>Help</h3><p class="muted">Informants sell what they saw for cash, about $100 a chapter, and what you don’t spend carries over. Once a chapter, Doyle leans on a contact for a free tip.</p>
   <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
@@ -796,11 +796,20 @@ function alsoAt(w, here) {
   at.delete(here);
   return [...at].map(l => LOCS[l].name).join(', ');
 }
+// a short name for a record, for the line on a gold hop card that says what it ties together
+function shortName(id) {
+  const c = card(id); if (!c) return '';
+  if (c.kind === 'chain') return `chain ${c.amt}`;
+  if (c.kind === 'books') return c.book ? c.book.toLowerCase() : 'the books';
+  if (c.kind === 'stmt') return nameOf(c.who) + '\u2019s statement';
+  if (c.kind === 'tip') return nameOf(c.who) + '\u2019s tip';
+  return 'a note';
+}
 function cardBody(id) {
   if (id.startsWith('note:')) return `<span class="k">Ray’s thought</span>${esc(id.slice(5))}`;
   if (id.startsWith('hop:')) { const p = G.proven.find(x => x.hop === +id.slice(4)), hp = S.hops[p.hop], pr = S.proofs.find(x => x.hop === p.hop);
     const subs = [p.a, p.b, ...((pr && pr.with) || []).filter(onBoard)];
-    return `<span class="k">${esc(hp.label)} · proven</span>${esc(pr ? pr.why : '')}${hopOpen.has(id) ? subs.map(x => `<div class="sub">${cardBody(x)}</div>`).join('') + '<small>Tap to fold</small>' : '<small>Tap to open</small>'}`; }
+    return `<svg class="tie" viewBox="0 0 100 12" preserveAspectRatio="none"><path d="M9,2 Q50,14 91,2"/></svg><span class="k">${esc(hp.label)} · proven</span><span class="tied">${subs.length} records tied in gold string: ${subs.map(x => esc(shortName(x))).join(' + ')}</span>${esc(pr ? pr.why : '')}${hopOpen.has(id) ? subs.map(x => `<div class="sub">${cardBody(x)}</div>`).join('<i class="knot"></i>') + '<small>Tap to fold</small>' : `<small>Tap to see the ${subs.length} tied records</small>`}`; }
   if (id.startsWith('folder:')) { const c = S.chapters.find(x => x.id === id.slice(7)), inside = G.cards.filter(x => BL.alias[x] === id);
     const inHop = new Set(); G.proven.filter(p => (c.hops || []).includes(p.hop)).forEach(p => { const pr = S.proofs.find(q => q.hop === p.hop); [p.a, p.b, ...((pr && pr.with) || [])].forEach(x => inHop.add(x)); });
     const subs = [...(c.hops || []).filter(h => provenHops().has(h)).map(h => 'hop:' + h), ...inside.filter(x => !inHop.has(x))];
@@ -995,8 +1004,11 @@ function boardLayout() {
     const hops = (c.hops || []).map(h => 'hop:' + h);
     G.cards.forEach(id => { if (c.folder.includes(id) || hops.includes(alias[id])) { alias[id] = fid; } });
     hops.forEach(h => folded.add(h)); });
-  const shown = G.cards.filter(id => !(id in alias));
-  G.proven.forEach(p => { if (!folded.has('hop:' + p.hop)) shown.push('hop:' + p.hop); });
+  const shown = [];
+  G.cards.forEach(id => { const a = alias[id];
+    if (!(id in alias)) shown.push(id);
+    else if (typeof a === 'string' && a.startsWith('hop:') && !folded.has(a) && !shown.includes(a)) shown.push(a); });
+  G.proven.forEach(p => { const h = 'hop:' + p.hop; if (!folded.has(h) && !shown.includes(h)) shown.push(h); });
   archived.splice(0, archived.length, ...archived.filter(id => alias[id] === null)); // noise packed into a folder isn't in the drawer
   S.chapters.slice(0, G.ch).forEach(c => { if (c.folder && G.done.includes(c.id)) shown.unshift('folder:' + c.id); });
   return { alias, archived, shown };
@@ -1033,7 +1045,9 @@ function dropTarget(ev, self) { const els = document.elementsFromPoint(ev.client
 function growCanvas() { const cv = $('bcanvas'); let mX = 0, mY = 0; cv.querySelectorAll('.card').forEach(c => { mX = Math.max(mX, c.offsetLeft + c.offsetWidth); mY = Math.max(mY, c.offsetTop + c.offsetHeight); }); cv.style.width = Math.max(mX + 40, parseFloat(cv.style.width) || 0) + 'px'; cv.style.height = Math.max(mY + 60, parseFloat(cv.style.height) || 0) + 'px'; }
 function tapCard(el) {
   ping(); const id = el.dataset.id;
-  if (id.startsWith('hop:') || id.startsWith('folder:')) { hopOpen.has(id) ? hopOpen.delete(id) : hopOpen.add(id); renderBoard(); return; }
+  if (id.startsWith('hop:') || id.startsWith('folder:')) { hopOpen.has(id) ? hopOpen.delete(id) : hopOpen.add(id); renderBoard();
+    // an opened card can grow into the next column, so keep it in view
+    const n = $('bcanvas').querySelector(`[data-id="${CSS.escape(id)}"]`); if (n) n.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); return; }
   if (!bSel) { bSel = id; el.classList.add('sel'); calcMsg('one'); return; }
   if (bSel === id) { el.classList.remove('sel'); bSel = null; calcMsg(); return; }
   const a = bSel; bSel = null; document.querySelectorAll('#bcanvas .card.sel').forEach(x => x.classList.remove('sel'));
@@ -1065,8 +1079,11 @@ function combine(a, b) {
       G.proven.push({ hop: pr.hop, a: pr.a, b: pr.b }); G.theory = G.theory.filter(k => k !== pairKey(a, b)); saveG();
       sting('sting-short', .45); $('stamp').textContent = 'HOP ' + pr.hop + ' PROVEN'; flashStamp(1600);
       $('bcalc').innerHTML = `<b>${esc(S.hops[pr.hop].label)} proven.</b> ${esc(pr.why)}`;
-      renderBoard(); updHud();
-      if (chapterReady()) setTimeout(() => { $('bcalc').innerHTML += ` <button class="gold" id="bFinish">Close the chapter \u25B8</button>`; $('bFinish').onclick = () => { ping(); checkChapter(); }; }, 2600);
+      tieGold(pr, () => {
+        $('bcalc').innerHTML = `<b>${esc(S.hops[pr.hop].label)} proven.</b> The records are tied in gold string and pinned as one gold card. Tap it to see them.`;
+        updHud();
+        if (chapterReady()) setTimeout(() => { $('bcalc').innerHTML += ` <button class="gold" id="bFinish">Close the chapter \u25B8</button>`; $('bFinish').onclick = () => { ping(); checkChapter(); }; }, 1200);
+      });
     } else $('bcalc').innerHTML = `Already proven. ${esc(pr.why)}`;
     return;
   }
@@ -1083,16 +1100,38 @@ function challengeBoard(who, ev) {
   // the confession plays in the dialogue box over the board; un-dim after it closes
   const watch = setInterval(() => { if (!$('box').classList.contains('on')) { clearInterval(watch); $('board').classList.remove('dim'); } }, 400);
 }
+// a proof lands: gold string runs between the records (and any extra records the proof folds in), holds long enough to see,
+// then the cards slide together into the gold hop card, which glows for a moment
+function tieGold(pr, done) {
+  const cv = $('bcanvas'), svg = $('bsvg'), ids = [];
+  [pr.a, pr.b, ...(pr.with || [])].filter(onBoard).map(vis).forEach(id => { if (id && !ids.includes(id) && cv.querySelector(`[data-id="${CSS.escape(id)}"]`)) ids.push(id); });
+  const el = id => cv.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  const finish = () => { cv.style.pointerEvents = ''; renderBoard(); const h = el('hop:' + pr.hop); if (h) { h.classList.add('fresh'); h.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); setTimeout(() => h.classList.remove('fresh'), 3200); } done(); };
+  if (ids.length < 2) return finish();
+  cv.style.pointerEvents = 'none';
+  ids.forEach(id => el(id).classList.add('gold'));
+  for (let i = 1; i < ids.length; i++) { const s = strPath(ids[i - 1], ids[i]); if (s) svg.insertAdjacentHTML('beforeend', s.replace('class=""', 'class="gold tie" pathLength="1"')); }
+  // the card the others fold into: whichever of them comes first in the board's own order
+  const first = BL.shown.find(id => ids.includes(id)), t = el(first);
+  setTimeout(() => {
+    svg.querySelectorAll('path.tie').forEach(p => p.classList.add('fade'));
+    ids.filter(id => id !== first).forEach(id => { const e = el(id); e.classList.add('merge'); e.style.left = t.style.left; e.style.top = t.style.top; });
+  }, 1700);
+  setTimeout(finish, 2300);
+}
+function strPath(a, b) {
+  const cv = $('bcanvas'), pos = id => { const el = cv.querySelector(`[data-id="${CSS.escape(id)}"]`); if (!el) return null; return [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + 4]; };
+  const p = pos(a), q = pos(b); if (!p || !q) return '';
+  // across columns the string sags; within a column it bows out to the right so it doesn't hide under the cards
+  const same = Math.abs(p[0] - q[0]) < 60, sag = Math.abs(p[0] - q[0]) * .12 + 22;
+  const c = same ? [Math.max(p[0], q[0]) + 70 + Math.abs(p[1] - q[1]) * .35, (p[1] + q[1]) / 2] : [(p[0] + q[0]) / 2, Math.max(p[1], q[1]) + sag];
+  return `<path class="" d="M${p[0]},${p[1]} Q${c[0]},${c[1]} ${q[0]},${q[1]}"/>`;
+}
 function strings() {
   const svg = $('bsvg'), cv = $('bcanvas');
   svg.setAttribute('width', cv.offsetWidth); svg.setAttribute('height', cv.offsetHeight);
-  const pos = id => { const el = cv.querySelector(`[data-id="${CSS.escape(id)}"]`); if (!el) return null; return [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + 4]; };
   let s = '';
-  const line = (a, b, cls) => { const p = pos(a), q = pos(b); if (!p || !q) return;
-    // across columns the string sags; within a column it bows out to the right so it doesn't hide under the cards
-    const same = Math.abs(p[0] - q[0]) < 60, sag = Math.abs(p[0] - q[0]) * .12 + 22;
-    const c = same ? [Math.max(p[0], q[0]) + 70 + Math.abs(p[1] - q[1]) * .35, (p[1] + q[1]) / 2] : [(p[0] + q[0]) / 2, Math.max(p[1], q[1]) + sag];
-    s += `<path class="${cls}" d="M${p[0]},${p[1]} Q${c[0]},${c[1]} ${q[0]},${q[1]}"/>`; };
+  const line = (a, b, cls) => { s += strPath(a, b).replace('class=""', `class="${cls}"`); };
   G.theory.forEach(k => { const [a, b] = k.split('|').map(vis); if (a && b && a !== b) line(a, b, 'white'); });
   svg.innerHTML = s;
 }
