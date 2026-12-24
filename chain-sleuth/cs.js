@@ -134,13 +134,26 @@ const paperSfx = () => sfx('paper', .6) || (hiss(.16, .12, 2600, .7), hiss(.12, 
 const pinSfx = () => sfx('pin', .6) || (hiss(.025, .16, 3500, 1.2), hiss(.07, .14, 260, 1.5));
 // pencil: a few soft scratches
 function pencil() { if (sfx('pencil', .5)) return; for (let i = 0; i < 5; i++) hiss(.05, .035, 5000 + Math.random() * 1500, 2, i * .07 + Math.random() * .02); }
-let rainG = null;
+// Rain beds, all mastered to the same loudness: two outdoor tracks (one picked at random each time
+// we step outside, for variety) and an indoor one (rain heard through a window). rain(level, 'in'|'out').
+let rainG = null, rainRoom = null, rainPick = 0;
+const RAIN = { out: ['rain', 'rain-2'], in: ['rain-in'] }, rainBeds = {};
 function rainNoise() {
   rainG = ac.createGain(); rainG.gain.value = 0; rainG.connect(sfxBus);
-  fetch(A + 'au/rain.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
-    .then(buf => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(rainG); s.start(); }).catch(() => {});
+  [...RAIN.out, ...RAIN.in].forEach(n => {
+    const g = ac.createGain(); g.gain.value = 0; g.connect(rainG); rainBeds[n] = g;
+    fetch(A + 'au/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
+      .then(buf => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g); s.start(); }).catch(() => {});
+  });
 }
-const rain = v => { if (rainG) rainG.gain.setTargetAtTime(v * 6, ac.currentTime, .8); };
+function rain(v, room) {
+  room = room || 'out';
+  if (room !== rainRoom) { if (room === 'out') rainPick = Math.floor(Math.random() * RAIN.out.length); rainRoom = room; }
+  if (!rainG) return;
+  const on = room === 'out' ? RAIN.out[rainPick] : RAIN.in[0], t = ac.currentTime;
+  Object.entries(rainBeds).forEach(([n, g]) => g.gain.setTargetAtTime(n === on ? 1 : 0, t, .5));
+  rainG.gain.setTargetAtTime(v * 6, t, .8);
+}
 
 // ---------------------------------------------------------------- cipher roll for addresses
 const GLY = '0123456789abcdef#$%&*+=?';
@@ -352,7 +365,7 @@ function opening(done) {
   const P = [
     { part: 'Three years ago', html: `<div class="black"></div>`, caps: [{ k: 'ray', t: 'Three years ago, something awful happened to me.' }],
       next: { html: img('bg/city-map.webp', 50, 45), caps: [{ k: 'ray', t: 'This city runs on two things: rain, and other people\u2019s money.' }] } },
-    { html: img('det/ray-call.webp', 62, 30) + `<div class="sig"><div class="tb"><i>HALCYON \u00B7 SECURE CHECK</i><b><s>\u2013</s><s>\u25A1</s><s>\u00D7</s></b></div><div class="sb"><pre>${sigLines}</pre></div><span class="ok">APPROVED</span></div>`, caps: [{ k: 'ray', t: 'Two in the morning, the phone rang. Halcyon, where I kept my life savings. Suspicious activity on my account, they said. Could I verify a few details?' }, { k: 'voice', t: 'Just sign right there, friend. Easy does it.',
+    { html: img('det/ray-call.webp', 62, 30) + `<div class="sig"><div class="tb"><i>HALCYON \u00B7 SECURE CHECK</i><b><s>\u2013</s><s>\u25A1</s><s>\u00D7</s></b></div><div class="sb"><pre>${sigLines}</pre></div><span class="ok">APPROVED</span></div>`, room: [.08, 'in'], caps: [{ k: 'ray', t: 'Two in the morning, the phone rang. Halcyon, where I kept my life savings. Suspicious activity on my account, they said. Could I verify a few details?' }, { k: 'voice', t: 'Just sign right there, friend. Easy does it.',
         on: el => { el.querySelector('.sig').classList.add('on'); later(() => { const ok = el.querySelector('.ok'); ok && ok.classList.add('on'); sfx('stamp', .8); }, 3600); } }],
     },
     { html: `<div class="laptop"><div class="scr"><i>HALCYON \u00B7 YOUR ACCOUNT</i><b class="bal">140,000.00</b><span class="cur">USDC</span><u class="clk">2:14 AM</u></div></div>`, caps: [], hold: 5200,
@@ -361,9 +374,9 @@ function opening(done) {
         requestAnimationFrame(step); for (let i = 0; i < 5; i++) later(clockTick, i * 1000); } },
     { html: img('det/ray-shock.webp', 60, 30, 'slow'), caps: [{ k: 'ray', t: 'My stomach dropped forty floors. Four minutes, and everything I\u2019d saved was gone.' }], on: () => lowNote() },
     { html: `<div class="opnews"><i>THE EVENING LEDGER \u00B7 CITY DESK</i><b>Local resident loses life savings in four minutes</b><p>Police say the call came from \u201Csupport\u201D. Halcyon declined to comment.</p></div>`, caps: [{ k: 'ray', t: 'The police shrugged. Halcyon sent an automated email: \u201CWe\u2019re sorry for any inconvenience.\u201D' }], on: () => paperSfx() },
-    { html: img('det/ray-couch.webp', 30, 40), caps: [{ k: 'ray', t: 'For a month I didn\u2019t leave that couch.' }], on: () => { music('case-cold'); rain(.1); }, fade: 1 },
+    { html: img('det/ray-couch.webp', 30, 40), caps: [{ k: 'ray', t: 'For a month I didn\u2019t leave that couch.' }], on: () => { music('case-cold'); rain(.1, 'in'); }, fade: 1 },
     { html: `<div class="black"></div>`, caps: [{ k: 'ray', t: 'But sitting there wasn\u2019t going to bring it back. Somebody out there had my savings. Somebody had to go find them.' }] },
-    { part: 'Learning the chain', html: img('det/ray-title.webp', 66, 30), caps: [{ k: 'ray', t: 'Then I got angry. I learned to read the chain, one transaction at a time.' }], on: () => { music('city-map'); rain(.06); } },
+    { part: 'Learning the chain', html: img('det/ray-title.webp', 66, 30), caps: [{ k: 'ray', t: 'Then I got angry. I learned to read the chain, one transaction at a time.' }], on: () => { music('city-map'); rain(.06, 'out'); } },
     // a mock case board: three records tied with gold string, so the player meets hops and the board before the game uses them
     { html: (() => {
         const cards = [['2:14 AM', 'Wallet A', 'Wallet B'], ['2:20 AM', 'Wallet B', 'Wallet C'], ['2:31 AM', 'Wallet C', 'Wallet D']]
@@ -374,14 +387,14 @@ function opening(done) {
           <svg class="tall" viewBox="0 0 75 100">${tie('M66,15 C73.5,24 73.5,39 66,48', 's1')}${tie('M66,48 C73.5,57 73.5,72 66,81', 's2')}</svg>
           <em class="h1">HOP 1</em><em class="h2">HOP 2</em></div>`;
       })(),
-      caps: [{ k: 'ray', t: 'Every time crypto moves from one wallet to the next, that\u2019s a hop.' }, { k: 'ray', t: 'Pin up each record, tie them together with string, and the hops line up into a trail. Follow it far enough and it leads to whoever has your crypto.' }],
+      room: [.06, 'in'], caps: [{ k: 'ray', t: 'Every time crypto moves from one wallet to the next, that\u2019s a hop.' }, { k: 'ray', t: 'Pin up each record, tie them together with string, and the hops line up into a trail. Follow it far enough and it leads to whoever has your crypto.' }],
       on: () => { pinSfx(); later(pinSfx, 450); later(pinSfx, 900); } },
     { html: img('bg/docks-bridge.webp', 55, 50) + `<svg class="optrail" viewBox="0 0 1000 562" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="otg" x1="0" x2="1"><stop offset="0" stop-color="#d4a843"/><stop offset=".7" stop-color="#d4a843"/><stop offset="1" stop-color="#d4a843" stop-opacity="0"/></linearGradient></defs><path pathLength="1" d="M-20,520 C160,470 260,430 380,400 S560,360 640,350"/></svg>`,
-      caps: [{ k: 'ray', t: 'I followed my crypto all the way here. And here I lost it.' }] },
+      room: [.1, 'out'], caps: [{ k: 'ray', t: 'I followed my crypto all the way here. And here I lost it.' }] },
     { html: `<div class="oppair"><div class="photo"><img src="${A}det/ray-column.webp" alt=""></div><div class="opnews"><i>THE LEDGER \u00B7 A NEW COLUMN</i><b>Neighbor gets her savings back</b><p>Mrs. Pell got the same call. This time the trail didn\u2019t go cold. Agent Doyle made the arrest.</p></div></div>`,
-      caps: [{ k: 'ray', t: 'Months later, Mrs. Pell next door got the same call. That time I didn\u2019t lose it.' }, { k: 'ray', t: 'Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' }], on: () => pinSfx() },
-    { html: `<div class="opface">${img('ch/doyle-neutral.webp', 50, 20, 'portrait')}</div>`, caps: [{ k: 'ray', t: 'Agent Frank Doyle came knocking after that. He has the badge, I have the chain.' }, { k: 'ray', t: 'He gets the arrest. I get people their savings back. It works for both of us.' }], fade: 1, onEnd: () => music(null) },
-    { part: 'Back to today', html: `<div class="opcard"><b>Back to today.</b><span>Monday, 10:15 PM.</span></div>`, caps: [], hold: 2600, on: () => { rain(.08); for (let i = 0; i < 3; i++) later(clockTick, 400 + i * 1000); },
+      room: [.06, 'out'], caps: [{ k: 'ray', t: 'Months later, Mrs. Pell next door got the same call. That time I didn\u2019t lose it.' }, { k: 'ray', t: 'Now people pay me ten percent to find what\u2019s theirs. They call me the Ledger.' }], on: () => pinSfx() },
+    { html: `<div class="opface">${img('ch/doyle-neutral.webp', 50, 20, 'portrait')}</div>`, room: [.06, 'in'], caps: [{ k: 'ray', t: 'Agent Frank Doyle came knocking after that. He has the badge, I have the chain.' }, { k: 'ray', t: 'He gets the arrest. I get people their savings back. It works for both of us.' }], fade: 1, onEnd: () => music(null) },
+    { part: 'Back to today', html: `<div class="opcard"><b>Back to today.</b><span>Monday, 10:15 PM.</span></div>`, caps: [], hold: 2600, on: () => { rain(.08, 'in'); for (let i = 0; i < 3; i++) later(clockTick, 400 + i * 1000); },
       next: { html: img('det/ray-desk.webp', 50, 35), caps: [], hold: 3400, on: () => { for (let i = 0; i < 3; i++) later(clockTick, i * 1000); } } },
     { html: img('det/ray-desk.webp', 50, 35, 'dim') + `<div class="alert"><div class="ph"><s class="spk"></s><p class="lt">10:15</p><p class="ld">Monday</p><div class="nt"><i>WATCH ALERT</i><b>Old wallet \u00B7 Sent 12 USDC</b><span class="ad"></span><u>Mon 10:15 PM</u></div></div></div>`, caps: [{ k: 'think', t: 'That wallet\u2019s been dead for three years\u2026 and it just moved!' }],
       on: el => { buzz(); later(() => sting('sting-short', .55), 500); later(() => roll(el.querySelector('.ad'), short(addr).replace('\u2026', '\u2026'), 1600), 700); later(() => el.querySelector('.alert').classList.add('on'), 50); } },
@@ -408,6 +421,7 @@ function opening(done) {
     const old = st.querySelector('.op.on'); if (old) { old.classList.remove('on'); old.classList.add(prev && prev.fade ? 'out-slow' : 'out'); setTimeout(() => old.remove(), 2200); }
     const el = document.createElement('div'); el.className = 'op'; el.innerHTML = s.html; st.appendChild(el);
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    if (s.room) rain(...s.room);
     if (s.on) s.on(el);
     cap.innerHTML = ''; $('opNext').classList.remove('on');
     if (!s.caps.length) { autoT = setTimeout(() => !over && nextShot(), s.hold || 3000); return; }
@@ -464,7 +478,7 @@ function layoutOffice() {
 }
 function officeFace(f) { const i = faceIdx(f, OFFICE_FACES); document.querySelectorAll('#ofdoyle img').forEach((im, k) => im.style.opacity = k === i ? 1 : 0); }
 function office(c, done) {
-  closeBox(); sceneOff(); hud(false); show('office'); music('interview'); rain(.06);
+  closeBox(); sceneOff(); hud(false); show('office'); music('interview'); rain(.07, 'in');
   const o = $('office'); o.classList.remove('room', 'done');
   $('ofdoyle').innerHTML = OFFICE_FACES.map((f, i) => `<img src="${A}ch/doyle-sit-${OFFICE_FILE[f] || f}.webp" alt="" style="opacity:${i ? 0 : 1}">`).join('');
   $('ofcard').innerHTML = `<b>${esc(c.office.when)}</b><span>${esc(c.office.where)}</span>`;
@@ -612,7 +626,7 @@ async function goScene(l, inside) {
   closeBox(); sceneLoc = l; const L = LOCS[l], s0 = sceneOf(l), s = outside ? st0 : s0;
   if (!G.visited.includes(l)) { G.visited.push(l); saveG(); }
   scene.classList.add('loading'); show('scene'); $('placename').textContent = L.name; $('placename').classList.add('on');
-  music('city-map'); rain(L.rain === 2 ? .14 : L.rain === 1 ? .08 : .03);
+  music('city-map'); rain(L.rain === 2 ? .14 : L.rain === 1 ? .09 : .07, L.rain === 2 ? 'out' : 'in');
   $('dock').innerHTML = ''; $('actors').innerHTML = ''; actors = [];
   $('owner').classList.remove('in'); interview = false; cam.tb = 0; cam.td = 0; cam.tz = 1.08;
   try {
@@ -623,7 +637,7 @@ async function goScene(l, inside) {
   } catch (e) { toast('This place could not load. Check your connection.'); }
   resize(); cam.tx = cam.cx = outside ? (s.cx || .5) : L.spot.x > .6 ? .6 : L.spot.x < .4 ? .4 : .5; cam.ty = cam.cy = .5;
   gl && gl.uniform1f(U.rmode, outside ? (s.rain != null ? s.rain : 2) : L.rain || 0);
-  if (outside) rain(.14);
+  if (outside) rain(.14, 'out');
   (s ? s.cast || [] : []).forEach(c => placeCast(l, c));
   if (outside && s.door) placeSpot(s.door, 'Go inside', () => goScene(l, true));
   dock();
@@ -1180,5 +1194,5 @@ $('enterBtn').onclick = () => { audioInit(); titleScreen(); };
 resize();
 load(A + 'det/ray-title.webp');
 // test hooks
-window.__cs = { goScene: (l, inside) => goScene(l, inside), showMap: () => showMap(), board: () => board(), combine: (a, b) => combine(a, b), start: () => startStory(), get G() { return G; }, get F() { return F; }, S };
+window.__cs = { rain: () => rainRoom + ':' + (rainRoom === 'out' ? RAIN.out[rainPick] : RAIN.in[0]) + ':' + (rainG ? +(rainG.gain.value / 6).toFixed(3) : 0), goScene: (l, inside) => goScene(l, inside), showMap: () => showMap(), board: () => board(), combine: (a, b) => combine(a, b), start: () => startStory(), get G() { return G; }, get F() { return F; }, S };
 })();
