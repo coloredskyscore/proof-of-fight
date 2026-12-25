@@ -461,3 +461,21 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 /* Ray's thought on the board's message line after a hop he's waited on */
 #bcalc .rt{display:block;margin-top:6px;font:italic 15px/1.45 var(--serif);color:#9c978c}
 #bcalc .rt b{color:#bdb7aa}
+
+/* case board lanes: one paper color per card type, a faint strip behind each lane, and a header with what the lane is for */
+:root{--ln-chain:#cfe0da;--ln-books:#e8d3c8;--ln-said:#f7f3ea;--ln-tips:#cdd3db}
+.card.chain{background:var(--ln-chain)}
+.card.books{background:var(--ln-books)}
+.card.stmt,.card.fact{background:var(--ln-said)}
+.card.tip{background:var(--ln-tips)}
+.lane{position:absolute;top:0;bottom:0;pointer-events:none;background:rgba(255,255,255,.025);z-index:0}
+.lane.chain{background:rgba(207,224,218,.07)}
+.lane.books{background:rgba(232,211,200,.06)}
+.lane.said{background:rgba(247,243,234,.045)}
+.lane.tips{background:rgba(205,211,219,.05)}
+.bh small{display:block;margin-top:2px;font-size:10px;text-transform:none;letter-spacing:0;color:#9c978c}
+.bh.chain{color:var(--ln-chain)}.bh.books{color:var(--ln-books)}.bh.said{color:var(--ln-said)}.bh.tips{color:var(--ln-tips)}
+.card.can{box-shadow:0 0 0 2px #fff,0 0 16px rgba(255,255,255,.45)}
+.card.fade{opacity:.3}
+#bNote{display:none}
+#pin .nbline{font:italic 16px/1.5 var(--serif);color:#cfc9bc;margin:10px 0;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)}
