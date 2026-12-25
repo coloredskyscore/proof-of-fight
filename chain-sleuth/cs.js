@@ -538,7 +538,8 @@ function drawTrail() {
   const svg = $('trail'), mw = $('mapwrap'), W = mw.clientWidth, H = mw.clientHeight;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let s = '';
-  [...provenHops()].forEach((hop, i) => {
+  // in hop order (theft, swap, wash...), so the crypto's route reads start to finish
+  [...provenHops()].sort((a, b) => a - b).forEach((hop, i) => {
     const hp = S.hops[hop]; if (!hp) return;
     const a = LOCS[hp.a].map, b = LOCS[hp.b].map, x1 = a[0] / 100 * W, y1 = a[1] / 100 * H, x2 = b[0] / 100 * W, y2 = b[1] / 100 * H;
     const mx = (x1 + x2) / 2 + (y2 - y1) * .12, my = (y1 + y2) / 2 - (x2 - x1) * .12;
@@ -547,9 +548,25 @@ function drawTrail() {
     <text><textPath href="#tp${i}" startOffset="0">${hx}</textPath></text>`;
   });
   svg.innerHTML = s;
-  cancelAnimationFrame(mapRaf); let off = 0;
-  const step = () => { off = (off + .4) % 100; svg.querySelectorAll('textPath').forEach(t => t.setAttribute('startOffset', (off - 60) + '%')); if ($('map').classList.contains('on')) mapRaf = requestAnimationFrame(step); };
-  if (s) step();
+  cancelAnimationFrame(mapRaf);
+  // the hex runs along one string at a time: hop 1 finishes, then hop 2 starts where it ended, so you can follow the crypto
+  const runs = [...svg.querySelectorAll('path')].map((p, i) => { const tp = svg.querySelectorAll('textPath')[i], txt = tp.parentNode;
+    return { tp, txt, len: p.getTotalLength(), tl: txt.getComputedTextLength() || 300 }; });
+  const SPEED = 240, GAP = 250, REST = 1200; // px per second, pause between hops, pause before the loop starts over
+  runs.forEach(r => { r.ms = (r.len + r.tl) / SPEED * 1000; });
+  const cycle = runs.reduce((a, r) => a + r.ms + GAP, 0) + REST;
+  const t0 = performance.now();
+  const step = now => {
+    let t = (now - t0) % cycle;
+    runs.forEach(r => {
+      const on = t >= 0 && t < r.ms;
+      r.txt.style.visibility = on ? 'visible' : 'hidden';
+      if (on) r.tp.setAttribute('startOffset', (t / r.ms * (r.len + r.tl) - r.tl).toFixed(1));
+      t -= r.ms + GAP;
+    });
+    if ($('map').classList.contains('on')) mapRaf = requestAnimationFrame(step);
+  };
+  if (runs.length) mapRaf = requestAnimationFrame(step);
 }
 
 // ---------------------------------------------------------------- scene (WebGL background with depth, rain, flicker)
