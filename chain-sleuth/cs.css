@@ -447,3 +447,17 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .actor.spot::before{content:'';position:absolute;inset:-8% -14%;border-radius:50%;background:radial-gradient(closest-side,rgba(212,168,67,.24),rgba(212,168,67,.08) 60%,transparent);opacity:0;transition:opacity .3s;pointer-events:none}
 @media(hover:hover){.actor.spot:hover::before{opacity:1}}
 .actor.spot:focus-visible::before{opacity:1}
+
+/* Ray phones Doyle mid-chapter: the opening's handset over the dimmed room, lines in the dialogue box below */
+#call{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.45);display:none}
+#call.on{display:block}
+#call .alert{left:max(24px,7vw);top:max(64px,9vh);translate:none;height:min(52vh,440px)}
+#call .ph{padding-top:16px}
+#call .spk{margin-bottom:16%}
+#call .cav{width:56%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(236,232,223,.3);background:#1a1a1a no-repeat;background-size:210% auto;filter:grayscale(1) contrast(1.05);margin-bottom:12%}
+#call b{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue','Segoe UI',Roboto,Arial,sans-serif;font-size:clamp(15px,2.4vh,19px);text-align:center}
+#call .cst{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue','Segoe UI',Roboto,Arial,sans-serif;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+@media(max-width:640px){#call .alert{left:50%;translate:-50% 0;top:max(60px,8vh);width:clamp(140px,40vw,180px);height:auto}}
+/* Ray's thought on the board's message line after a hop he's waited on */
+#bcalc .rt{display:block;margin-top:6px;font:italic 15px/1.45 var(--serif);color:#9c978c}
+#bcalc .rt b{color:#bdb7aa}

@@ -21,14 +21,16 @@ window.CS_STORY = {
 
   hops: {
     1: { kind: 'theft', a: 'tower', b: 'hotel', label: 'Hop 1 · the theft' },
-    2: { kind: 'swap', a: 'hotel', b: 'ticker', label: 'Hop 2 · the swap' }
+    2: { kind: 'swap', a: 'hotel', b: 'ticker', label: 'Hop 2 · the swap' },
+    3: { kind: 'wash', a: 'ticker', b: 'laundromat', label: 'Hop 3 · the wash' },
+    4: { kind: 'wash', a: 'laundromat', b: 'bridge', label: 'Hop 4 · the bridge' }
   },
 
   glossary: [
     { id: 'hop', term: 'Hop', text: 'one move of the crypto, from one wallet to the next. Line the hops up and you have the trail.', hops: [] },
     { id: 'theft', term: 'Theft', text: 'the crypto is taken from its owner.', hops: [1] },
     { id: 'swap', term: 'Swap', text: 'the crypto is changed into a different coin. The amount moves, only the coin changes.', hops: [2] },
-    { id: 'wash', term: 'Wash', text: 'the trail is broken, by splitting at the laundromat or a chain hop at the bridge. The coin stays, only the link between wallets is lost.', hops: [] },
+    { id: 'wash', term: 'Wash', text: 'the trail is broken, by splitting at the laundromat or a chain hop at the bridge. The coin stays, only the link between wallets is lost.', hops: [3, 4] },
     { id: 'offramp', term: 'Off-ramp', text: 'the crypto is sold for cash. From here on it’s cash, not crypto.', hops: [] },
     { id: 'cashout', term: 'Cash-out', text: 'the cash leaves town.', hops: [] },
     { id: 'accomplice', term: 'Accomplice', text: 'helped move a hop and knew it was stolen.', hops: [], verdict: 1 },
@@ -47,7 +49,17 @@ window.CS_STORY = {
     regular: { n: 'a regular', a: '0x6e0c3a9d1b7f42e8c5a0d9b3f6e1c7a4d8b2f035' },
     cut: { n: 'a private wallet', a: '0xd41b7c2e9f0a6d3b8e5c1f4a7d0b9e2c6f3a8e20' },
     fresh2: { n: 'a second fresh wallet', a: '0x5b9c2e7f0a4d8b1c6e3f9a5d2b7c0e4f8a1de07a' },
-    laundro: { n: 'the Ninth St. Laundromat', a: '0x9a14e6b0c3f7d2a8e5b1c9f4d0a6e3b7c2f85d42' }
+    laundro: { n: 'the Ninth St. Laundromat', a: '0x9a14e6b0c3f7d2a8e5b1c9f4d0a6e3b7c2f85d42' },
+    regular2: { n: 'a regular', a: '0x3f7a0c9e2b5d81f4a6c3e0b9d7f2a5c8e1b4d066' },
+    loads: { n: 'the load wallets', a: '40 fresh wallets' },
+    salw: { n: 'Sal’s own wallet', a: '0xc5e20b7a4f9d13c8e6a0f5b2d9c7e3a1f8b4d239' },
+    payer: { n: 'a brand-new wallet', a: '0x2e8d4a1c7f3b90e6d2a5c8f1b4e7a0d3c6f9b4c1' },
+    bridge: { n: 'the Docks Bridge', a: '0x8b0e5d2a7c4f19e3b6d0a8c5f2e9b7d4a1c6f318' },
+    booth: { n: 'the toll booth’s own wallet', a: '0x41d9c6a3e0b7f25d8a4c1e9b6f3d0a7c2e5b8f74' },
+    crosser: { n: 'a late crosser', a: '0x6a2f8d5b1e9c40a7f3d6b2e8c5a1f9d4b7e0c853' },
+    btc: { n: 'a Bitcoin wallet', a: 'bc1q7x4kz0m9t3wq8n5r2vj6yh0s4ep7cfu3l89d2f' },
+    btc2: { n: 'another Bitcoin wallet', a: 'bc1q3m8rw0d5n2xk7t9ve4qz6hy1sjp0lc8gu5a71k' },
+    deli: { n: 'Benny’s Deli', a: '0x3c8f1a6d2e9b47c05a1f8d3e6b2c9a7f4d0e5b18' }
   },
 
   cards: {
@@ -141,7 +153,54 @@ window.CS_STORY = {
     t_eddie2: { kind: 'tip', who: 'eddie', text: 'About Nadia walking out with the nickel man: “First half’s good. The second half, a guy paid me ten bucks to spread around.”' },
     t_doyle1: { kind: 'tip', who: 'doyle', text: 'Doyle’s guy at the Gilded Ace: “Nadia Voss owes the house a bundle, and Lou Castellano’s been asking around for her. If she’s dodging you, that’s why.”' },
     // the hook: pinned when Chapter 2 closes
-    k6: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · 3:05 AM', amt: '60 ETH', num: 60, coin: 'ETH', min: 185, from: 'fresh2', to: 'laundro' }
+    k6: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · 3:05 AM', amt: '60 ETH', num: 60, coin: 'ETH', min: 185, from: 'fresh2', to: 'laundro' },
+
+    // ---------------- Chapter 3: Spin Cycle
+    // Ninth St. Laundromat, on the chain
+    l1: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · 11:52 PM', amt: '4 ETH', num: 4, coin: 'ETH', min: -8, from: 'regular2', to: 'laundro', noise: 3 },
+    l2: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · 12:04 AM', amt: '8 loads of 0.5 ETH', num: 4, coin: 'ETH', min: 4, from: 'laundro', to: '8 wallets', noise: 3 },
+    l3: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · 3:06 to 3:12 AM', amt: '40 loads of 1.5 ETH', num: 60, coin: 'ETH', min: 186, from: 'laundro', to: 'loads',
+      ray: 'One load in, forty out. But those machines mix everybody’s loads. The chain can’t swear these forty are my sixty.' },
+    l4: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · a week before the fog', amt: '2 ETH', num: 2, coin: 'ETH', from: 'payer', to: 'salw', note: 'Paid again each of the next 3 months, then never again.',
+      ray: 'Somebody paid Sal four months running, starting a week before the fog.' },
+    // the old ticket box, handed over when Sal cracks the second time
+    b_4471: { kind: 'books', loc: 'laundromat', book: 'Ticket #4471', t: '3 yrs ago · 3:05 AM', min: 185, text: '60 ETH in from 0x5b9c…e07a · program: 40 loads · 1.5 ETH each to 40 fresh wallets, 3:06 to 3:12 AM.' },
+    b_contract: { kind: 'books', loc: 'laundromat', book: 'Sal’s service contract', t: '3 yrs ago', text: 'On the machine leasing company’s letterhead. No signature. Paid from 0x2e8d…b4c1. Includes a free machine upgrade, booked for the week after the fog. The phone number on it is disconnected.' },
+    s_sal: { kind: 'stmt', who: 'sal', text: 'Nobody. Fog kept the whole street indoors. I had the place to myself and a crossword.',
+      hint: 'Nobody? Every wallet that used those machines is on the chain. I should check it.',
+      lie: { contra: ['k6'], admit: 'He leaves the crypto machines on overnight, against city rules, and sleeps in the back.', confess: [
+        { f: 1, t: '…All right. The crypto machines are supposed to shut off when nobody’s on the floor. City rules. I leave ’em on and sleep in the back. If the city finds out, they pull ’em.', nerv: 1 }] } },
+    s_sal2: { kind: 'stmt', who: 'sal', text: 'Nobody pays me but the customers, Ray. Quarters and crypto, same as any laundromat.',
+      hint: 'Just the customers. The chain shows every wallet that ever paid Sal. I should look.',
+      lie: { contra: ['l4'], admit: 'A “service contract” paid him to leave the crypto machines on overnight. He thought it came from his leasing company.', cards: ['b_contract', 'b_4471'], confess: [
+        { f: 1, t: '…That’s the service contract. From the company I lease my machines from. They pay extra to keep the crypto machines running overnight. I didn’t think it counted.', nerv: 1 },
+        { who: 'ray', t: 'A leasing company that pays you, Sal? Four months from a brand-new wallet, then nothing? Show me that contract, and the tickets, and Doyle sees a man who got played.' },
+        { f: 0, t: '…Here. Came in the mail, same letterhead as my lease. It even booked me new machines. And here’s the old ticket box from before the upgrade. Been in the back with the mop buckets. I told you they were gone because I forgot I had it.' }] } },
+    t_nickel: { kind: 'tip', who: 'bones', text: 'An empty paper coin wrapper, the kind a bank rolls nickels in. Pressed flat and gray with dust, from under the laundromat’s window chairs.' },
+    // Docks Bridge, on the chain. x1 is pinned when hop 3 is proven, before the call to Doyle.
+    x1: { kind: 'chain', loc: 'bridge', t: '3 yrs ago · 3:40 AM', amt: '40 crossings of 1.5 ETH', num: 60, coin: 'ETH', min: 220, from: 'loads', to: 'bridge',
+      ray: 'Twenty-eight minutes later, all forty went the same way. The bridge. That’s where I lost it.' },
+    x2: { kind: 'chain', loc: 'bridge', t: '3 yrs ago · 3:40 AM', amt: '40 tolls', min: 220, from: 'booth', to: 'bridge', note: 'a toll for each of the 40 crossings',
+      ray: 'Somebody paid the tolls out of the booth’s own wallet.' },
+    x3: { kind: 'chain', loc: 'bridge', t: '3 yrs ago · 11:15 PM', amt: '3 ETH', num: 3, coin: 'ETH', min: -45, from: 'crosser', to: 'bridge', note: '1 crossing · toll paid by the sender', noise: 4 },
+    x4: { kind: 'chain', loc: 'bridge', t: '3 yrs ago · 3:41 AM', amt: '2.1 BTC', num: 2.1, coin: 'BTC', min: 221, from: 'bridge', to: 'btc', note: 'Bitcoin side',
+      ray: 'On the Bitcoin side, the bridge pays out of one big pot. The chain can’t say which ETH became which Bitcoin. This is exactly where I got stuck.' },
+    x5: { kind: 'chain', loc: 'bridge', t: '3 yrs ago · 11:16 PM', amt: '0.1 BTC', num: 0.1, coin: 'BTC', min: -44, from: 'bridge', to: 'btc2', note: 'Bitcoin side', noise: 4 },
+    // handed over when Tomas is caught
+    b_tolls: { kind: 'books', loc: 'bridge', book: 'Toll tickets, 3:40 AM run', t: '3 yrs ago · 3:40 AM', min: 220, text: '40 crossings in from the load wallets · 2.1 BTC paid out to bc1q…9d2f on the Bitcoin side · tolls paid by the booth wallet.' },
+    b_tlog: { kind: 'books', loc: 'bridge', book: 'Tomas’s log', t: '3 yrs ago · the fog night', text: '“Fog. Quiet night. Alone on the gate. T.”' },
+    s_tomas: { kind: 'stmt', who: 'tomas', text: 'Not a thing. The harbor shut at midnight, and I sat in that booth with the foghorn till dawn. Nothing crossed my bridge.',
+      hint: 'Nothing crossed. If anything did, the chain would have it. I should check.',
+      lie: { contra: ['x1'], admit: 'Says those were wallet crossings, not traffic. The gate never went up.', fold: ['f_tomas'], cards: ['f_tomas', 'b_tolls', 'b_tlog'], confess: [
+        { f: 1, t: 'Forty? …Well, I’ll be.' },
+        { f: 0, t: 'Nothing crossed the road, son. The gate never went up. Those are wallet crossings. They run through the toll machine in the booth, and any harbor worker with a pass can pay from the booth wallet. Brandt’s dock crew all carry one.' },
+        { f: 'smug', t: 'The harbor office would want a badge for these. You’re with Doyle, so I figure that counts. Here. The machine’s tickets, and my own log. Take whatever helps. I’d like to know who’s been using my booth.',
+          ray: 'He sat in there all night and never noticed forty crossings. That fog would put anybody to sleep.' }] } },
+    f_tomas: { kind: 'fact', who: 'tomas', verb: 'explains', text: 'Wallet crossings run through the toll machine in his booth, and any harbor worker with a pass can pay from the booth wallet. Brandt’s dock crew all carry one.' },
+    t_hollis: { kind: 'tip', who: 'hollis', text: 'Fog night, I was sleepin’ on this quay. Light came on in that booth at 2:40, and the toll machine in there clicked away for a good ten minutes. Then the light went out.' },
+    t_doyle2: { kind: 'tip', who: 'doyle', text: 'Doyle’s guy at the harbor office: “Most of Brandt’s dock crew carry booth passes, and three of them have records.”' },
+    // the hook: pinned when Chapter 3 closes
+    k7: { kind: 'chain', loc: 'deli', t: 'This Monday · 10:15 PM', amt: '2.1 BTC', num: 2.1, coin: 'BTC', from: 'btc', to: 'deli', note: 'back over the Docks Bridge · toll paid with 12 USDC from 0x7a3e…c91f' }
   },
 
   proofs: [
@@ -152,7 +211,17 @@ window.CS_STORY = {
     { a: 'k1', b: 'k5', hop: 2, need: 'caught:s_mags2', with: ['k3', 'k4', 'b_tab'],
       why: '140,000 USDC from the thief’s wallet went into the house account at 2:31 AM. Mags’s own tab book shows it swapped to 60 ETH and sent to 0x5b9c…e07a at 2:33 AM, marked hot.',
       ready: 'Her tab book ties the 140,000 to the 60 ETH. Time for the case board.',
-      blocked: 'Two minutes apart, but the house account swaps for anybody. The chain can’t say whose USDC became that ETH. Mags’s books can.' }
+      blocked: 'Two minutes apart, but the house account swaps for anybody. The chain can’t say whose USDC became that ETH. Mags’s books can.' },
+    { a: 'k6', b: 'l3', hop: 3, need: 'caught:s_sal2', with: ['b_4471'],
+      why: '60 ETH went into the laundromat’s crypto washers at 3:05 AM. Ticket #4471 shows it washed into 40 loads of 1.5 ETH, sent to 40 fresh wallets by 3:12 AM.',
+      ready: 'Ticket 4471 ties the sixty to the forty. Time for the case board.',
+      blocked: 'The totals match, but those machines mix everybody’s loads. Only their tickets can say which forty came from the sixty.' },
+    // ray = one more thought of Ray's once the gold string is tied
+    { a: 'x1', b: 'x4', hop: 4, need: 'caught:s_tomas', with: ['b_tolls'],
+      why: 'The 40 loads crossed the Docks Bridge at 3:40 AM. The toll machine’s tickets show them paid out as 2.1 BTC to bc1q…9d2f on the Bitcoin side.',
+      ready: 'The toll tickets tie the forty loads to the 2.1 BTC. Time for the case board.',
+      blocked: 'One minute apart, but they’re on two different chains, and the bridge pays Bitcoin out of one big pot. Only the toll machine’s tickets can tie them.',
+      ray: 'Three years I’ve been stuck at this toll booth. Not anymore.' }
   ],
 
   chapters: [{
@@ -235,7 +304,7 @@ window.CS_STORY = {
       text: 'The crypto left your account during a four-minute call from room 6B at the Starlight. Whoever booked 6B as “Mr. Nichols” paid in coins and never showed his face.',
       card: 'k1',
       ray: 'Seventeen minutes after it left me, it walked into a bar.',
-      note: 'The Ticker Bar is out of the fog on your map. Chapter 2, The Swap, picks up there.'
+      note: 'The Ticker Bar is marked NEW on your map. Chapter 2, The Swap, picks up there.'
     }
   }, {
     id: 'ch2',
@@ -245,6 +314,8 @@ window.CS_STORY = {
     next: ['laundromat'],
     suspects: ['mags', 'nadia'],
     hops: [2],
+    // the nickel clues (toddy, Danny's memory, the key tag) and Eddie's tips stay out on the board
+    folder: ['k2', 'k3', 'k4', 'k5', 'tb1', 'tb2', 'b_tab', 's_mags', 's_mags2', 's_nadia', 'f_mags', 'f_nadia', 't_doyle1'],
     goal: 'Prove hop 2: where the crypto went inside the Ticker Bar.',
     office: { when: 'Tuesday, 4:00 PM.', where: 'Doyle’s office.' },
     intro: [
@@ -322,7 +393,102 @@ window.CS_STORY = {
       text: 'Seventeen minutes after it left your account, the crypto walked into the Ticker Bar and came out as 60 ETH, through a house account that asks no names. The bartender took 3% and marked it hot. Somebody drank a hot toddy that night and paid for it in nickels.',
       card: 'k6',
       ray: 'The laundromat. I’ve been down this road before. Last time it ended at the bridge.',
-      note: 'The Ninth St. Laundromat is out of the fog on your map. Chapter 3 picks up there in the next update.'
+      note: 'The Ninth St. Laundromat is marked NEW on your map. Chapter 3, Spin Cycle, picks up there.'
+    }
+  }, {
+    id: 'ch3',
+    title: 'Chapter 3',
+    sub: 'Spin Cycle',
+    opens: ['laundromat'],
+    next: ['deli'],
+    suspects: ['sal', 'tomas'],
+    hops: [3, 4],
+    folder: ['l1', 'l2', 'l3', 'b_4471', 's_sal', 's_sal2', 'x1', 'x3', 'x4', 'x5', 'b_tolls', 't_doyle2'],
+    // the goal on screen follows the first hop not yet proven
+    goal: 'Prove hop 3: what the laundromat did with the 60 ETH.',
+    goals: { 3: 'Prove hop 3: what the laundromat did with the 60 ETH.', 4: 'Prove hop 4: how the crypto crossed the Docks Bridge.' },
+    // after a hop is proven and the board is closed: pin a record, play a phone call, open new places
+    after: { 3: {
+      head: 'The load wallets', card: 'x1', go: 'Call Doyle', call: 'doyle', opens: ['bridge'],
+      lines: [
+        { who: 'ray', t: 'Doyle. The wash ends at the Docks Bridge. Forty loads, all at 3:40.' },
+        { f: 0, t: 'Forty loads? Ray, I don’t own forty shirts.' },
+        { who: 'ray', t: 'Neither does our thief. Washed, dried and folded in seven minutes.' },
+        { f: 0, t: 'Wait. The bridge? The harbor was shut that night. The Great Fog. Nothing crossed.' },
+        { who: 'ray', t: 'No trucks crossed. Crypto did. The bridge takes ETH on this side and pays out Bitcoin on the other chain. Once it changes chains, the trail breaks. That’s the other kind of wash.' },
+        { f: 0, t: 'And that’s where you lost it three years ago.' },
+        { who: 'ray', t: 'Right at the toll booth.' },
+        { f: 0, t: 'Then it’s Old Tomas’s bridge. Forty years in that booth. Nicest man on the waterfront. Ask him nice.',
+          ray: 'Nicest man on the waterfront. Everybody says so.' }] } },
+    office: { when: 'Tuesday, 9:00 PM.', where: 'Doyle’s office.' },
+    intro: [
+      { who: 'doyle', f: 'neutral', t: 'Mags Delaney handed over her book. Twenty years I’ve wanted a look under that till.' },
+      { who: 'doyle', f: 'neutral', t: 'So it walked out of the bar as 60 ETH. Where’d it walk to?' },
+      { who: 'ray', t: 'Thirty-two minutes later, all 60 went to one wallet. The last card on my board. The Ninth St. Laundromat.' },
+      { who: 'doyle', f: 'neutral', t: 'Sal’s place? The man washes shirts.' },
+      { who: 'ray', t: 'Shirts on one wall. The big machines on the other wall take crypto.' },
+      { who: 'ray', t: 'One big load goes in. It comes out as dozens of little loads, mixed in with everybody else’s and sent to brand-new wallets. That’s a wash. It breaks the trail on purpose.', set: ['gl:wash'] },
+      { who: 'doyle', f: 'neutral', t: 'So your chain can’t say which little loads were yours.' },
+      { who: 'ray', t: 'Not on its own. Those machines print a ticket for every wash. Three years ago I followed the chain to Sal’s door the next week and found a sign: closed for renovation. When he reopened a month later, the machines were new, and Sal said the old tickets went out with the old machines.',
+        ray: 'After he reopened, I came back a couple of times with my chain records, all printed out and marked up in pencil. Sal was polite about it, and that was the end of it. Haven’t seen him since. He’s cagey, but he’s no crook. I think.' },
+      { who: 'doyle', f: 'pleased', t: 'This time, tell him the tickets are for me. Go find out where the little loads went.' }
+    ],
+    doyle: { lines: [{ who: 'doyle', f: 0, t: 'I leaned on my guy at the harbor office. Here’s what he said.' }], card: 't_doyle2' },
+    scenes: {
+      laundromat: {
+        // Bones lies on the floor in front of the window chairs (his lying-down cut-out: img, ar = width / height)
+        cast: [{ who: 'sal' }, { who: 'bones', at: { x: .5, y: .745, h: .085, img: 'bones-lying', ar: 2.088 }, tip: { card: 't_nickel',
+          line: 'Bones lifts his head, stretches one paw under the plastic chairs beside him, and drags out something flat.',
+          ray: 'A nickel wrapper. Sal’s machines take quarters.' } }],
+        chain: ['k6', 'l1', 'l2', 'l3', 'l4'],
+        // need: the books only show once someone hands them over
+        books: { name: 'the old ticket box', need: 'caught:s_sal2', cards: ['b_4471'] },
+        talk: {
+          sal: {
+            greet: [{ f: 0, t: '…Hang on. I know that face. The guy with the stack of papers. Ray, right? Three years. You still chasing that bridge thing?' }],
+            shrug: 'That’s just numbers to me, Ray. I fold shirts.', shrugFace: 0,
+            topics: [
+              { id: 'sa_fog', q: '“Who used the crypto machines the night of the Great Fog?”', lines: [
+                { f: 0, t: 'Nobody. Fog kept the whole street indoors. I had the place to myself and a crossword.', stmt: 's_sal' }] },
+              { id: 'sa_pay', q: '“Who pays you to leave them on?”', need: 'caught:s_sal', lines: [
+                { f: 0, t: 'Nobody pays me but the customers, Ray. Quarters and crypto, same as any laundromat.', stmt: 's_sal2' }] },
+              { id: 'sa_who', q: '“Who sent the contract?”', need: 'caught:s_sal2', lines: [
+                { f: 0, t: 'No idea. It showed up with the first payment. I called the number once. Disconnected. I figured that’s how big companies are. Same letter booked the upgrade. Closed me a whole month.',
+                  ray: 'Paid a week before the fog, the same week as Mags’s note. Then a month of CLOSED sign right after it. Somebody didn’t want anyone reading those tickets.' }] },
+              { id: 'sa_nick', q: '“Anybody pay in nickels around here?”', need: 'seen:t_nickel', lines: [
+                { f: 'smug', t: 'Machines always took quarters, Ray, old ones and new. People leave all kinds of junk under those chairs. Socks, receipts. Once a parrot.' }] }
+            ] }
+        }
+      },
+      bridge: {
+        cast: [{ who: 'tomas' }, { who: 'hollis', tip: { price: 10, card: 't_hollis' } }],
+        chain: ['x1', 'x2', 'x3', 'x4', 'x5'],
+        books: { name: 'the toll tickets and Tomas’s log', need: 'caught:s_tomas', cards: ['b_tolls', 'b_tlog'] },
+        talk: {
+          tomas: {
+            greet: [
+              { f: 0, t: 'Evening, son. Mind the gate arm there. She sticks in the damp.' },
+              { f: 0, t: 'Forty years I’ve been lifting her by hand, and I tell her the same thing every time. Easy does it.' },
+              { f: 'smug', t: 'Say, you’re the fella from the paper, aren’t you? The Ledger. What can I do for you? My late wife never missed your column.',
+                ray: 'Everybody on the waterfront knows Old Tomas. Three years ago I took my questions about this bridge to the harbor office. They said the harbor was shut that night, and the booth’s records are harbor property. No badge, no look.' }],
+            open: 'What can I do for you, son?',
+            shrug: 'Can’t make heads or tails of that, son. I just mind the gate.', shrugFace: 0,
+            topics: [
+              { id: 'to_fog', q: '“Did anything cross your bridge the night of the Great Fog?”', lines: [
+                { f: 0, t: 'Not a thing. The harbor shut at midnight, and I sat in that booth with the foghorn till dawn. Nothing crossed my bridge.', stmt: 's_tomas' }] },
+              { id: 'to_pass', q: '“Who carries a booth pass?”', need: 'caught:s_tomas', lines: [
+                { f: 0, t: 'Me, the harbor office, and most of Brandt’s crew at Pier 9. They come and go at all hours. If I were you, son, I’d start with them.' }] }
+            ] }
+        }
+      }
+    },
+    end: {
+      title: 'Spin Cycle',
+      head: 'SPIN CYCLE',
+      text: 'At 3:05 AM the crypto went into the washers at the Ninth St. Laundromat and came out as forty clean little loads. At 3:40 all forty crossed the Docks Bridge and came out the other side as Bitcoin, on a night the harbor was shut, with the tolls paid from the booth’s own wallet. Then the Bitcoin went to sleep for three years.',
+      card: 'k7',
+      ray: ['0x7a3e. The thief’s first wallet, the one I’ve been watching. That’s the ping that woke me up on Monday night.', 'Three years asleep, and the first place it goes is a deli.'],
+      note: 'Benny’s Deli is on your map now. Chapter 4 picks up there in the next update.'
     }
   }]
 };
