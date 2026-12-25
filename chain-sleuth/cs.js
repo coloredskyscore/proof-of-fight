@@ -216,9 +216,11 @@ function toast(t, ms) {
 }
 function hud(on) { $('hud').classList.toggle('on', on); if (on) updHud(); }
 // a proof the player can make right now: its witness is resolved and both cards are on the board
+// a proof can be made from its main pair or from any `alt` pair (e.g. the record onto the books that explain it)
+const proofPairs = p => [[p.a, p.b], ...(p.alt || [])];
 function readyProof() {
   const hops = chap().hops || [];
-  return S.proofs.find(p => (!hops.length || hops.includes(p.hop)) && !G.proven.find(x => x.hop === p.hop) && has(p.need) && G.cards.includes(p.a) && G.cards.includes(p.b));
+  return S.proofs.find(p => (!hops.length || hops.includes(p.hop)) && !G.proven.find(x => x.hop === p.hop) && has(p.need) && proofPairs(p).some(([a, b]) => G.cards.includes(a) && G.cards.includes(b)));
 }
 // when the next step is on the board, the Board button lights up and Ray says so, once per hop per visit
 const nudged = new Set();
@@ -1004,8 +1006,8 @@ function board() {
   renderBoard(); calcMsg();
   // a white string the player already tied between the right two cards turns gold
   // as soon as the witness in the way is dealt with: no need to tie it twice
-  const p = readyProof();
-  if (p && G.theory.includes(pairKey(p.a, p.b))) setTimeout(() => combine(p.a, p.b), 700);
+  const p = readyProof(), tied = p && proofPairs(p).find(([a, b]) => G.theory.includes(pairKey(a, b)));
+  if (tied) setTimeout(() => combine(tied[0], tied[1]), 700);
 }
 function colOf(id) {
   if (id.startsWith('folder:')) return 'closed';
@@ -1126,7 +1128,7 @@ function combine(a, b) {
     return challengeBoard(who, ev);
   }
   // a proof in the story: gold string, the hop is proven
-  const pr = S.proofs.find(p => pairKey(p.a, p.b) === pairKey(a, b));
+  const pr = S.proofs.find(p => proofPairs(p).some(([x, y]) => pairKey(x, y) === pairKey(a, b)));
   // the right pair, but the story isn't ready to prove it yet (a witness still stands in the way)
   if (pr && !has(pr.need)) {
     const k = pairKey(a, b); if (!G.theory.includes(k)) G.theory.push(k); saveG(); strings(); pinSfx();
@@ -1135,6 +1137,8 @@ function combine(a, b) {
   }
   if (pr) {
     if (!G.proven.find(x => x.hop === pr.hop)) {
+      // proven from an alt pair: pin the rest of the hop's records so they all fold into the gold card
+      [pr.a, pr.b, ...(pr.with || [])].forEach(id => pinCard(id, true));
       G.proven.push({ hop: pr.hop, a: pr.a, b: pr.b }); G.theory = G.theory.filter(k => k !== pairKey(a, b)); saveG();
       sting('sting-short', .45); $('stamp').textContent = 'HOP ' + pr.hop + ' PROVEN'; flashStamp(1600);
       $('bcalc').innerHTML = `<b>${esc(S.hops[pr.hop].label)} proven.</b> ${esc(pr.why)}`;
@@ -1238,8 +1242,13 @@ function archive() {
   $('pOk').onclick = () => { ping(); $('panel').classList.remove('on'); };
 }
 // verdicts: pencil one in for each suspect, change any time. Only the gathering checks them.
+// someone shows up in the verdicts once Ray has been to a place where they appear
+function met(w) {
+  const at = []; S.chapters.forEach(c => Object.entries(c.scenes || {}).forEach(([l, sc]) => (sc.cast || []).some(x => x.who === w) && at.push(l)));
+  return !at.length || at.some(l => G.visited.includes(l));
+}
 function verdicts() {
-  const box = $('sus'), list = []; S.chapters.slice(0, G.ch + 1).forEach(c => (c.suspects || []).forEach(s => !list.includes(s) && list.push(s)));
+  const box = $('sus'), list = []; S.chapters.slice(0, G.ch + 1).forEach(c => (c.suspects || []).forEach(s => !list.includes(s) && met(s) && list.push(s)));
   box.innerHTML = '<h3>Verdicts</h3><p class="muted">Pencil one in. You can change it any time.</p>';
   list.forEach(w => {
     const row = document.createElement('div'); row.className = 'vrow';

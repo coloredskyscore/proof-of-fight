@@ -208,16 +208,17 @@ window.CS_STORY = {
       ready: 'That call from Room 6B, and the 2:14 transfer. Those two belong together. Time for the case board.',
       blocked: 'The times line up, but it won’t hold yet: the bellhop swears nobody on the sixth floor called out. Talk to him at the Starlight.' },
     // with = more cards that fold into the gold hop card once it's proven
-    { a: 'k1', b: 'k5', hop: 2, need: 'caught:s_mags2', with: ['k3', 'k4', 'b_tab'],
+    { a: 'k1', b: 'k5', hop: 2, need: 'caught:s_mags2', with: ['k3', 'k4', 'b_tab'], alt: [['k1', 'b_tab'], ['b_tab', 'k5']],
       why: '140,000 USDC from the thief’s wallet went into the house account at 2:31 AM. Mags’s own tab book shows it swapped to 60 ETH and sent to 0x5b9c…e07a at 2:33 AM, marked hot.',
       ready: 'Her tab book ties the 140,000 to the 60 ETH. Time for the case board.',
       blocked: 'Two minutes apart, but the house account swaps for anybody. The chain can’t say whose USDC became that ETH. Mags’s books can.' },
-    { a: 'k6', b: 'l3', hop: 3, need: 'caught:s_sal2', with: ['b_4471'],
+    // alt = other pairs that prove the same hop (the books in the middle tie either end)
+    { a: 'k6', b: 'l3', hop: 3, need: 'caught:s_sal2', with: ['b_4471'], alt: [['k6', 'b_4471'], ['b_4471', 'l3']],
       why: '60 ETH went into the laundromat’s crypto washers at 3:05 AM. Ticket #4471 shows it washed into 40 loads of 1.5 ETH, sent to 40 fresh wallets by 3:12 AM.',
       ready: 'Ticket 4471 ties the sixty to the forty. Time for the case board.',
       blocked: 'The totals match, but those machines mix everybody’s loads. Only their tickets can say which forty came from the sixty.' },
     // ray = one more thought of Ray's once the gold string is tied
-    { a: 'x1', b: 'x4', hop: 4, need: 'caught:s_tomas', with: ['b_tolls'],
+    { a: 'x1', b: 'x4', hop: 4, need: 'caught:s_tomas', with: ['b_tolls'], alt: [['x1', 'b_tolls'], ['b_tolls', 'x4']],
       why: 'The 40 loads crossed the Docks Bridge at 3:40 AM. The toll machine’s tickets show them paid out as 2.1 BTC to bc1q…9d2f on the Bitcoin side.',
       ready: 'The toll tickets tie the forty loads to the 2.1 BTC. Time for the case board.',
       blocked: 'One minute apart, but they’re on two different chains, and the bridge pays Bitcoin out of one big pot. Only the toll machine’s tickets can tie them.',
