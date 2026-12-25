@@ -317,7 +317,7 @@ function howTo() {
   <h3>No clock</h3><p class="muted">Visiting places, checking the chain and talking are free, as often as you like. There are no penalties.</p>
   <h3>Check the chain, check the books</h3><p class="muted">The chain shows every transaction at a place: amount, time, from and to. The books are the records that aren’t on the chain, like the hotel switchboard. Everything you read lands on your case board.</p>
   <h3>People lie. The chain doesn’t.</h3><p class="muted">When a statement doesn’t match the chain or the books, show them the proof, in the interview or by dragging the statement onto the card on your board. A wrong challenge just gets a shrug.</p>
-  <h3>The case board</h3><p class="muted">Drag one card onto another. Two cards that are the same crypto get pinned with white string. When the chain or the books prove it, the string turns gold, the hop is proven, and its records are tied together into one gold hop card. Tap that card to see them. Pencil in a verdict for each person: accomplice, patsy or clean.</p>
+  <h3>The case board</h3><p class="muted">Cards sit in lanes by type. Pick up a card and the cards it connects to light up; anything else won’t connect. Drop what someone said onto the record that breaks it to catch a lie. Tie the records of a hop together and the string turns gold: the hop is proven and its records fold into one gold hop card. Tap that card to see them. Ray’s thoughts go in his notebook. Pencil in a verdict for each person: accomplice, patsy or clean.</p>
   <h3>Ray’s thoughts</h3><p class="muted">The gray pencil lines are Ray thinking. Pin one to the board if it helps. Ray isn’t always right.</p>
   <h3>Help</h3><p class="muted">Informants sell what they saw for cash, about $100 a chapter, and what you don’t spend carries over. Once a chapter, Doyle leans on a contact for a free tip.</p>
   <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
@@ -1003,7 +1003,8 @@ let bSel = null, glossOn = null;
 function board() {
   clearDecode();
   $('board').classList.add('on'); bSel = null; glossOn = null;
-  if (!G.lanes) { G.pos = {}; G.lanes = 1; } // saves from before the lanes: cards dragged by hand go back into their lanes once
+  if (!G.lanes) { G.pos = {}; G.lanes = 1; }
+  G.theory = G.theory.filter(k => S.proofs.some(p => proofPairs(p).some(([x, y]) => pairKey(x, y) === k))); // only real links keep a string // saves from before the lanes: cards dragged by hand go back into their lanes once
   renderBoard(); calcMsg();
   // a white string the player already tied between the right two cards turns gold
   // as soon as the witness in the way is dealt with: no need to tie it twice
@@ -1014,10 +1015,10 @@ function board() {
 // chain records and books tie together, and what someone said drops onto a record to catch a lie
 const LANES = [
   { k: 'closed', name: 'Closed chapters', hint: 'Tap to open' },
-  { k: 'chain', name: 'On the chain', hint: 'Tie two together' },
-  { k: 'books', name: 'Books & tickets', hint: 'Tie to a chain record' },
-  { k: 'said', name: 'What people said', hint: 'Drop on a record to catch a lie' },
-  { k: 'tips', name: 'Tips', hint: 'Leads. Nothing to tie' }];
+  { k: 'chain', name: 'On the chain', hint: 'Ties to its matching record' },
+  { k: 'books', name: 'Books & tickets', hint: 'Ties to a chain record' },
+  { k: 'said', name: 'What people said', hint: 'Drop on the record that breaks it' },
+  { k: 'tips', name: 'Tips', hint: 'Leads only. Nothing to tie' }];
 function colOf(id) {
   if (id.startsWith('folder:')) return 'closed';
   if (id.startsWith('hop:')) return 'chain';
@@ -1099,7 +1100,7 @@ function cardEvents(el) {
       if (!st.moved) { st.moved = true; el.classList.add('drag'); canDrop(id); }
       p.moved = 1;
       p.x = Math.max(0, st.ox + dx); p.y = Math.max(30, st.oy + dy); el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
-      const over = dropTarget(ev, el); document.querySelectorAll('#bcanvas .card.over').forEach(c => c !== over && c.classList.remove('over')); if (over) over.classList.add('over');
+      let over = dropTarget(ev, el); if (over && !match(id, over.dataset.id)) over = null; document.querySelectorAll('#bcanvas .card.over').forEach(c => c !== over && c.classList.remove('over')); if (over) over.classList.add('over');
       strings(); void cvr;
     };
     el.onpointerup = ev => {
@@ -1120,24 +1121,34 @@ function tapCard(el) {
   if (id.startsWith('hop:') || id.startsWith('folder:')) { hopOpen.has(id) ? hopOpen.delete(id) : hopOpen.add(id); renderBoard();
     // an opened card can grow into the next column, so keep it in view
     const n = $('bcanvas').querySelector(`[data-id="${CSS.escape(id)}"]`); if (n) n.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); return; }
-  if (!bSel) { bSel = id; el.classList.add('sel'); canDrop(id); calcMsg('one'); return; }
+  if (!bSel) { bSel = id; el.classList.add('sel'); canDrop(id); calcMsg('one', id); return; }
   if (bSel === id) { el.classList.remove('sel'); bSel = null; canDrop(null); calcMsg(); return; }
   const a = bSel; bSel = null; canDrop(null); document.querySelectorAll('#bcanvas .card.sel').forEach(x => x.classList.remove('sel'));
   combine(a, id);
 }
 const isEv = id => !!card(id) && ['chain', 'books'].includes(card(id).kind);
 // while a card is held: the cards it can go onto light up, the rest fade (by type only, never by the answer)
+// Like solitaire: two cards only connect when the link is right. A held card lights only its true matches.
+// 'lie' = a statement and the record that breaks it; 'proof' = two records that prove a hop not yet proven.
+function match(a, b) {
+  if (!a || !b || a === b || !card(a) || !card(b)) return null;
+  const st = isStmt(a) ? a : isStmt(b) ? b : null, ev = st === a ? b : a;
+  if (st && isEv(ev)) return !F.has('caught:' + st) && card(st).lie && card(st).lie.contra.includes(ev) ? 'lie' : null;
+  const k = pairKey(a, b);
+  return S.proofs.some(p => !G.proven.find(x => x.hop === p.hop) && proofPairs(p).some(([x, y]) => pairKey(x, y) === k)) ? 'proof' : null;
+}
 function canDrop(held) {
-  const ok = t => t !== held && ((isEv(held) && isEv(t)) || (isStmt(held) && !F.has('caught:' + held) && isEv(t)) || (isEv(held) && isStmt(t) && !F.has('caught:' + t)));
-  document.querySelectorAll('#bcanvas .card').forEach(c => { const t = c.dataset.id, on = held && t !== held;
-    c.classList.toggle('can', !!(on && ok(t))); c.classList.toggle('fade', !!(on && !ok(t))); });
+  document.querySelectorAll('#bcanvas .card').forEach(c => { const t = c.dataset.id, on = held && t !== held, ok = on && match(held, t);
+    c.classList.toggle('can', !!ok); c.classList.toggle('fade', !!(on && !ok)); });
 }
 const isStmt = id => !!card(id) && card(id).kind === 'stmt';
 const pairKey = (a, b) => [a, b].sort().join('|');
 function combine(a, b) {
   if (a.startsWith('folder:') || b.startsWith('folder:')) { $('bcalc').innerHTML = 'That chapter is closed and packed away. Tap it to open it.'; return; }
   if (a.startsWith('hop:') || b.startsWith('hop:')) { $('bcalc').innerHTML = 'That hop is proven and folded away. Tap it to open it.'; return; }
-  // a statement on a transaction or record: a challenge
+  // wrong pairs don't connect: the card just goes back
+  if (!match(a, b)) { $('bcalc').innerHTML = 'Those two don’t connect. Pick up a card and the cards it connects to light up.'; return; }
+  // a statement on the record that breaks it: a challenge
   if ((isStmt(a) && isEv(b)) || (isStmt(b) && isEv(a))) {
     const st = isStmt(a) ? a : b, ev = st === a ? b : a, who = card(st).who;
     if (F.has('caught:' + st)) { toast('You already caught that lie.'); return; }
@@ -1218,7 +1229,9 @@ function strings() {
 }
 function calcMsg(mode, a, b) {
   const el = $('bcalc');
-  if (mode === 'one') { el.innerHTML = 'Now tap a second card, or drag one card onto another.'; return; }
+  if (mode === 'one' && card(a) && card(a).kind === 'tip') { el.innerHTML = 'Tips are leads. They tell you where to look, but they don’t tie to anything.'; return; }
+  if (mode === 'one' && isStmt(a) && F.has('caught:' + a)) { el.innerHTML = 'You already caught that lie.'; return; }
+  if (mode === 'one') { el.innerHTML = document.querySelector('#bcanvas .card.can') ? 'Now tap a card that lights up.' : 'Nothing on the board connects to that card right now.'; return; }
   if (mode === 'pair') {
     const x = card(a), y = card(b); const bits = [];
     if (x && y && x.num != null && y.num != null) {
@@ -1231,7 +1244,7 @@ function calcMsg(mode, a, b) {
     return;
   }
   const n = G.proven.length, need = chap().hops.length;
-  el.innerHTML = `${n} hop${n === 1 ? '' : 's'} proven. ${chap().hops.every(h => provenHops().has(h)) ? '' : esc(goalOf(chap())) + ' '}Drag a card onto another to connect them, or a statement onto a record to challenge it.`;
+  el.innerHTML = `${n} hop${n === 1 ? '' : 's'} proven. ${chap().hops.every(h => provenHops().has(h)) ? '' : esc(goalOf(chap())) + ' '}Pick up a card: the cards it connects to light up.`;
   void need;
 }
 // the glossary strip: terms appear once the story uses them. Tap one to light its hops.
