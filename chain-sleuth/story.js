@@ -436,8 +436,8 @@ window.CS_STORY = {
     doyle: { lines: [{ who: 'doyle', f: 0, t: 'I leaned on my guy at the harbor office. Here’s what he said.' }], card: 't_doyle2' },
     scenes: {
       laundromat: {
-        // Bones lies on the dry tile just in front of the window chairs, clear of the puddles (his lying-down cut-out: img, ar = width / height)
-        cast: [{ who: 'sal' }, { who: 'bones', at: { x: .487, y: .705, h: .074, img: 'bones-lying', ar: 2.088 }, tip: { card: 't_nickel',
+        // Bones lies on the floor just in front of the window chairs (his lying-down cut-out: img, ar = width / height)
+        cast: [{ who: 'sal' }, { who: 'bones', at: { x: .5, y: .705, h: .074, img: 'bones-lying', ar: 2.088 }, tip: { card: 't_nickel',
           line: 'Bones lifts his head, stretches one paw under the plastic chairs beside him, and drags out something flat.',
           ray: 'A nickel wrapper. Sal’s machines take quarters.' } }],
         chain: ['k6', 'l1', 'l2', 'l3', 'l4'],
