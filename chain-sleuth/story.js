@@ -23,7 +23,8 @@ window.CS_STORY = {
     1: { kind: 'theft', a: 'tower', b: 'hotel', label: 'Hop 1 · the theft' },
     2: { kind: 'swap', a: 'hotel', b: 'ticker', label: 'Hop 2 · the swap' },
     3: { kind: 'wash', a: 'ticker', b: 'laundromat', label: 'Hop 3 · the wash' },
-    4: { kind: 'wash', a: 'laundromat', b: 'bridge', label: 'Hop 4 · the bridge' }
+    4: { kind: 'wash', a: 'laundromat', b: 'bridge', label: 'Hop 4 · the bridge' },
+    5: { kind: 'offramp', a: 'bridge', b: 'deli', label: 'Hop 5 · the off-ramp' }
   },
 
   glossary: [
@@ -31,7 +32,7 @@ window.CS_STORY = {
     { id: 'theft', term: 'Theft', text: 'the crypto is taken from its owner.', hops: [1] },
     { id: 'swap', term: 'Swap', text: 'the crypto is changed into a different coin. The amount moves, only the coin changes.', hops: [2] },
     { id: 'wash', term: 'Wash', text: 'the trail is broken, by splitting at the laundromat or a chain hop at the bridge. The coin stays, only the link between wallets is lost.', hops: [3, 4] },
-    { id: 'offramp', term: 'Off-ramp', text: 'the crypto is sold for cash. From here on it’s cash, not crypto.', hops: [] },
+    { id: 'offramp', term: 'Off-ramp', text: 'the crypto is sold for cash. From here on it’s cash, not crypto.', hops: [5] },
     { id: 'cashout', term: 'Cash-out', text: 'the cash leaves town.', hops: [] },
     { id: 'accomplice', term: 'Accomplice', text: 'helped move a hop and knew it was stolen.', hops: [], verdict: 1 },
     { id: 'patsy', term: 'Patsy', text: 'helped move a hop without knowing. Bending a small rule for a tip doesn’t count.', hops: [], verdict: 1 },
@@ -59,7 +60,9 @@ window.CS_STORY = {
     crosser: { n: 'a late crosser', a: '0x6a2f8d5b1e9c40a7f3d6b2e8c5a1f9d4b7e0c853' },
     btc: { n: 'a Bitcoin wallet', a: 'bc1q7x4kz0m9t3wq8n5r2vj6yh0s4ep7cfu3l89d2f' },
     btc2: { n: 'another Bitcoin wallet', a: 'bc1q3m8rw0d5n2xk7t9ve4qz6hy1sjp0lc8gu5a71k' },
-    deli: { n: 'Benny’s Deli', a: '0x3c8f1a6d2e9b47c05a1f8d3e6b2c9a7f4d0e5b18' }
+    deli: { n: 'Benny’s Deli', a: '0x3c8f1a6d2e9b47c05a1f8d3e6b2c9a7f4d0e5b18' },
+    regular3: { n: 'a regular', a: 'bc1q9f2hx6k0w4n8s3m7t5vq1ze0rj2yd8pa4c6e3m' },
+    regular4: { n: 'another regular', a: '0x7c1e9a3f5b0d2c8e6a4f1b7d9e3c5a0f2b8d6e19' }
   },
 
   cards: {
@@ -200,7 +203,50 @@ window.CS_STORY = {
     t_hollis: { kind: 'tip', who: 'hollis', text: 'Fog night, I was sleepin’ on this quay. Light came on in that booth at 2:40, and the toll machine in there clicked away for a good ten minutes. Then the light went out.' },
     t_doyle2: { kind: 'tip', who: 'doyle', text: 'Doyle’s guy at the harbor office: “Most of Brandt’s dock crew carry booth passes, and three of them have records.”' },
     // the hook: pinned when Chapter 3 closes
-    k7: { kind: 'chain', loc: 'deli', t: 'This Monday · 10:15 PM', amt: '2.1 BTC', num: 2.1, coin: 'BTC', from: 'btc', to: 'deli', note: 'back over the Docks Bridge · toll paid with 12 USDC from 0x7a3e…c91f' }
+    k7: { kind: 'chain', loc: 'deli', t: 'This Monday · 10:15 PM', amt: '2.1 BTC', num: 2.1, coin: 'BTC', from: 'btc', to: 'deli', note: 'back over the Docks Bridge · toll paid with 12 USDC from 0x7a3e…c91f' },
+
+    // ---------------- Chapter 4: Cash Only
+    // Benny's Deli, on the chain
+    d1: { kind: 'chain', loc: 'deli', t: 'This Monday · 6:40 PM', amt: '0.25 BTC', num: 0.25, coin: 'BTC', from: 'regular3', to: 'deli', noise: 5 },
+    d2: { kind: 'chain', loc: 'deli', t: 'Last Saturday · 2:00 PM', amt: '2.1 ETH', num: 2.1, coin: 'ETH', from: 'regular4', to: 'deli', noise: 5,
+      ray: 'Same number. Different coin, different day.' },
+    // Benny's cash book, handed over after his first lie. No dollar figures: the coin is never turned into dollars.
+    b_cash0: { kind: 'books', loc: 'deli', book: 'Benny’s cash book', t: 'This Monday · 6:40 PM', text: '0.25 BTC in from a regular · paid out in cash · Mrs. Ortiz.', noise: 5 },
+    b_cash: { kind: 'books', loc: 'deli', book: 'Benny’s cash book', t: 'This Monday · 10:15 PM', text: '2.1 BTC in from bc1q…9d2f · paid out in cash, 10:40 PM · to the courier “D.” · no ID · caller says: asleep since the fog.' },
+    s_benny: { kind: 'stmt', who: 'benny', text: 'Monday? I closed up at nine, pal. Went home and soaked my feet. That desk was dark all night.',
+      hint: 'Dark all night. If anything landed in his wallet, the chain has it.',
+      lie: { contra: ['k7'], admit: 'His back desk took the 2.1 BTC Monday night and paid it out in cash.', confess: [
+        { f: 1, t: '…All right, all right. The desk doesn’t keep shop hours. A fella phones, the coins come in, I count out the cash.', nerv: 1 },
+        { f: 1, t: 'It came over the bridge on its own, quarter past ten.',
+          ray: 'Quarter past ten, Monday night. Old Tomas would’ve been sitting in his booth.' },
+        { f: 0, t: 'Hey, what’s with all the questions, pal?' },
+        { who: 'ray', t: 'Ever heard of the Ledger?' },
+        { f: 'smug', t: 'The fella in the paper? Well, how about that. All those sandwiches, and only now I can put a face to the name.' },
+        { who: 'ray', t: 'Mind if I take a look at your cash book? And before I forget, Doyle wants a pastrami to go.' },
+        { f: 1, t: 'You’re with Doyle? …Here. The cash book. I write everything down. Twice.', nerv: 1 }] } },
+    s_benny2: { kind: 'stmt', who: 'benny', text: 'How would I know, pal? Coins are coins. Far as I knew, it was some fella’s retirement.',
+      hint: 'Coins are coins. But Benny writes everything down. His cash book might say more.',
+      lie: { contra: ['b_cash'], admit: 'He knew the Bitcoin was from the fog-night theft and paid out the cash anyway.', confess: [
+        { f: 1, t: '…The caller said it, not me. “Been asleep since the fog, friend. Nobody’s looking for it anymore.”', nerv: 1 },
+        { f: 1, t: 'I read the papers. Everybody on the waterfront knows what walked off the night of the fog. I knew, and I paid out anyway. Does Doyle have to hear it from you?' },
+        { who: 'ray', t: 'He hears it either way, Benny. Better from the man who wrote it down.' }] } },
+    t_doyle3: { kind: 'tip', who: 'doyle', text: 'Doyle’s guy on the waterfront: “Benny Kalinsky counts every bill twice and writes down every deal. Even the ones he shouldn’t.”' },
+    // Union Bank: Ms. Hale never lies. Her records come out one question at a time, as far as Doyle's letter covers.
+    b_dep: { kind: 'books', loc: 'bank', book: 'Deposit slip', t: 'Tuesday · 9:02 AM', text: '$9,500 cash, in fifties · deposited by a large man with a gym bag.' },
+    b_report: { kind: 'books', loc: 'bank', book: 'Ms. Hale’s report (carbon copy)', t: 'Tuesday · 9:02 AM', text: 'Suspicious cash deposit · $9,500 in fifties, just under the reporting line · Customer: Dutch Varga · ID: seaman’s card · Customer asked whether the deposit would clear before Thursday’s sailing. · Signed E. Hale · Not filed.' },
+    t_pip: { kind: 'tip', who: 'pip', text: 'Shined a big fella’s shoes right here Tuesday morning. Gym bag between his feet, wouldn’t let go of it. Grumbled the whole shine about where he’d just come from: ‘Two point one, all of it, and the deli man counts every bill twice.’ Two point one. Those were his words, exactly.' },
+    // the Docks Bridge return visit
+    b_tlog2: { kind: 'books', loc: 'bridge', book: 'Tomas’s log', t: 'This Monday', text: '“Rain. Quiet night. T.”' },
+    s_tomas2: { kind: 'stmt', who: 'tomas', text: 'Monday? Rain, and not a soul on the road all night. Here, it’s in the log, same as always.',
+      hint: 'Not a soul. The chain had something crossing Monday night. I should look at my board.',
+      lie: { contra: ['k7'], admit: 'Says wallet crossings don’t lift his gate. He only logs the road.', fold: ['f_tomas2'], cards: ['f_tomas2'], confess: [
+        { f: 1, t: 'Again? …Well, I’ll be.' },
+        { f: 0, t: 'Those wallet crossings don’t lift my gate, son. The toll machine takes them on its own, and I only write down the road. Never did learn that machine.' },
+        { f: 0, t: 'Brandt’s boys were loading late at Pier 9 on Monday, though. Lights on till midnight. Somebody with a pass, I’d bet.',
+          ray: 'Twice now his log says quiet, and twice it wasn’t. But he’s right. He logs the road, not the machine.' }] } },
+    f_tomas2: { kind: 'fact', who: 'tomas', verb: 'explains', text: 'Monday: wallet crossings don’t lift his gate, and he only logs the road. Brandt’s crew was loading late at Pier 9.' },
+    // the hook: pinned when Chapter 4 closes
+    t_doyle4: { kind: 'tip', who: 'doyle', text: 'Doyle’s guy at the Gilded Ace: “A big man named Dutch has been at the tables since Tuesday night, losing fifties.”' }
   },
 
   proofs: [
@@ -222,7 +268,11 @@ window.CS_STORY = {
       why: 'The 40 loads crossed the Docks Bridge at 3:40 AM. The toll machine’s tickets show them paid out as 2.1 BTC to bc1q…9d2f on the Bitcoin side.',
       ready: 'The toll tickets tie the forty loads to the 2.1 BTC. Time for the case board.',
       blocked: 'One minute apart, but they’re on two different chains, and the bridge pays Bitcoin out of one big pot. Only the toll machine’s tickets can tie them.',
-      ray: 'Three years I’ve been stuck at this toll booth. Not anymore.' }
+      ray: 'Three years I’ve been stuck at this toll booth. Not anymore.' },
+    { a: 'k7', b: 'b_cash', hop: 5, need: 'caught:s_benny',
+      why: 'At 10:15 PM on Monday, 2.1 BTC crossed back over the Docks Bridge to Benny’s Deli. Benny’s cash book shows he paid it out in cash at 10:40 PM to a courier he knows only as “D.” From here on, it’s cash.',
+      ready: 'Benny’s cash book ties the 2.1 BTC to the cash he counted out. Time for the case board.',
+      blocked: 'Benny’s wallet took the Bitcoin. Only his own books can say what he paid out for it.' }
   ],
 
   chapters: [{
@@ -489,7 +539,123 @@ window.CS_STORY = {
       text: 'At 3:05 AM the crypto went into the washers at the Ninth St. Laundromat and came out as forty clean little loads. At 3:40 all forty crossed the Docks Bridge and came out the other side as Bitcoin, on a night the harbor was shut, with the tolls paid from the booth’s own wallet. Then the Bitcoin went to sleep for three years.',
       card: 'k7',
       ray: ['0x7a3e. The thief’s first wallet, the one I’ve been watching. That’s the ping that woke me up on Monday night.', 'Three years asleep, and the first place it goes is a deli.'],
-      note: 'Benny’s Deli is on your map now. Chapter 4 picks up there in the next update.'
+      note: 'Benny’s Deli is marked NEW on your map. Chapter 4, Cash Only, picks up there.'
+    }
+  }, {
+    id: 'ch4',
+    title: 'Chapter 4',
+    sub: 'Cash Only',
+    opens: ['deli'],
+    next: ['casino', 'pier'],
+    suspects: ['benny', 'hale'],
+    hops: [5],
+    folder: ['k7', 'd1', 'd2', 'b_cash0', 'b_cash', 's_benny', 's_benny2', 's_tomas2', 'f_tomas2', 't_doyle3'],
+    goal: 'Prove hop 5: what Benny’s Deli did with the 2.1 BTC.',
+    // once every hop is proven, the goal that's still left; the chapter closes when `need` is met too
+    goalLast: 'Find out who the courier is.',
+    need: 'seen:b_report',
+    readyRay: 'A name, a deposit slip and a report Doyle can use. That’s what I came for. Time for the case board.',
+    after: { 5: {
+      go: 'Call Doyle', call: 'doyle', opens: ['bank'],
+      lines: [
+        { who: 'ray', t: 'Doyle. It’s cash now. Benny paid it out Monday night to a courier who calls himself D. No ID, no name.' },
+        { f: 0, t: 'So your chain’s gone blind.' },
+        { who: 'ray', t: 'Stone blind. From here it’s a man with a gym bag.' },
+        { f: 0, t: 'Then we follow the man. Nobody carries a bag that heavy around for long. He’ll want some of it somewhere safe, and Union Bank is the only bank on the waterfront.' },
+        { f: 0, t: 'Ask for Ms. Hale. She won’t open a drawer without paperwork, so I’ll have a letter on her desk before you get there.',
+          ray: 'Doyle says Ms. Hale has never broken a rule in her life. That makes one of us.' }] } },
+    office: { when: 'Wednesday, 12:30 PM.', where: 'Doyle’s office.' },
+    intro: [
+      { who: 'doyle', f: 'neutral', t: 'You look like you slept in that coat.' },
+      { who: 'ray', t: 'Didn’t sleep. Got back from the bridge at four.' },
+      { who: 'doyle', f: 'neutral', t: 'Then walk me through it once, start to finish. Someday I’ve got to tell this to a judge, and he won’t know a wallet from a wristwatch.' },
+      { who: 'ray', t: 'The night of the Great Fog. 2:10 AM, a call from room 6B at the Starlight. At 2:14 I signed, and 140,000 USDC left my account.' },
+      { who: 'ray', t: '2:31, it was swapped to 60 ETH through the Ticker Bar’s house account. 3:05, Sal’s machines washed it into forty little loads. 3:40, the loads crossed the Docks Bridge and came out as 2.1 BTC.' },
+      { who: 'doyle', f: 'neutral', t: 'And then it slept.' },
+      { who: 'ray', t: 'Three years. Until Monday night at 10:15, when it crossed back over the bridge and landed at Benny’s Deli. That’s the ping that woke me up.' },
+      { who: 'doyle', f: 'neutral', t: 'Four hops, and four sets of books that back them up. That’s more than I usually get in a year.' },
+      { who: 'doyle', f: 'neutral', t: 'Benny Kalinsky. Best pastrami on the waterfront, and a back room I’ve never had the proof to search. Every time, the trail went cold before it got to his door.' },
+      { who: 'ray', t: 'That back room is a cash desk. You walk in with crypto, you walk out with cash. That’s an off-ramp.', set: ['gl:offramp'] },
+      { who: 'ray', t: 'And once it’s cash, my chain goes blind. No wallets, no trail. Just bills in somebody’s pocket.',
+        ray: 'Three years ago the trail never got this far. I’ve only ever bought sandwiches from Benny.' },
+      { who: 'doyle', f: 'pleased', t: 'Cash, I understand. This time you’ve got his wallet on the chain, and that’s my proof. Show him, get his books open, and tell him they’re for me. And bring me back a pastrami on rye.' }
+    ],
+    doyle: { lines: [{ who: 'doyle', f: 0, t: 'I asked around the waterfront about Benny. Here’s what came back.' }], card: 't_doyle3' },
+    scenes: {
+      deli: {
+        cast: [{ who: 'benny' }],
+        chain: ['k7', 'd1', 'd2'],
+        books: { name: 'Benny’s cash book', need: 'caught:s_benny', cards: ['b_cash0', 'b_cash'] },
+        talk: {
+          benny: {
+            greet: [{ f: 'smug', t: 'Hey, pal! Pastrami on rye, extra mustard, like always?',
+              ray: 'Benny’s back desk has bought every hot coin on the waterfront for twenty years. Nobody’s ever made it stick.' }],
+            open: 'What’ll it be, pal?',
+            shrug: 'That’s just numbers, pal. I make sandwiches.', shrugFace: 0,
+            topics: [
+              { id: 'be_mon', q: '“Did any crypto come into your back desk Monday night?”', lines: [
+                { f: 0, t: 'Monday? I closed up at nine, pal. Went home and soaked my feet. That desk was dark all night.', stmt: 's_benny' }] },
+              { id: 'be_pay', q: '“Who did you pay?”', need: 'caught:s_benny', lines: [
+                { f: 0, t: 'A courier. Big fella with a gym bag. Called himself D. Sat right there flipping a casino chip while I counted. Never gave me a name, and I never asked.' }] },
+              { id: 'be_call', q: '“Who phoned you?”', need: 'caught:s_benny', lines: [
+                { f: 0, t: 'Never saw him. Old voice, smooth talker. Kept calling me “friend”, like he was selling insurance.',
+                  ray: 'Friend. I’ve heard somebody say it like that before.' }] },
+              { id: 'be_know', q: '“Did you know where the Bitcoin came from?”', need: 'caught:s_benny', lines: [
+                { f: 0, t: 'How would I know, pal? Coins are coins. Far as I knew, it was some fella’s retirement.', stmt: 's_benny2' }] }
+            ] }
+        }
+      },
+      bank: {
+        // Pip stands with his sign just in front of the left pillar (approved by Brian, Dec 26)
+        cast: [{ who: 'hale' }, { who: 'pip', at: { x: .11, y: .785, h: .31, img: 'pip-stand', ar: .465 },
+          tip: { price: 20, card: 't_pip', label: 'Get a shine', buy: 'Get a shine', open: 'Shine, mister? Twenty bucks, and I talk while I work.' } }],
+        talk: {
+          hale: {
+            greet: [
+              { f: 0, t: 'Good afternoon. Agent Doyle’s letter arrived twenty minutes ago. I have read it twice.' },
+              { f: 2, t: 'It covers cash deposits at this branch since Monday night. I will answer what it covers, Mister, and not one word past it.' }],
+            open: 'What does the letter cover, Mister?',
+            shrug: 'That isn’t covered by the letter.', shrugFace: 2,
+            topics: [
+              { id: 'ha_cash', q: '“Did anyone bring in a lot of cash since Monday night?”', lines: [
+                { f: 0, t: 'Tuesday, 9:02 in the morning. A large man with a gym bag deposited nine thousand five hundred dollars in cash. Fifties, still in their paper bands.', card: 'b_dep' }] },
+              { id: 'ha_ten', q: '“Nine thousand five hundred. Why not an even ten?”', need: 'seen:b_dep', lines: [
+                { f: 2, t: 'Because at ten thousand, the bank must report it. People who stop at nine thousand five hundred know exactly where that line is.', set: ['hale:line'] }] },
+              { id: 'ha_rep', q: '“Did you report it anyway?”', need: 'hale:line', lines: [
+                { f: 1, t: 'I wrote the report that same morning. My branch manager put it in his desk drawer. He said one deposit wasn’t worth federal attention for the branch.' },
+                { who: 'ray', t: 'Agent Doyle might disagree.' },
+                { f: 0, t: 'I keep a carbon copy of everything I sign, Mister. It’s covered by the letter. Here.', card: 'b_report',
+                  ray: 'Dutch Varga. The courier finally has a name.' }] },
+              { id: 'ha_more', q: '“Did Dutch Varga say anything else?”', need: 'seen:b_report', lines: [
+                { f: 0, t: 'Everything he said is in my report. I write everything down.' }] }
+            ] }
+        }
+      },
+      // the return visit: shows on the map (MORE TO DO) once Benny says when the Bitcoin crossed
+      bridge: {
+        need: 'caught:s_benny',
+        cast: [{ who: 'tomas' }],
+        chain: ['x1', 'x2', 'x3', 'x4', 'x5'],
+        books: { name: 'the toll tickets and Tomas’s log', need: 'caught:s_tomas', cards: ['b_tolls', 'b_tlog'] },
+        talk: {
+          tomas: {
+            greet: [{ f: 'smug', t: 'Back again, son? She’s still sticking in the damp. What can I do for you?' }],
+            open: 'What can I do for you, son?',
+            shrug: 'Can’t make heads or tails of that, son. I just mind the gate.', shrugFace: 0,
+            topics: [
+              { id: 'to_mon', q: '“Anything cross Monday night, around a quarter past ten?”', lines: [
+                { f: 0, t: 'Monday? Rain, and not a soul on the road all night. Here, it’s in the log, same as always.', stmt: 's_tomas2', card: 'b_tlog2' }] }
+            ] }
+        }
+      }
+    },
+    end: {
+      title: 'Cash Only',
+      head: 'CASH ONLY',
+      text: 'On Monday night, after three years asleep, the Bitcoin crossed back over the Docks Bridge and landed in the back room of Benny’s Deli. By 10:40 PM it was cash in a courier’s gym bag. Benny knew where it came from and counted it out anyway. On Tuesday morning the courier, Dutch Varga, put $9,500 of it in Union Bank, just under the line. A teller wrote him up, and her bosses put the report in a drawer.',
+      card: 't_doyle4',
+      ray: ['Thursday’s sailing. Only one ship leaves on Thursday, and it leaves from Pier 9.', 'So Dutch is leaving town, and he’s gambling away his pay till then. Somebody’s paying him well.'],
+      note: 'The Gilded Ace and Pier 9 are on your map now. Chapter 5 picks up there in the next update.'
     }
   }]
 };
