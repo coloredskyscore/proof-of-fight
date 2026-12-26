@@ -186,11 +186,14 @@ function pinCard(id, quiet) {
 // which places show what in the current chapter
 const viewers = l => { const s = sceneOf(l); if (!s) return []; const v = []; if (s.chain) v.push({ k: 'chain', cards: s.chain, name: 'on the chain' }); if (s.books && has(s.books.need)) v.push({ k: 'books', cards: s.books.cards, name: s.books.name }); return v; };
 const topicsFor = (l, who) => { const s = sceneOf(l); const T = s && s.talk && s.talk[who]; return T ? T.topics.filter(t => has(t.need)) : []; };
-// something left to do here: an unasked question, or records not yet read
+// something left to do here: records not yet read, an unasked question, a question that hasn't opened up yet,
+// or a lie told here that isn't caught. A place only reads Done once all of that is finished.
 function todo(l) {
   const s = sceneOf(l); if (!s) return false;
   if (viewers(l).some(v => !G.opened.includes(l + ':' + v.k))) return true;
-  return (s.cast || []).some(c => topicsFor(l, c.who).some(t => !G.asked.includes(t.id)));
+  if (s.books && !has(s.books.need)) return true;
+  return Object.values(s.talk || {}).some(T => T.topics.some(t => !has(t.need) || !G.asked.includes(t.id) ||
+    t.lines.some(x => x.stmt && card(x.stmt) && card(x.stmt).lie && !F.has('caught:' + x.stmt))));
 }
 const provenHops = () => new Set(G.proven.map(p => p.hop));
 // a chapter with two hops shows one goal at a time: the first hop not yet proven
@@ -1305,14 +1308,15 @@ function checkChapter() {
   if (c.end.card && !G.cards.includes(c.end.card)) pinCard(c.end.card, true);
   saveG();
   closeBox(); $('board').classList.remove('on');
-  music(null); sting('sting-long', .8);
+  // only one track on this screen: any sting still ringing (hop proven) stops, and the win music starts straight away
+  ['sting-short', 'sting-long'].forEach(n => { const t = tracks[n]; if (t && !t.el.paused) t.el.pause(); });
+  music('case-solved');
   const p = $('pin'), next = S.chapters[G.ch + 1];
   p.innerHTML = `<h2>${esc(c.title)} complete</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div>${c.end.head ? `<h3>${esc(c.end.head)}</h3>` : ''}<p>${esc(c.end.text)}</p></div>
     ${c.end.card ? `<p class="muted">New on your board:</p><div class="slip chain">${cardBody(c.end.card)}</div>` : ''}${[].concat(c.end.ray || []).map(r => `<p class="think"><span>${esc(r)}</span></p>`).join('')}${c.end.note ? `<p class="muted">${esc(c.end.note)}</p>` : ''}
     <p class="muted">Cash carried over: ${money(G.cash)}.</p>
     <div class="row"><button class="gold" id="cNext">${next ? 'On to ' + esc(next.title) : 'Back to the map'}</button><button id="cTitle">Title screen</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
-  setTimeout(() => music('case-solved'), 2500);
   $('cNext').onclick = () => { ping(); $('panel').classList.remove('on'); if (next) { G.ch++; saveG(); beginChapter(); } else showMap(); };
   $('cTitle').onclick = () => { ping(); titleScreen(); };
 }

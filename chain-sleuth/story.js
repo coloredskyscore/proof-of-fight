@@ -419,7 +419,7 @@ window.CS_STORY = {
         { who: 'ray', t: 'No trucks crossed. Crypto did. The bridge takes ETH on this side and pays out Bitcoin on the other chain. Once it changes chains, the trail breaks. That’s the other kind of wash.' },
         { f: 0, t: 'And that’s where you lost it three years ago.' },
         { who: 'ray', t: 'Right at the toll booth.' },
-        { f: 0, t: 'Then it’s Old Tomas’s bridge. Forty years in that booth. Nicest man on the waterfront. Ask him nice.',
+        { f: 0, t: 'Then it’s Old Tomas’s bridge. Forty years in that booth. Nicest man on the waterfront. Go easy on him.',
           ray: 'Nicest man on the waterfront. Everybody says so.' }] } },
     office: { when: 'Tuesday, 9:00 PM.', where: 'Doyle’s office.' },
     intro: [
