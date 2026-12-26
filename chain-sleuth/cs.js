@@ -65,7 +65,7 @@ const CH = {
 const INF = {
   hollis: { name: 'Hollis', sc: .58, w: 890, cw: 880, quirk: 'Always right about what happened. Always an hour off on the time.' },
   rosie: { name: 'Rosie', sc: 1, w: 378, cw: 795, quirk: 'Knows who went where. Never how much.' },
-  pip: { name: 'Pip', sc: .72, w: 689, cw: 719, quirk: 'Knows amounts exactly, but always from one stop earlier.' },
+  pip: { name: 'Pip', sc: .72, w: 689, cw: 719, quirk: 'Knows amounts exactly, but always from the stop before. He overhears them.' },
   eddie: { name: 'Slick Eddie', sc: 1, w: 421, cw: 638, quirk: 'Half his tip is true, half is planted. Pay double and he says which.' },
   agnes: { name: 'Agnes', sc: 1, w: 714, cw: 729, quirk: 'Finds what people threw away. Always genuine.' },
   bones: { name: 'Bones', sc: .36, w: 591, cw: 793, quirk: 'Free. Finds one thing someone dropped each chapter. Always genuine, never explained.' }
@@ -171,7 +171,8 @@ function rollAll(root) { root.querySelectorAll('[data-roll]').forEach((el, i) =>
 const chap = () => S.chapters[G.ch];
 const card = id => S.cards[id];
 const sceneOf = l => { // the scene data for this place in the current chapter, or the latest earlier chapter that had one
-  for (let i = G.ch; i >= 0; i--) { const s = S.chapters[i].scenes[l]; if (s) return s; }
+  // a return visit (scene.need) only takes over once its flag is set; until then the place keeps its earlier scene
+  for (let i = G.ch; i >= 0; i--) { const s = S.chapters[i].scenes[l]; if (s && (!s.need || has(s.need))) return s; }
   return null;
 };
 const unlocked = () => { const u = new Set(); S.chapters.slice(0, G.ch + 1).forEach(c => { c.opens.forEach(l => u.add(l)); Object.entries(c.after || {}).forEach(([h, a]) => F.has('after:' + h) && (a.opens || []).forEach(l => u.add(l))); }); G.done.forEach(id => { const c = S.chapters.find(x => x.id === id); if (c) (c.next || []).forEach(l => u.add(l)); }); return u; };
@@ -197,7 +198,8 @@ function todo(l) {
 }
 const provenHops = () => new Set(G.proven.map(p => p.hop));
 // a chapter with two hops shows one goal at a time: the first hop not yet proven
-const goalOf = c => { const h = c.goals && c.hops.find(x => !provenHops().has(x)); return (h != null && c.goals[h]) || c.goal; };
+// once every hop is proven, goalLast says what's still left before the chapter can close (chapter.need)
+const goalOf = c => { const h = c.hops.find(x => !provenHops().has(x)); if (h == null && c.goalLast && !has(c.need)) return c.goalLast; return (h != null && c.goals && c.goals[h]) || c.goal; };
 
 // ---------------------------------------------------------------- screens
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
@@ -228,12 +230,14 @@ function readyProof() {
 // when the next step is on the board, the Board button lights up and Ray says so, once per hop per visit
 const nudged = new Set();
 function nudgeBoard() {
+  // a chapter that still had a step after its last hop (chapter.need): once that's done, Ray says to close it on the board
+  if (chapterReady() && chap().readyRay && !nudged.has('end')) { nudged.add('end'); return toast(`<b>Ray</b> · ${esc(chap().readyRay)}`, 7000); }
   const p = readyProof(); if (!p || nudged.has(p.hop)) return; nudged.add(p.hop);
   toast(`<b>Ray</b> · ${esc(p.ready || 'Two of my cards fit together now. Time for the case board.')}`, 7000);
 }
 function updHud() {
   if (!G) return; const c = chap();
-  $('bBoard').classList.toggle('ready', !!readyProof());
+  $('bBoard').classList.toggle('ready', !!readyProof() || chapterReady());
   $('chapter').innerHTML = `${esc(c.title)} <b>${esc(c.sub || '')}</b>`;
   $('cash').textContent = money(G.cash);
   $('bDoyle').classList.toggle('used', G.doyle.includes(c.id));
@@ -709,7 +713,7 @@ function dock() {
   viewers(l).forEach(v => { const seen = G.opened.includes(l + ':' + v.k); btn(v.k === 'chain' ? 'Check the chain' : 'Check the books', seen ? 'Read' : 'New', () => viewer(l, v), seen); });
   (s ? s.cast || [] : []).forEach(c => {
     if (INF[c.who]) { const tp = c.tip || {}, base = G.tipped.includes(tp.card), done = base && (!tp.more || G.tipped.includes(tp.more.card));
-      btn(c.who === 'bones' ? 'Pet Bones' : 'Tip ' + INF[c.who].name, done ? 'Done' : base ? money(tp.more.price) + ' more' : tp.price ? money(tp.price) + (tp.more ? ' or ' + money(tp.price + tp.more.price) : '') : 'Free', () => tipTalk(c), done); return; }
+      btn(c.who === 'bones' ? 'Pet Bones' : tp.label || 'Tip ' + INF[c.who].name, done ? 'Done' : base ? money(tp.more.price) + ' more' : tp.price ? money(tp.price) + (tp.more ? ' or ' + money(tp.price + tp.more.price) : '') : 'Free', () => tipTalk(c), done); return; }
     const left = topicsFor(l, c.who).some(t => !G.asked.includes(t.id));
     btn('Talk to ' + shortOf(c.who), left ? (G.asked.some(a => topicsFor(l, c.who).some(t => t.id === a)) ? 'New question' : 'New') : 'Talk again', () => talk(c.who), !left);
   });
@@ -945,10 +949,10 @@ function tipTalk(c) {
     const lines = ids.map(c => card(c).text); const next = () => lines.length ? say(I.name, lines.shift(), lines.length ? null : [{ t: 'Leave', f: endTip }], next) : endTip(); next(); toast('Pinned to your board.'); };
   const opt = (t, cost, ids) => ({ t: `${t}${G.cash < cost ? ' (not enough cash)' : ''}`, dis: G.cash < cost, f: buy(cost, ids) });
   const ch = base ? [opt(`Pay ${money(M.price)} more: ${esc(M.ask || 'which half is true?')}`, M.price, [M.card])]
-    : [opt(`Pay ${money(tp.price)}`, tp.price, [tp.card])].concat(M ? [opt(`Pay ${money(tp.price + M.price)}: ${esc(M.ask || 'and which half is true')}`, tp.price + M.price, [tp.card, M.card])] : []);
+    : [opt(`${esc(tp.buy || 'Pay')} (${money(tp.price)})`, tp.price, [tp.card])].concat(M ? [opt(`Pay ${money(tp.price + M.price)}: ${esc(M.ask || 'and which half is true')}`, tp.price + M.price, [tp.card, M.card])] : []);
   ch.push({ t: 'Not now', f: endTip });
   if (base) return say(I.name, 'Back for the rest? It’ll cost you.', ch);
-  say(I.name, `${['For a little something, I’ll tell you what I saw.', 'Information ain’t free, pal.', 'You buying?'][id.length % 3]} <i>(${esc(I.quirk)})</i>`, ch);
+  say(I.name, `${tp.open ? esc(tp.open) : ['For a little something, I’ll tell you what I saw.', 'Information ain’t free, pal.', 'You buying?'][id.length % 3]} <i>(${esc(I.quirk)})</i>`, ch);
   void l;
 }
 function endTip() { ownerHide(); dock(); }
@@ -967,8 +971,14 @@ let afterOn = false;
 function afterCheck() {
   if (!G || afterOn || $('board').classList.contains('on') || $('panel').classList.contains('on')) return false;
   const h = afterDue(); if (h == null) return false;
-  afterOn = true; const T = chap().after[h], cd = card(T.card);
+  afterOn = true; const T = chap().after[h], cd = T.card && card(T.card);
   closeBox(); clearDecode(); talking = null; if (interview) ownerHide();
+  const call = () => phoneCall(T.call, T.lines, () => {
+    F.add('after:' + h); afterOn = false; saveG(); updHud();
+    if ($('map').classList.contains('on')) showMap(); else if (sceneLoc) dock();
+    setTimeout(() => toast(esc(goalOf(chap())), 6000), 300);
+  });
+  if (!cd) { call(); return true; } // no new record this time: straight to the phone
   pinCard(T.card, true); pinSfx();
   const p = $('pin');
   p.innerHTML = `<h2>${esc(T.head || 'New on your board')}</h2><p class="muted">Pinned to your case board.</p><div class="slip ${cd.kind}">${cardBody(T.card)}</div>
@@ -976,11 +986,7 @@ function afterCheck() {
     <div class="row"><button id="pOk" class="gold">${esc(T.go || 'Continue')}</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p); if (cd.ray) pencil();
   p.querySelectorAll('.think').forEach(t => { const b = t.querySelector('button'); if (b.textContent === 'Noted') b.disabled = true; b.onclick = () => { pinNote(t.dataset.n); b.disabled = true; b.textContent = 'Noted'; }; });
-  $('pOk').onclick = () => { ping(); $('panel').classList.remove('on'); phoneCall(T.call, T.lines, () => {
-    F.add('after:' + h); afterOn = false; saveG(); updHud();
-    if ($('map').classList.contains('on')) showMap(); else if (sceneLoc) dock();
-    setTimeout(() => toast(esc(goalOf(chap())), 6000), 300);
-  }); };
+  $('pOk').onclick = () => { ping(); $('panel').classList.remove('on'); call(); };
   return true;
 }
 // Ray on the phone: the handset shows who he's calling, the lines play in the dialogue box with the caller's small portrait
@@ -1013,6 +1019,8 @@ function board() {
   // as soon as the witness in the way is dealt with: no need to tie it twice
   const p = readyProof(), tied = p && proofPairs(p).find(([a, b]) => G.theory.includes(pairKey(a, b)));
   if (tied) setTimeout(() => combine(tied[0], tied[1]), 700);
+  // the chapter's last step happened away from the board (chapter.need): the close button waits here
+  else if (chapterReady()) { $('bcalc').innerHTML = `Everything this chapter needs is on the board. <button class="gold" id="bFinish">Close the chapter \u25B8</button>`; $('bFinish').onclick = () => { ping(); checkChapter(); }; }
 }
 // the board sorts cards into lanes by type, so it's clear what ties to what:
 // chain records and books tie together, and what someone said drops onto a record to catch a lie
@@ -1299,7 +1307,8 @@ function verdicts() {
 }
 
 // ---------------------------------------------------------------- chapter end
-function chapterReady() { const c = chap(); return !G.done.includes(c.id) && c.hops.every(h => provenHops().has(h)); }
+// every hop proven, any step after the last hop done (chapter.need), and no phone call still waiting to play
+function chapterReady() { const c = chap(); return !G.done.includes(c.id) && c.hops.every(h => provenHops().has(h)) && has(c.need) && afterDue() == null; }
 function checkChapter() {
   clearDecode();
   const c = chap();
@@ -1313,7 +1322,7 @@ function checkChapter() {
   music('case-solved');
   const p = $('pin'), next = S.chapters[G.ch + 1];
   p.innerHTML = `<h2>${esc(c.title)} complete</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div>${c.end.head ? `<h3>${esc(c.end.head)}</h3>` : ''}<p>${esc(c.end.text)}</p></div>
-    ${c.end.card ? `<p class="muted">New on your board:</p><div class="slip chain">${cardBody(c.end.card)}</div>` : ''}${[].concat(c.end.ray || []).map(r => `<p class="think"><span>${esc(r)}</span></p>`).join('')}${c.end.note ? `<p class="muted">${esc(c.end.note)}</p>` : ''}
+    ${c.end.card ? `<p class="muted">New on your board:</p><div class="slip ${card(c.end.card).kind}">${cardBody(c.end.card)}</div>` : ''}${[].concat(c.end.ray || []).map(r => `<p class="think"><span>${esc(r)}</span></p>`).join('')}${c.end.note ? `<p class="muted">${esc(c.end.note)}</p>` : ''}
     <p class="muted">Cash carried over: ${money(G.cash)}.</p>
     <div class="row"><button class="gold" id="cNext">${next ? 'On to ' + esc(next.title) : 'Back to the map'}</button><button id="cTitle">Title screen</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
