@@ -326,7 +326,7 @@ function howTo() {
   <h3>People lie. The chain doesn’t.</h3><p class="muted">When a statement doesn’t match the chain or the books, show them the proof, in the interview or by dragging the statement onto the card on your board. A wrong challenge just gets a shrug.</p>
   <h3>The case board</h3><p class="muted">Cards sit in lanes by type. Pick up a card and the cards it connects to light up; anything else won’t connect. Drop what someone said onto the record that breaks it to catch a lie. Tie the records of a hop together and the string turns gold: the hop is proven and its records fold into one gold hop card. Tap that card to see them. Ray’s thoughts go in his notebook. Pencil in a verdict for each person: accomplice, patsy or clean.</p>
   <h3>Ray’s thoughts</h3><p class="muted">The gray pencil lines are Ray thinking. Pin one to the board if it helps. Ray isn’t always right.</p>
-  <h3>Help</h3><p class="muted">Informants sell what they saw for cash, about $100 a chapter, and what you don’t spend carries over. Once a chapter, Doyle leans on a contact for a free tip.</p>
+  <h3>Help</h3><p class="muted">Informants sell what they saw for cash. You get ${money(S.cashPerChapter)} each chapter, and what you don’t spend carries over. Once a chapter, Doyle leans on a contact for a free tip.</p>
   <h3>Your informants</h3><p class="muted">${Object.values(INF).map(i => `<b>${i.name}</b>: ${i.quirk}`).join('<br>')}</p>
   ${$('hud').classList.contains('on') ? '' : '<h3>The Ledger</h3><p class="muted">Who Ray is, and why the chain matters to him.</p><div class="row"><button id="opReplay">Replay the opening</button></div>'}`);
   if ($('opReplay')) $('opReplay').onclick = () => { ping(); $('panel').classList.remove('on'); opening(titleScreen); };
