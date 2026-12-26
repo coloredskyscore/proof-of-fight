@@ -1308,14 +1308,15 @@ function checkChapter() {
   if (c.end.card && !G.cards.includes(c.end.card)) pinCard(c.end.card, true);
   saveG();
   closeBox(); $('board').classList.remove('on');
-  music(null); sting('sting-long', .8);
+  // only one track on this screen: any sting still ringing (hop proven) stops, and the win music starts straight away
+  ['sting-short', 'sting-long'].forEach(n => { const t = tracks[n]; if (t && !t.el.paused) t.el.pause(); });
+  music('case-solved');
   const p = $('pin'), next = S.chapters[G.ch + 1];
   p.innerHTML = `<h2>${esc(c.title)} complete</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div>${c.end.head ? `<h3>${esc(c.end.head)}</h3>` : ''}<p>${esc(c.end.text)}</p></div>
     ${c.end.card ? `<p class="muted">New on your board:</p><div class="slip chain">${cardBody(c.end.card)}</div>` : ''}${[].concat(c.end.ray || []).map(r => `<p class="think"><span>${esc(r)}</span></p>`).join('')}${c.end.note ? `<p class="muted">${esc(c.end.note)}</p>` : ''}
     <p class="muted">Cash carried over: ${money(G.cash)}.</p>
     <div class="row"><button class="gold" id="cNext">${next ? 'On to ' + esc(next.title) : 'Back to the map'}</button><button id="cTitle">Title screen</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
-  setTimeout(() => music('case-solved'), 2500);
   $('cNext').onclick = () => { ping(); $('panel').classList.remove('on'); if (next) { G.ch++; saveG(); beginChapter(); } else showMap(); };
   $('cTitle').onclick = () => { ping(); titleScreen(); };
 }
