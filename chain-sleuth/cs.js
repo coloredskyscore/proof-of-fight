@@ -186,11 +186,14 @@ function pinCard(id, quiet) {
 // which places show what in the current chapter
 const viewers = l => { const s = sceneOf(l); if (!s) return []; const v = []; if (s.chain) v.push({ k: 'chain', cards: s.chain, name: 'on the chain' }); if (s.books && has(s.books.need)) v.push({ k: 'books', cards: s.books.cards, name: s.books.name }); return v; };
 const topicsFor = (l, who) => { const s = sceneOf(l); const T = s && s.talk && s.talk[who]; return T ? T.topics.filter(t => has(t.need)) : []; };
-// something left to do here: an unasked question, or records not yet read
+// something left to do here: records not yet read, an unasked question, a question that hasn't opened up yet,
+// or a lie told here that isn't caught. A place only reads Done once all of that is finished.
 function todo(l) {
   const s = sceneOf(l); if (!s) return false;
   if (viewers(l).some(v => !G.opened.includes(l + ':' + v.k))) return true;
-  return (s.cast || []).some(c => topicsFor(l, c.who).some(t => !G.asked.includes(t.id)));
+  if (s.books && !has(s.books.need)) return true;
+  return Object.values(s.talk || {}).some(T => T.topics.some(t => !has(t.need) || !G.asked.includes(t.id) ||
+    t.lines.some(x => x.stmt && card(x.stmt) && card(x.stmt).lie && !F.has('caught:' + x.stmt))));
 }
 const provenHops = () => new Set(G.proven.map(p => p.hop));
 // a chapter with two hops shows one goal at a time: the first hop not yet proven
