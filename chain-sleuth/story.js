@@ -163,7 +163,7 @@ window.CS_STORY = {
     l1: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · 11:52 PM', amt: '4 ETH', num: 4, coin: 'ETH', min: -8, from: 'regular2', to: 'laundro', noise: 3 },
     l2: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · 12:04 AM', amt: '8 loads of 0.5 ETH', num: 4, coin: 'ETH', min: 4, from: 'laundro', to: '8 wallets', noise: 3 },
     l3: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · 3:06 to 3:12 AM', amt: '40 loads of 1.5 ETH', num: 60, coin: 'ETH', min: 186, from: 'laundro', to: 'loads',
-      ray: 'One load in, forty out. But those machines mix everybody’s loads. The chain can’t swear these forty are my sixty.' },
+      ray: 'One load in, forty out. But those machines mix everybody’s loads. The chain can’t swear these forty loads are my 60 ETH.' },
     l4: { kind: 'chain', loc: 'laundromat', t: '3 yrs ago · a week before the fog', amt: '2 ETH', num: 2, coin: 'ETH', from: 'payer', to: 'salw', note: 'Paid again each of the next 3 months, then never again.',
       ray: 'Somebody paid Sal four months running, starting a week before the fog.' },
     // the old ticket box, handed over when Sal cracks the second time
@@ -261,8 +261,8 @@ window.CS_STORY = {
     // alt = other pairs that prove the same hop (the books in the middle tie either end)
     { a: 'k6', b: 'l3', hop: 3, need: 'caught:s_sal2', with: ['b_4471'], alt: [['k6', 'b_4471'], ['b_4471', 'l3']],
       why: '60 ETH went into the laundromat’s crypto washers at 3:05 AM. Ticket #4471 shows it washed into 40 loads of 1.5 ETH, sent to 40 fresh wallets by 3:12 AM.',
-      ready: 'Ticket 4471 ties the sixty to the forty. Time for the case board.',
-      blocked: 'The totals match, but those machines mix everybody’s loads. Only their tickets can say which forty came from the sixty.' },
+      ready: 'Ticket 4471 ties the 60 ETH to the 40 loads. Time for the case board.',
+      blocked: 'The totals match, but those machines mix everybody’s loads. Only their tickets can say which 40 loads came from the 60 ETH.' },
     // ray = one more thought of Ray's once the gold string is tied
     { a: 'x1', b: 'x4', hop: 4, need: 'caught:s_tomas', with: ['b_tolls'], alt: [['x1', 'b_tolls'], ['b_tolls', 'x4']],
       why: 'The 40 loads crossed the Docks Bridge at 3:40 AM. The toll machine’s tickets show them paid out as 2.1 BTC to bc1q…9d2f on the Bitcoin side.',
