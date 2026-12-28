@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- Burger DeFi, prototype (Dec 13, 2026). One self-contained page, all drawn in code. Not on the arcade yet. -->
+  <!-- Burger DeFi v2, "quit your job" (Dec 28, 2026). One self-contained page, all drawn in code. Hidden: not on the arcade yet. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Burger DeFi · Proof of Fight</title>
-  <meta name="description" content="Got liquidated? Burger DeFi is hiring. Stack the orders, put the fries in the bag, survive the lunch rush.">
+  <meta name="description" content="You're a line cook with your savings in a meme coin. Flip burgers, sneak looks at your phone, and decide when to quit your job.">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#2a0f0a">
   <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
@@ -15,549 +15,628 @@
   :root { --red: #d7262b; --mustard: #ffc72c; --cream: #fff4dc; --ink: #2a0f0a; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace; color-scheme: dark; }
   html, body { height: 100%; margin: 0; }
   body { background: var(--ink); color: var(--cream); font-family: var(--mono); overflow: hidden; overscroll-behavior: none;
-    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
   #cv { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
-  .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center;
-    background: radial-gradient(circle at 50% 30%, rgba(215, 38, 43, 0.92), rgba(42, 15, 10, 0.97) 70%); z-index: 3; }
+  .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; padding: 24px; text-align: center;
+    background: radial-gradient(circle at 50% 30%, rgba(215, 38, 43, 0.93), rgba(42, 15, 10, 0.97) 72%); z-index: 3; overflow-y: auto; }
   .panel[hidden] { display: none; }
-  .logo { font: 400 clamp(44px, 13vw, 76px)/0.95 Bungee, var(--mono); color: var(--mustard); text-shadow: 0 5px 0 #8a1014, 0 9px 18px rgba(0,0,0,0.5); margin: 0; letter-spacing: 0.01em; }
+  .logo { font: 400 clamp(44px, 13vw, 74px)/0.95 Bungee, var(--mono); color: var(--mustard); text-shadow: 0 5px 0 #8a1014, 0 9px 18px rgba(0,0,0,0.5); margin: 0; }
   .logo span { color: var(--cream); }
-  .tag { font-size: 14px; margin: 0; opacity: 0.95; }
-  .how { font-size: 12px; line-height: 1.6; opacity: 0.85; max-width: 330px; margin: 6px 0 0; }
-  .btn { font: 800 15px var(--mono); letter-spacing: 0.06em; color: var(--ink); background: var(--mustard); border: 0; border-radius: 12px; padding: 14px 22px; cursor: pointer; min-width: 220px; box-shadow: 0 4px 0 #b3860c; }
+  .tag { font-size: 13px; margin: 0; opacity: 0.95; max-width: 340px; line-height: 1.5; }
+  .how { font-size: 12px; line-height: 1.6; opacity: 0.88; max-width: 330px; margin: 4px 0 0; text-align: left; }
+  .how b { color: var(--mustard); }
+  .btn { font: 800 15px var(--mono); letter-spacing: 0.05em; color: var(--ink); background: var(--mustard); border: 0; border-radius: 12px; padding: 13px 20px; cursor: pointer; min-width: 220px; box-shadow: 0 4px 0 #b3860c; }
   .btn.alt { background: var(--cream); box-shadow: 0 4px 0 #b9a98a; }
+  .btn.bad { background: #ff5a4e; color: #fff; box-shadow: 0 4px 0 #9c1b14; }
   .btn small { display: block; font-size: 11px; opacity: 0.7; margin-top: 2px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .row .btn { min-width: 140px; }
   .btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
   .best { font-size: 12px; opacity: 0.8; margin: 0; min-height: 1em; }
-  .big { font: 400 clamp(40px, 12vw, 60px) Bungee, var(--mono); color: var(--mustard); margin: 0; }
-  .stat { font-size: 13px; margin: 0; line-height: 1.7; }
-  .grid { font-size: 22px; letter-spacing: 2px; margin: 4px 0; word-break: break-all; max-width: 340px; }
-  .line { font-size: 13px; font-style: italic; opacity: 0.9; margin: 0; max-width: 320px; }
-  .note { font-size: 12px; min-height: 1em; margin: 0; color: var(--mustard); }
-  .chip { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4; font: 800 11px var(--mono); letter-spacing: 0.08em; color: var(--cream); text-decoration: none;
-    background: rgba(42, 15, 10, 0.75); border: 1px solid rgba(255, 244, 220, 0.3); border-radius: 10px; padding: 8px 11px; cursor: pointer; }
-  #back { left: max(12px, env(safe-area-inset-left, 0px)); }
-  #snd { right: max(12px, env(safe-area-inset-right, 0px)); }
+  .big { font: 400 clamp(36px, 11vw, 56px) Bungee, var(--mono); color: var(--mustard); margin: 0; line-height: 1.05; }
+  .stat { font-size: 13px; margin: 0; line-height: 1.7; max-width: 340px; }
+  .line { font-size: 14px; margin: 0; max-width: 320px; line-height: 1.5; }
+  .note { font-size: 12px; min-height: 1em; margin: 0; color: var(--mustard); white-space: pre-line; }
+  .who { width: 120px; height: 120px; }
+  .chip { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 4; font: 800 10px var(--mono); letter-spacing: 0.08em; color: var(--cream); text-decoration: none;
+    background: rgba(42, 15, 10, 0.75); border: 1px solid rgba(255, 244, 220, 0.3); border-radius: 9px; padding: 6px 9px; cursor: pointer; }
+  #back { left: max(10px, env(safe-area-inset-left, 0px)); }
+  #snd { right: max(10px, env(safe-area-inset-right, 0px)); }
+  body.playing .chip { display: none; }
   </style>
 </head>
 <body>
-  <canvas id="cv" aria-label="Burger DeFi. Tap, click or press space to drop the swinging ingredient."></canvas>
+  <canvas id="cv" aria-label="Burger DeFi. Tap grill spots to cook, hold the phone button to check your coin."></canvas>
   <a id="back" class="chip" href="../">&larr; ARCADE</a>
   <button id="snd" class="chip" aria-label="Sound on">SOUND ON</button>
 
   <section id="title" class="panel">
     <p class="tag">NOW HIRING: EX-TRADERS</p>
     <h1 class="logo">BURGER<br><span>DeFi</span></h1>
-    <p class="tag">Got liquidated? Grab a hat.</p>
-    <button id="b-daily" class="btn">DAILY SHIFT <small id="t-day"></small></button>
-    <button id="b-practice" class="btn alt">PRACTICE SHIFT</button>
-    <p class="how">Tap to drop the swinging ingredient. Stack it straight or it topples.<br>Then put the fries in the bag.<br>Survive the lunch rush and the dinner rush.</p>
+    <p class="tag">Your savings are in <b id="t-coin">$HASHBROWN</b>. Flip burgers until it moons, then quit your job.</p>
+    <button id="b-daily" class="btn">DAILY RUN <small id="t-day"></small></button>
+    <button id="b-practice" class="btn alt">PRACTICE RUN</button>
+    <div class="how">
+      <b>Grill:</b> tap an empty spot to drop a patty, tap it to flip, tap it again to bag it. Don't let it burn.<br>
+      <b>Phone:</b> hold it to see your coin. The grill keeps cooking, and don't let the manager catch you.<br>
+      <b>Ask:</b> a coworker tells you what your coin is worth. Some of them lie.<br>
+      <b>Quit:</b> throw your hat when your coin hits <span id="t-goal">$40,000</span>. It has to hold for a week.
+    </div>
     <p id="t-best" class="best"></p>
   </section>
 
-  <section id="over" class="panel" hidden>
-    <p id="o-mode" class="tag"></p>
-    <p class="tag">SHIFT OVER · YOU EARNED</p>
-    <p id="o-tips" class="big">$0</p>
-    <p id="o-stats" class="stat"></p>
-    <p id="o-grid" class="grid"></p>
-    <p id="o-line" class="line"></p>
-    <p id="o-best" class="best"></p>
-    <button id="b-share" class="btn">COPY SHARE LINE</button>
-    <button id="b-again" class="btn alt">CLOCK IN AGAIN</button>
-    <p id="o-note" class="note" aria-live="polite"></p>
+  <section id="card" class="panel" hidden>
+    <canvas id="who" class="who" width="240" height="240" aria-hidden="true"></canvas>
+    <p id="c-pre" class="tag"></p>
+    <p id="c-big" class="big"></p>
+    <p id="c-line" class="line"></p>
+    <p id="c-stat" class="stat"></p>
+    <div id="c-btns" class="row"></div>
+    <p id="c-note" class="note" aria-live="polite"></p>
   </section>
 
 <script>
 (function () {
   'use strict';
-  // ---------- setup ----------
-  var W = 360, H = 640;                       // logical size; the canvas scales to fit
+  // ---------- canvas ----------
+  var W = 360, H = 640;
   var cv = document.getElementById('cv'), cx = cv.getContext('2d');
-  var scale = 1, offX = 0, offY = 0;
+  var scale = 1, offX = 0, offY = 0, dpr = 1;
   function resize() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
     var w = window.innerWidth, h = window.innerHeight;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     scale = Math.min(w / W, h / H) * dpr;
     offX = (cv.width - W * scale) / 2; offY = (cv.height - H * scale) / 2;
   }
   window.addEventListener('resize', resize); resize();
+  function $(id) { return document.getElementById(id); }
 
-  var SHIFT = 180;                            // seconds, 9 AM to 9 PM
-  var EPOCH = Date.UTC(2026, 11, 14);         // Daily Shift #1 (move to launch day)
-  var dayNo = Math.floor((Date.now() - EPOCH) / 86400000) + 1;
+  // ---------- rules ----------
+  var START_USD = 10000, GOAL = 40000, MAX_SHIFTS = 20, SHIFT_S = 30, MDP_SHIFT_S = 40, PAY = 15;
+  var COOK = 2.6, BURN = 3.4;
+  var EPOCH = Date.UTC(2026, 11, 29);                       // Daily Run #1 (move to launch day)
+  var dayNo = Math.max(1, Math.floor((Date.now() - EPOCH) / 86400000) + 1);
   var dayKey = new Date().toISOString().slice(0, 10);
+  var weekNo = Math.floor((Date.now() - EPOCH) / (7 * 86400000));
+  // Made-up coins, one a week. Before adding a name, check CoinGecko that no real coin uses it.
+  var COINS = ['HASHBROWN', 'GREASE', 'NUGGIES', 'SOGGY', 'DEEPFRY', 'EXTRAPICKLES', 'SIDEOFRANCH', 'ONIONRUG', 'FRYDAY', 'COUPON'];
+  var weekCoin = COINS[((weekNo % COINS.length) + COINS.length) % COINS.length];
 
-  function rng(seed) {                        // mulberry32
+  function rng(seed) {
     var a = 0; for (var i = 0; i < seed.length; i++) a = (Math.imul(a ^ seed.charCodeAt(i), 2654435761) + i) | 0;
     return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-
-  // ---------- ingredients ----------
-  var ING = {
-    bun:     { w: 96, h: 16, c: '#e0a050', d: '#b87428', name: 'bottom bun' },
-    top:     { w: 98, h: 26, c: '#e8a957', d: '#b87428', name: 'top bun' },
-    patty:   { w: 92, h: 15, c: '#6b3a1e', d: '#4a2410', name: 'patty' },
-    cheese:  { w: 100, h: 7, c: '#ffcf33', d: '#e0a800', name: 'cheese' },
-    lettuce: { w: 102, h: 9, c: '#5fc04a', d: '#3a8f2a', name: 'lettuce' },
-    tomato:  { w: 84, h: 9, c: '#e8392f', d: '#a81e17', name: 'tomato' },
-    bacon:   { w: 96, h: 7, c: '#d4524a', d: '#f3b6a0', name: 'bacon' },
-    onion:   { w: 80, h: 7, c: '#efe6f4', d: '#9a6cb0', name: 'onion' },
-    pickle:  { w: 76, h: 6, c: '#7ea33a', d: '#4f6e1c', name: 'pickles' }
-  };
-  var FILL = ['cheese', 'lettuce', 'tomato', 'bacon', 'onion', 'pickle'];
-
-  // ---------- the day's customers ----------
-  var SKIN = ['#f1c7a0', '#e0a77a', '#c68654', '#8d5a36', '#5c3a22', '#f6d8bd'];
-  var HAIR = ['#2b1a10', '#6b3f1d', '#c9a04a', '#111', '#a33a1a', '#888', '#e8d6a0'];
-  var SHIRT = ['#2e6fd6', '#2aa876', '#d6862e', '#7a4fd6', '#444', '#c23b6b', '#1c8aa3'];
-  var HAPPY = ['Thanks!', 'Perfect!', 'Love it.', 'Nice!', 'Yum.', 'Wow, fast!'];
-  var MAD = ['Forget it.', 'I have a train!', 'Unbelievable.', 'Never again.', 'Ugh.'];
-  var LOSS = ['"I was early, not wrong."', '"It\'s not a loss until I sell."', '"Number go up. Eventually."', '"Should have taken profit."', '"Next cycle, for sure."', '"At least the fries are stable."'];
-
-  // Rush curve: how many seconds between customers at shift time t (0..180).
-  function gap(t) {
-    var h = 9 + t / 15;                       // clock hour
-    if (h >= 11.5 && h < 13.5) return 4.2;    // lunch rush
-    if (h >= 17 && h < 19.5) return 3.4;      // dinner rush
-    if (h >= 19.5) return 6.5;
-    return 8.5;
-  }
-  function rushAt(t) { var h = 9 + t / 15; return (h >= 11.5 && h < 13.5) ? 'LUNCH RUSH' : (h >= 17 && h < 19.5) ? 'DINNER RUSH' : ''; }
-
-  function makeDay(seed) {
-    var r = rng(seed), list = [], t = 2, n = 0, mevDue = 40 + r() * 30;
-    while (t < SHIFT - 6) {
-      var rush = rushAt(t), mev = t >= mevDue;
-      if (mev) mevDue = t + 45 + r() * 30;
-      var nf = mev ? 7 + Math.floor(r() * 3) : 1 + Math.floor(r() * (rush ? 3 : 2.4)) + (t > 100 ? 1 : 0);
-      var layers = ['bun'];
-      for (var i = 0; i < nf; i++) layers.push(i % 2 === 0 || r() < 0.35 ? (r() < 0.6 || mev ? 'patty' : FILL[Math.floor(r() * FILL.length)]) : FILL[Math.floor(r() * FILL.length)]);
-      if (layers[1] !== 'patty') layers[1] = 'patty';
-      layers.push('top');
-      list.push({
-        at: t, layers: layers, fries: mev || r() < 0.55, mev: mev, id: n++,
-        patience: (mev ? 34 : 18 + layers.length * 2.2) * (rush ? 0.85 : 1),
-        skin: SKIN[Math.floor(r() * SKIN.length)], hair: HAIR[Math.floor(r() * HAIR.length)], shirt: SHIRT[Math.floor(r() * SHIRT.length)],
-        style: Math.floor(r() * 4), glasses: r() < 0.25
-      });
-      t += gap(t) * (0.7 + r() * 0.6);
+  // A meme coin's daily closes: runs of pumps, moons, chop, bleeds and dumps.
+  function makeChart(seed, days) {
+    var r = rng(seed), p = [1], lp = 0, regime = 'chop', left = 0;
+    var RG = { pump: [0.16, 0.10], moon: [0.32, 0.15], chop: [0, 0.09], bleed: [-0.05, 0.05], dump: [-0.22, 0.12] };
+    for (var d = 1; d < days; d++) {
+      if (left <= 0) {
+        var x = r(); regime = x < 0.34 ? 'pump' : x < 0.46 ? 'moon' : x < 0.66 ? 'chop' : x < 0.84 ? 'bleed' : 'dump'; left = 2 + Math.floor(r() * 5);
+        if (lp > 2.3 && r() < 0.6) regime = 'dump'; if (lp < -1.2 && r() < 0.5) regime = 'pump';
+      }
+      left--; var g = RG[regime], z = (r() + r() + r() - 1.5) * 1.4; lp += g[0] + g[1] * z; p.push(Math.exp(lp));
     }
-    return list;
+    return p;
   }
+
+  // ---------- coworkers (made-up, normal people) ----------
+  var CREW = [
+    { id: 'rick', name: 'Rick', job: 'the manager', skin: '#f1c7a0', hair: '#5a3a1e', shirt: '#2b3a67', tie: true, stache: true,
+      fu: 'Rick turns purple. "You\'ll be back."', cool: 'Rick blinks. "...Thanks? Clean the fryer first."' },
+    { id: 'tina', name: 'Tina', job: 'cashier, always nice', skin: '#8d5a36', hair: '#1a1008', shirt: '#d7262b', bun: true,
+      fu: 'Tina looks hurt. "I always told you the real price..."', cool: 'Tina hugs you. "Go get \'em!"' },
+    { id: 'kyle', name: 'Kyle', job: 'steals your fries', skin: '#f6d8bd', hair: '#c9a04a', shirt: '#d7262b', cap: true,
+      fu: 'Kyle, mouth full of your fries: "Rude."', cool: 'Kyle salutes with a fry. "Legend."' },
+    { id: 'doug', name: 'Doug', job: 'thinks everything is going to zero', skin: '#e0a77a', hair: '#888', shirt: '#d7262b', glasses: true,
+      fu: 'Doug: "Enjoy it while it lasts. It\'s all going to zero."', cool: 'Doug: "Cool? Nothing is cool. Everything ends." He smiles a little.' },
+    { id: 'jess', name: 'Jess', job: 'drive-thru, very cute', skin: '#c68654', hair: '#2b1a10', shirt: '#d7262b', pony: true,
+      fu: 'Jess rolls her eyes and puts the headset back on.', cool: 'Jess writes her number on a napkin. "Call me when you\'re rich."' }
+  ];
+  function crew(id) { for (var i = 0; i < CREW.length; i++) if (CREW[i].id === id) return CREW[i]; }
 
   // ---------- sound (all code-made) ----------
   var ac = null, muted = false;
   try { muted = localStorage.getItem('pof-bd-mute') === '1'; } catch (e) {}
-  var sndBtn = document.getElementById('snd');
+  var sndBtn = $('snd');
   function sndLabel() { sndBtn.textContent = muted ? 'SOUND OFF' : 'SOUND ON'; sndBtn.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
   sndLabel();
-  sndBtn.addEventListener('click', function (e) { e.stopPropagation(); muted = !muted; sndLabel(); try { localStorage.setItem('pof-bd-mute', muted ? '1' : '0'); } catch (e2) {} });
+  sndBtn.addEventListener('click', function () { muted = !muted; sndLabel(); try { localStorage.setItem('pof-bd-mute', muted ? '1' : '0'); } catch (e) {} });
   function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
   function tone(f, dur, type, vol, slide, delay) {
     if (muted) return; var a = audio(); if (!a) return;
     var t0 = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
     o.type = type || 'square'; o.frequency.setValueAtTime(f, t0);
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
-    g.gain.setValueAtTime(vol || 0.12, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    g.gain.setValueAtTime(vol || 0.1, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
   }
+  function noise(dur, vol, hp) {
+    if (muted) return; var a = audio(); if (!a) return;
+    var n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = hp || 2000; g.gain.value = vol || 0.08;
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start();
+  }
   var SFX = {
-    drop: function () { tone(180, 0.09, 'triangle', 0.2, 90); },
-    perfect: function () { tone(880, 0.08, 'square', 0.08); tone(1320, 0.12, 'square', 0.08, 0, 0.07); },
-    miss: function () { tone(300, 0.35, 'sawtooth', 0.08, 60); },
-    topple: function () { tone(220, 0.6, 'sawtooth', 0.1, 40); tone(160, 0.6, 'square', 0.06, 30, 0.1); },
-    ching: function () { tone(1568, 0.07, 'square', 0.07); tone(2093, 0.25, 'square', 0.07, 0, 0.06); },
-    bell: function () { tone(1046, 0.6, 'sine', 0.18); tone(1046, 0.6, 'sine', 0.18, 0, 0.35); },
-    siren: function () { for (var i = 0; i < 3; i++) { tone(600, 0.32, 'sawtooth', 0.07, 1100, i * 0.62); tone(1100, 0.3, 'sawtooth', 0.07, 600, i * 0.62 + 0.31); } },
-    fries: function () { tone(523, 0.08, 'square', 0.08); tone(659, 0.08, 'square', 0.08, 0, 0.08); tone(784, 0.16, 'square', 0.08, 0, 0.16); },
-    walk: function () { tone(392, 0.2, 'triangle', 0.1, 330); tone(311, 0.35, 'triangle', 0.1, 262, 0.2); }
+    sizzle: function () { noise(0.35, 0.06, 3000); },
+    flip: function () { tone(520, 0.06, 'triangle', 0.14, 780); noise(0.2, 0.04, 3000); },
+    bag: function () { noise(0.12, 0.08, 800); tone(660, 0.05, 'square', 0.05, 0, 0.05); },
+    ching: function () { tone(1568, 0.07, 'square', 0.06); tone(2093, 0.22, 'square', 0.06, 0, 0.06); },
+    burn: function () { tone(200, 0.4, 'sawtooth', 0.06, 90); },
+    buzz: function () { tone(90, 0.12, 'square', 0.08); tone(90, 0.12, 'square', 0.08, 0, 0.18); },
+    caught: function () { tone(330, 0.15, 'square', 0.09); tone(247, 0.3, 'square', 0.09, 0, 0.15); },
+    walk: function () { tone(392, 0.2, 'triangle', 0.09, 330); tone(311, 0.3, 'triangle', 0.09, 262, 0.2); },
+    bleep: function () { tone(1000, 0.45, 'sine', 0.14); },
+    cool: function () { tone(523, 0.08, 'square', 0.07); tone(659, 0.08, 'square', 0.07, 0, 0.08); tone(784, 0.16, 'square', 0.07, 0, 0.16); },
+    bell: function () { tone(1046, 0.5, 'sine', 0.14); },
+    sad: function () { tone(392, 0.4, 'sawtooth', 0.07, 370); tone(349, 0.4, 'sawtooth', 0.07, 330, 0.4); tone(330, 0.9, 'sawtooth', 0.07, 250, 0.8); }
   };
 
-  // ---------- game state ----------
-  var S = null, mode = 'title';
-  function newShift(daily) {
-    var seed = daily ? 'bd-' + dayKey : 'bd-p-' + Date.now();
-    S = {
-      daily: daily, day: makeDay(seed), next: 0, t: 0, queue: [], cur: null,
-      stack: [], swing: 0, falling: null, phase: 'stack', crane: 0, fries: null,
-      tips: 0, streak: 0, best: 0, served: 0, perfect: 0, walked: 0, toppled: 0, grid: [],
-      fx: [], banner: null, shake: 0, alarm: 0, lastRush: '', sway: 0, swayV: 0, slide: null
+  // ---------- state ----------
+  var R = null, mode = 'title';    // title | play | card
+  function newRun(daily) {
+    var seed = daily ? 'bd2-' + dayKey : 'bd2-p-' + Date.now() + Math.random();
+    var coin = daily ? weekCoin : COINS[Math.floor(Math.random() * COINS.length)];
+    var p0 = 0.0042 * (0.5 + rng(seed)() * 2);
+    R = {
+      daily: daily, seed: seed, r: rng(seed + '-game'), coin: coin, p0: p0, chart: makeChart(seed + '-chart', 120),
+      day: 0, shift: 1, shiftT: 0, coins: START_USD / p0, spent: START_USD, pay: 0, payShift: 0, meter: 70,
+      known: { v: START_USD, src: 'you', ago: 0 }, mdp: false, mdpOffered: false, quits: 0, back: false,
+      told: {}, grill: [null, null, null, null], orders: [], orderT: 2, served: 0, burnt: 0, walkouts: 0, caught: 0,
+      phone: 0, phoneHeld: false, phoneHold: 0, rick: null, rickT: 6, bubble: null, fx: [], askCool: 0, kyleCough: 0,
+      quitShift: 0, result: null
     };
-    mode = 'intro'; S.introT = 0;
   }
-
-  function startOrder() {
-    S.cur = S.queue.length ? S.queue[0] : null;
-    S.stack = []; S.phase = 'stack'; S.layer = 0; S.acc = []; S.sway = 0; S.swayV = 0;
-    if (S.cur && S.cur.mev && !S.cur.alarmed) { S.cur.alarmed = true; }
+  function price(dayFloat) {                 // price at a moment inside a day (shift), smooth and wiggly
+    var d = Math.floor(dayFloat), f = dayFloat - d, a = R.chart[d] || R.chart[R.chart.length - 1], b = R.chart[d + 1] || a;
+    var wig = 1 + 0.025 * Math.sin(dayFloat * 37.1) + 0.015 * Math.sin(dayFloat * 91.7);
+    return R.p0 * (a + (b - a) * f) * wig;
   }
-  function nextIng() { return S.cur ? S.cur.layers[S.layer] : null; }
-  function stackTopX() { return S.stack.length ? S.stack[S.stack.length - 1].x : 0; }
-  function stackTopY() { var y = PLATE_Y; for (var i = 0; i < S.stack.length; i++) y -= ING[S.stack[i].k].h; return y; }
-  var PLATE_Y = 566, CENTER = 150, CRANE_Y = 226, BAG_X = 290;
+  function shiftLen() { return R.mdp ? MDP_SHIFT_S : SHIFT_S; }
+  function nowDay() { return R.day + R.shiftT / shiftLen(); }
+  function value() { return R.coins * price(nowDay()); }
+  function money(v) { return '$' + Math.round(v).toLocaleString('en-US'); }
+  function fmtP(p) { return p < 0.01 ? '$' + p.toFixed(6) : '$' + p.toFixed(4); }
+  function fmtCoins(c) { return c >= 1e6 ? (c / 1e6).toFixed(2) + 'M' : Math.round(c).toLocaleString('en-US'); }
 
-  function swingSpeed() {
-    var base = 2.3 + S.t / SHIFT * 0.9;
-    if (rushAt(S.t)) base *= 1.18;
-    if (S.cur && S.cur.mev) base *= 1.08;
-    return base;
+  // ---------- the grill ----------
+  var SLOTS = [{ x: 62, y: 476 }, { x: 141, y: 476 }, { x: 220, y: 476 }, { x: 299, y: 476 }];
+  function tapGrill(i) {
+    var s = R.grill[i];
+    if (!s) { R.grill[i] = { side: 1, t: 0 }; SFX.sizzle(); return; }
+    if (s.burnt) { R.grill[i] = null; R.burnt++; bump(-4, 'Burnt one in the trash'); return; }
+    if (s.t < COOK) { pop('Not yet', SLOTS[i].x - 24, SLOTS[i].y - 46, '#2a0f0a', 13); return; }
+    if (s.side === 1) { s.side = 2; s.t = 0; SFX.flip(); return; }
+    var o = R.orders[0];
+    if (!o) { pop('No orders', SLOTS[i].x - 34, SLOTS[i].y - 46, '#2a0f0a', 13); return; }
+    R.grill[i] = null; o.made++; SFX.bag();
+    if (o.made >= o.n) serve(o);
   }
-  function craneX() { return S.phase === 'fries' ? 250 + Math.sin(S.swing) * 75 : CENTER + Math.sin(S.swing) * 105; }
-
-  function popText(txt, x, y, col, size) { S.fx.push({ txt: txt, x: x, y: y, col: col || '#fff4dc', size: size || 18, life: 1.1 }); }
-
-  function tap() {
-    if (mode === 'intro') { mode = 'play'; audio(); return; }
-    if (mode !== 'play' || !S.cur || S.falling || S.slide) return;
-    audio();
-    if (S.phase === 'stack') S.falling = { k: nextIng(), x: craneX() - CENTER, y: CRANE_Y + 20, v: 0 };
-    else if (S.phase === 'fries') S.falling = { k: 'fries', x: craneX(), y: CRANE_Y + 20, v: 0 };
+  function serve(o) {
+    var pay = o.n * PAY * (R.mdp ? 1.6 : 1);
+    R.pay += pay; R.payShift += pay; R.served++;
+    bump(o.left / o.pat > 0.5 ? 4 : 2);
+    R.orders.shift(); SFX.ching(); pop('+' + money(pay), 160, 64, '#2aa876', 18);
   }
+  function bump(d, why) { R.meter = Math.max(0, Math.min(100, R.meter + d)); if (why) pop(why, 24, 420, d < 0 ? '#d7262b' : '#2aa876', 13); }
+  function pop(txt, x, y, col, size) { R.fx.push({ txt: txt, x: x, y: y, col: col, size: size || 16, life: 1.3 }); }
+  function say(who, txt, t) { R.bubble = { who: who, txt: txt, t: t || 2.6 }; }
 
-  function land(f) {
-    if (f.k === 'fries') {
-      var off = Math.abs(f.x - BAG_X);
-      if (off < 24) { S.tips += 2 * (1 + Math.min(S.streak, 8) * 0.1); popText('FRIES IN THE BAG!', BAG_X - 40, 430, '#ffc72c', 20); SFX.fries(); S.cur.friesOk = true; }
-      else { popText('Fries on the floor', BAG_X - 30, 440, '#ff8a80', 15); SFX.miss(); S.cur.friesOk = false; S.spill = { x: f.x, t: 1 }; }
-      finishOrder(true);
-      return;
-    }
-    var ing = ING[f.k], top = S.stack.length ? ING[S.stack[S.stack.length - 1].k] : ING.bun;
-    var tx = S.stack.length ? stackTopX() : 0, off = f.x - tx;
-    var limit = S.stack.length ? (Math.min(ing.w, top.w) / 2) * 0.85 : 44;   // first bun must land on the plate
-    if (Math.abs(off) > limit) {                     // slid off: lose it, try that layer again
-      SFX.miss(); popText('MISS', CENTER + f.x - 18, stackTopY() - 10, '#ff8a80', 18);
-      S.drops = S.drops || []; S.drops.push({ k: f.k, x: CENTER + f.x, y: stackTopY(), v: -120, vx: off > 0 ? 160 : -160, r: 0 });
-      S.acc.push(0); S.streak = 0; S.swayV += off > 0 ? 2 : -2;
-      return;
-    }
-    var x = f.x, acc;
-    if (Math.abs(off) < 4) { x = tx; acc = 1; SFX.perfect(); popText('PERFECT', CENTER + x - 34, stackTopY() - 18, '#ffc72c', 17); }
-    else { acc = 1 - Math.abs(off) / limit; SFX.drop(); }
-    S.acc.push(acc);
-    S.stack.push({ k: f.k, x: x });
-    S.swayV += off * 0.06;
-    // Topple: the stack's center of weight drifts too far from the bottom bun.
-    var com = 0, m = 0; for (var i = 1; i < S.stack.length; i++) { var w = ING[S.stack[i].k].w; com += S.stack[i].x * w; m += w; }
-    if (m && Math.abs(com / m - S.stack[0].x) > 30) { topple(); return; }
-    S.layer++;
-    if (S.layer >= S.cur.layers.length) {
-      if (S.cur.fries) { S.phase = 'fries'; S.swing = Math.PI / 2 * (Math.random() < 0.5 ? 1 : -1); }
-      else finishOrder(false);
-    }
-  }
-
-  function topple() {
-    SFX.topple(); S.shake = 0.5; S.toppled++; S.streak = 0;
-    popText('TOPPLED!', CENTER - 48, 380, '#ff5a4e', 26);
-    S.drops = S.drops || [];
-    S.stack.forEach(function (l, i) { S.drops.push({ k: l.k, x: CENTER + l.x, y: PLATE_Y - i * 12, v: -200 - i * 20, vx: (Math.random() - 0.5) * 340, r: 0 }); });
-    S.stack = []; S.layer = 0; S.acc = [];
-    popText('Start it over', CENTER - 50, 410, '#fff4dc', 14);
-  }
-
-  function finishOrder(withFries) {
-    var o = S.cur, n = S.acc.length ? S.acc.reduce(function (a, b) { return a + b; }, 0) / S.acc.length : 0;
-    var perfect = n > 0.9 && (!o.fries || o.friesOk);
-    var base = (o.mev ? 30 : 0) + o.layers.length * 1.5;
-    var speed = Math.max(0, o.left / o.patience);
-    var tip = base * (0.4 + 0.6 * n) * (0.7 + 0.6 * speed) * (1 + Math.min(S.streak, 8) * 0.1);
-    tip = Math.round(tip * 100) / 100;
-    S.tips += tip; S.served++;
-    if (perfect) { S.perfect++; S.streak++; S.best = Math.max(S.best, S.streak); } else if (n < 0.6) S.streak = 0;
-    S.grid.push(o.mev ? (perfect ? '🥪' : '🍔') : perfect ? '⭐' : '🍔');
-    SFX.ching(); popText('+$' + tip.toFixed(2), 40, 300, '#7dff9a', 22);
-    o.say = HAPPY[o.id % HAPPY.length]; o.sayT = 1.6; o.done = true;
-    S.slide = { stack: S.stack.slice(), t: 0, fries: withFries };
-    S.queue.shift(); S.leaving = S.leaving || []; S.leaving.push(o);
-    S.cur = null; S.stack = [];
-  }
-
-  function walkout(o) {
-    S.walked++; S.streak = 0; S.grid.push('💀'); SFX.walk();
-    o.say = MAD[o.id % MAD.length]; o.sayT = 1.6; o.mad = true;
-    S.leaving = S.leaving || []; S.leaving.push(o);
-    var i = S.queue.indexOf(o); S.queue.splice(i, 1);
-    if (S.cur === o) { S.cur = null; S.stack = []; S.falling = null; popText('WALKED OUT', CENTER - 56, 400, '#ff5a4e', 20); }
+  // ---------- phone and asking ----------
+  function readPhone() { R.known = { v: value(), src: 'you', ago: 0 }; }
+  function ask() {
+    if (R.askCool > 0 || mode !== 'play') return;
+    R.askCool = 3;
+    var pool = ['tina', 'kyle', 'doug', 'jess', 'rick'], who = pool[Math.floor(R.r() * (R.r() < 0.15 ? 5 : 4))];
+    if (R.back && R.told[who] === 'fu') { say(who, 'Ask one of your COOL friends.'); return; }
+    if (who === 'rick') { say('rick', 'Price of WHAT? Get back to work.'); bump(-4); SFX.caught(); return; }
+    var v = value(), err;
+    if (R.back && R.told[who] === 'cool') err = 1 + (R.r() - 0.5) * 0.04;
+    else if (who === 'tina') err = 1 + (R.r() - 0.5) * 0.06;
+    else if (who === 'jess') err = 1 + (R.r() - 0.5) * 0.3;
+    else if (who === 'kyle') err = 0.4 + R.r() * 1.6;
+    else err = 0.15 + R.r() * 0.3;                       // Doug
+    var guess = v * err, lines = {
+      tina: 'Your coins are worth about ' + money(guess) + '.',
+      jess: 'I think like ' + money(guess) + '? Maybe?',
+      kyle: 'Bro you\'re at ' + money(guess) + '. Trust me. Can I have a fry?',
+      doug: money(guess) + '. And falling. It\'s all going to zero, man.'
+    };
+    say(who, lines[who]); R.known = { v: guess, src: crew(who).name, ago: 0 };
   }
 
   // ---------- update ----------
   function update(dt) {
-    if (mode === 'intro') { S.introT += dt; if (S.introT > 3.2) mode = 'play'; return; }
     if (mode !== 'play') return;
-    S.t += dt;
-    // Customers arrive (up to 4 in line).
-    while (S.next < S.day.length && S.day[S.next].at <= S.t) {
-      var c = S.day[S.next++];
-      if (S.queue.length < 4) { c.left = c.patience; S.queue.push(c); if (c.mev) { S.alarm = 2.6; S.banner = { txt: 'MEV SANDWICH INCOMING', t: 2.6, col: '#ff2b2b' }; SFX.siren(); } }
-      else { S.walked++; S.grid.push('💀'); }
+    R.shiftT += dt; R.known.ago += dt;
+    if (R.askCool > 0) R.askCool -= dt;
+    R.phone += ((R.phoneHeld ? 1 : 0) - R.phone) * Math.min(1, dt * 12);
+    if (R.phoneHeld) { R.phoneHold += dt; if (R.phone > 0.6) readPhone(); if (R.phoneHold > 4 && R.kyleCough <= 0) { say('kyle', '*cough* MANAGER *cough*'); R.kyleCough = 8; } }
+    else R.phoneHold = 0;
+    if (R.kyleCough > 0) R.kyleCough -= dt;
+    // the manager walks past now and then
+    R.rickT -= dt;
+    if (!R.rick && R.rickT <= 0) { R.rick = R.r() < 0.5 ? { x: -40, dir: 1, seen: false } : { x: W + 40, dir: -1, seen: false }; }
+    if (R.rick) {
+      R.rick.x += R.rick.dir * 70 * dt;
+      if (!R.rick.seen && R.rick.x > 70 && R.rick.x < W - 70 && R.phone > 0.5) {
+        R.rick.seen = true; R.caught++; SFX.caught();
+        var grudge = R.back && R.told.rick === 'fu';
+        bump(R.mdp ? -20 : grudge ? -18 : -10);
+        say('rick', R.mdp ? 'On your phone? A MANAGER? Unbelievable.' : grudge ? 'Back for five minutes and already on the phone.' : 'PHONE. AWAY.');
+      }
+      if (R.rick.x < -60 || R.rick.x > W + 60) { R.rick = null; R.rickT = (R.mdp ? 5 : 8) + R.r() * 8; }
     }
-    var r = rushAt(S.t);
-    if (r && r !== S.lastRush) { S.banner = { txt: r + '!', t: 2.2, col: '#ffc72c' }; SFX.bell(); }
-    S.lastRush = r;
-    S.queue.slice().forEach(function (o) { o.left -= dt * (o === S.cur ? 0.8 : 1); if (o.left <= 0) walkout(o); });
-    if (!S.cur && S.queue.length && !S.slide) startOrder();
-    if (S.cur) S.swing += dt * swingSpeed();
-    // Falling ingredient.
-    if (S.falling) {
-      var f = S.falling; f.v += 2600 * dt; f.y += f.v * dt;
-      var targetY = f.k === 'fries' ? 470 : stackTopY() - ING[f.k].h;
-      if (f.y >= targetY) { S.falling = null; land(f); }
+    // orders
+    R.orderT -= dt;
+    if (R.orderT <= 0) {
+      var n = 1 + Math.floor(R.r() * (R.shift > 6 ? 3 : 2.3)), pat = (10 + n * 6) * (R.mdp ? 0.85 : 1);
+      if (R.orders.length >= 5) { R.walkouts++; bump(-12, 'Line out the door'); }
+      else R.orders.push({ n: n, made: 0, pat: pat, left: pat });
+      R.orderT = (6.8 - Math.min(2.4, R.shift * 0.16)) * (R.mdp ? 0.8 : 1) * (0.7 + R.r() * 0.6);
     }
-    // Stack sway (a damped spring), tossed by off-center drops.
-    S.swayV += -S.sway * 60 * dt; S.swayV *= Math.pow(0.04, dt); S.sway += S.swayV * dt;
-    (S.drops || []).forEach(function (d) { d.v += 1400 * dt; d.y += d.v * dt; d.x += d.vx * dt; d.r += d.vx * dt * 0.02; });
-    S.drops = (S.drops || []).filter(function (d) { return d.y < H + 60; });
-    if (S.slide) { S.slide.t += dt * 1.8; if (S.slide.t >= 1) S.slide = null; }
-    (S.leaving || []).forEach(function (o) { o.sayT -= dt; });
-    S.leaving = (S.leaving || []).filter(function (o) { return o.sayT > 0; });
-    S.fx.forEach(function (p) { p.life -= dt; p.y -= 30 * dt; });
-    S.fx = S.fx.filter(function (p) { return p.life > 0; });
-    if (S.banner) { S.banner.t -= dt; if (S.banner.t <= 0) S.banner = null; }
-    if (S.alarm > 0) S.alarm -= dt;
-    if (S.shake > 0) S.shake -= dt;
-    if (S.spill) { S.spill.t -= dt * 0.7; if (S.spill.t <= 0) S.spill = null; }
-    if (S.t >= SHIFT) endShift();
+    for (var i = R.orders.length - 1; i >= 0; i--) {
+      var o = R.orders[i]; o.left -= dt;
+      if (o.left <= 0) { R.orders.splice(i, 1); R.walkouts++; bump(-12, 'Customer walked out'); SFX.walk(); }
+    }
+    R.grill.forEach(function (s) { if (!s) return; s.t += dt; if (!s.burnt && s.t > COOK + BURN) { s.burnt = true; SFX.burn(); bump(-5, 'Burnt!'); } });
+    R.fx.forEach(function (p) { p.life -= dt; p.y -= 24 * dt; }); R.fx = R.fx.filter(function (p) { return p.life > 0; });
+    if (R.bubble) { R.bubble.t -= dt; if (R.bubble.t <= 0) R.bubble = null; }
+    if (R.meter <= 0) { SFX.sad(); return ending('fired'); }
+    if (R.shiftT >= shiftLen()) endShift();
+  }
+
+  function endShift() {
+    var pay = R.payShift, bought = pay / price(R.day + 1);
+    R.coins += bought; R.spent += pay; R.payShift = 0;
+    R.day++; R.shift++; R.shiftT = 0; clearFloor();
+    if (R.shift > MAX_SHIFTS) return ending('career');
+    var b = [{ txt: 'NEXT SHIFT', fn: resume }], offer = false;
+    var line = 'Your paycheck of ' + money(pay) + ' bought ' + fmtCoins(bought) + ' $' + R.coin + '.';
+    if (!R.mdp && !R.mdpOffered && R.shift > 3 && R.meter >= 85) {
+      R.mdpOffered = offer = true;
+      line += '\n\nRick: "You\'re a hard worker. Want to join the Manager Development Program? More pay. Longer shifts. And I\'ll be watching you."';
+      b = [{ txt: 'JOIN THE PROGRAM', fn: function () { R.mdp = true; resume(); } }, { txt: 'NO THANKS', alt: true, fn: resume }];
+    }
+    card({ who: offer ? 'rick' : null, pre: 'SHIFT ' + (R.shift - 1) + ' DONE', big: money(pay), line: line,
+      stat: 'Work meter ' + Math.round(R.meter) + '% · ' + (R.mdp ? 'Manager in training' : 'Line cook') + ' · Next: shift ' + R.shift + ' of ' + MAX_SHIFTS, btns: b });
+    SFX.bell();
+  }
+  function clearFloor() { R.grill = [null, null, null, null]; R.orders = []; R.orderT = 2; R.rick = null; R.rickT = 6; R.phoneHeld = false; R.phone = 0; R.bubble = null; }
+  function resume() { hideCard(); mode = 'play'; document.body.classList.add('playing'); }
+
+  // ---------- quitting ----------
+  function quitAsk() {
+    if (mode !== 'play') return;
+    R.phoneHeld = false;
+    var k = R.known.src === 'you' ? 'Last time you checked, your coins were worth ' + money(R.known.v) + '.' : R.known.src + ' said your coins are worth ' + money(R.known.v) + '.';
+    card({ pre: 'THROW THE HAT?', big: 'QUIT?', line: 'You keep your $' + R.coin + ' and live off it. It has to be worth ' + money(GOAL) + ' a week from now, or you\'re broke.\n\n' + k,
+      btns: [{ txt: 'QUIT', bad: true, fn: function () {
+        R.quits++; R.quitShift = R.shift; R.walk = 0;
+        R.walkOrder = CREW.filter(function (c) { return !R.told[c.id]; });
+        walkNext();
+      } }, { txt: 'KEEP WORKING', alt: true, fn: resume }] });
+  }
+  function walkNext() {
+    var c = R.walkOrder[R.walk];
+    if (!c) return weekLater();
+    card({ who: c.id, pre: 'WALKING OUT · ' + (R.walk + 1) + ' OF ' + R.walkOrder.length, big: c.name, line: c.name + ', ' + c.job + '.',
+      btns: [{ txt: 'F**K YOU', bad: true, fn: function () { tell(c, 'fu'); } }, { txt: 'UR COOL', fn: function () { tell(c, 'cool'); } }] });
+  }
+  function tell(c, how) {
+    R.told[c.id] = how; how === 'fu' ? SFX.bleep() : SFX.cool();
+    card({ who: c.id, mood: how === 'fu' ? 'mad' : 'happy', pre: how === 'fu' ? 'YOU: "F**K YOU, ' + c.name.toUpperCase() + '"' : 'YOU: "UR COOL, ' + c.name.toUpperCase() + '"',
+      big: how === 'fu' ? '#@%&!' : 'UR COOL', line: c[how],
+      btns: [{ txt: R.walk + 1 < R.walkOrder.length ? 'KEEP WALKING' : 'WALK OUT THE DOOR', fn: function () { R.walk++; walkNext(); } }] });
+  }
+  function weekLater() {
+    var start = nowDay(), now = value(), end = Math.floor(start) + 7, endV = R.coins * price(end);
+    R.week = { from: start, to: end };
+    if (endV >= GOAL) {
+      R.result = { v: endV, quitV: now }; SFX.cool();
+      card({ pre: '7 DAYS LATER', big: money(endV), chart: true, line: 'You made it. You live off $' + R.coin + ' now. You quit at ' + money(now) + ' and never flipped another burger.',
+        stat: statLine(), btns: [{ txt: 'SEE RESULTS', fn: function () { ending('win'); } }] });
+    } else {
+      SFX.sad();
+      var rick = R.told.rick === 'fu' ? 'Rick, grinning: "Told you you\'d be back. Start at the bottom. Again."' : 'Rick: "Hat\'s on the hook. Don\'t make it weird."';
+      card({ pre: '7 DAYS LATER', big: money(endV), chart: true, line: 'Your coins are worth ' + money(endV) + ', short of the ' + money(GOAL) + ' you need. Rent is due. You walk back into Burger DeFi.\n\n' + rick,
+        stat: 'The people you called cool will tell you the real price. The ones you told off won\'t talk to you.',
+        btns: [{ txt: 'BACK TO THE GRILL', fn: function () {
+          R.back = true; R.day = end; R.shiftT = 0; R.shift++; R.mdp = false; R.meter = R.told.rick === 'fu' ? 30 : 50;
+          clearFloor(); R.known = { v: endV, src: 'you', ago: 0 };
+          if (R.shift > MAX_SHIFTS) return ending('career');
+          resume();
+        } }] });
+    }
+  }
+  function tally() { var fu = 0, cool = 0; for (var k in R.told) R.told[k] === 'fu' ? fu++ : cool++; return { fu: fu, cool: cool }; }
+  function statLine() { var t = tally(); return 'Told off ' + t.fu + ' · called ' + t.cool + ' cool · ' + R.served + ' orders served'; }
+
+  // ---------- endings ----------
+  function ending(kind) {
+    var v = kind === 'win' ? R.result.v : value(), head, line;
+    if (kind === 'win') { head = 'FREE'; line = 'Quit on shift ' + R.quitShift + '. ' + money(v) + ' a week later.'; }
+    else if (kind === 'fired') { head = 'FIRED'; line = 'Rick: "Hat. Now." Fired on shift ' + R.shift + ' with ' + money(v) + ' of $' + R.coin + '.'; }
+    else { head = 'LIFER'; line = MAX_SHIFTS + ' shifts and still flipping. Your $' + R.coin + ' is worth ' + money(v) + '.'; }
+    var score = Math.round(v), best = 0, nb = false;
+    try { best = +localStorage.getItem('pof-bd2-best') || 0; if (kind === 'win' && score > best) { localStorage.setItem('pof-bd2-best', score); nb = true; } if (R.daily) localStorage.setItem('pof-bd2-' + dayKey, kind + ':' + score); } catch (e) {}
+    R.share = shareText(kind, v);
+    card({ pre: R.daily ? 'DAILY RUN #' + dayNo + ' · $' + R.coin : 'PRACTICE RUN · $' + R.coin, big: head, line: line,
+      stat: statLine() + (nb ? '\nNew best!' : best ? '\nYour best escape: ' + money(best) : ''),
+      btns: [{ txt: 'COPY SHARE LINE', fn: share }, { txt: 'MENU', alt: true, fn: toTitle }] });
+  }
+  function shareText(kind, v) {
+    var t = tally();
+    var l2 = kind === 'win' ? '🧢 Quit on shift ' + R.quitShift + ', ' + money(v) + ' a week later' : kind === 'fired' ? '🔥 Fired on shift ' + R.shift + ' with ' + money(v) : '🍔 Still flipping after ' + MAX_SHIFTS + ' shifts';
+    var l3 = (t.fu || t.cool) ? 'Told off ' + t.fu + ', called ' + t.cool + ' cool' + (R.back ? ', crawled back once' : '') : 'Never quit';
+    return '🍔 Burger DeFi ' + (R.daily ? '#' + dayNo : '(practice)') + ' · $' + R.coin + '\n' + l2 + '\n' + l3 + '\nproofoffight.com/burger';
+  }
+  function share() {
+    var txt = R.share;
+    if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) { navigator.share({ text: txt }).catch(function () {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { $('c-note').textContent = 'Copied. Paste it anywhere.'; }, function () { $('c-note').textContent = txt; });
+  }
+  function toTitle() { hideCard(); $('title').hidden = false; mode = 'title'; R = null; document.body.classList.remove('playing'); bestLine(); }
+
+  // ---------- cards (screens between shifts) ----------
+  function esc(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>'); }
+  function card(o) {
+    mode = 'card'; document.body.classList.remove('playing');
+    $('card').hidden = false; $('c-pre').textContent = o.pre || ''; $('c-big').textContent = o.big || '';
+    $('c-line').innerHTML = esc(o.line); $('c-stat').innerHTML = esc(o.stat); $('c-note').textContent = '';
+    var w = $('who'); w.style.display = (o.who || o.chart) ? 'block' : 'none';
+    if (o.chart) { w.style.width = '260px'; w.style.height = '130px'; w.width = 520; w.height = 260; drawWeekChart(w); }
+    else if (o.who) {
+      w.style.width = '120px'; w.style.height = '120px'; w.width = 240; w.height = 240;
+      var c = w.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 240, 240); c.setTransform(1, 0, 0, 1, 120, 100);
+      drawPerson(c, crew(o.who), 3.6, o.mood || (o.who === 'rick' && R.told.rick === 'fu' ? 'mad' : ''));
+    }
+    var box = $('c-btns'); box.innerHTML = '';
+    o.btns.forEach(function (b) { var e = document.createElement('button'); e.className = 'btn' + (b.alt ? ' alt' : '') + (b.bad ? ' bad' : ''); e.textContent = b.txt; e.addEventListener('click', function () { audio(); b.fn(); }); box.appendChild(e); });
+    var first = box.querySelector('button'); if (first) first.focus({ preventScroll: true });
+  }
+  function hideCard() { $('card').hidden = true; }
+  function drawWeekChart(w) {
+    var c = w.getContext('2d'), a = R.week.from, b = R.week.to, pts = [];
+    for (var i = 0; i <= 40; i++) pts.push(R.coins * price(a + (b - a) * i / 40));
+    var lo = Math.min.apply(0, pts.concat([GOAL])) * 0.85, hi = Math.max.apply(0, pts.concat([GOAL])) * 1.12;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 520, 260);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, 0, 0, 520, 260, 16); c.fill();
+    var Y = function (v) { return 245 - (v - lo) / (hi - lo) * 225; };
+    c.strokeStyle = '#ffc72c'; c.setLineDash([10, 8]); c.lineWidth = 3; c.beginPath(); c.moveTo(0, Y(GOAL)); c.lineTo(520, Y(GOAL)); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#ffc72c'; c.font = '800 20px JetBrains Mono, monospace'; c.textAlign = 'left'; c.fillText('RENT LINE ' + money(GOAL), 12, Y(GOAL) - 8);
+    c.strokeStyle = pts[40] >= GOAL ? '#7dff9a' : '#ff5a4e'; c.lineWidth = 5; c.beginPath();
+    pts.forEach(function (v, j) { var x = 10 + j * 12.5; j ? c.lineTo(x, Y(v)) : c.moveTo(x, Y(v)); }); c.stroke();
   }
 
   // ---------- drawing ----------
-  function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
-
-  function drawIng(k, x, y, s, eyes, worry) {           // x = center, y = top of the layer
-    var g = ING[k] || { w: 40, h: 30 }; s = s || 1; var w = g.w * s, h = g.h * s, L = x - w / 2;
-    cx.save();
-    if (k === 'top') {
-      cx.fillStyle = g.c; cx.beginPath(); cx.moveTo(L, y + h); cx.quadraticCurveTo(L, y - 2 * s, x, y - 2 * s); cx.quadraticCurveTo(L + w, y - 2 * s, L + w, y + h); cx.closePath(); cx.fill();
-      cx.fillStyle = g.d; cx.fillRect(L + 2 * s, y + h - 4 * s, w - 4 * s, 4 * s);
-      cx.fillStyle = '#fff6d6'; for (var i = 0; i < 7; i++) { cx.beginPath(); cx.ellipse(L + w * (0.18 + i * 0.11), y + h * (0.35 + (i % 2) * 0.22), 2.6 * s, 1.4 * s, 0.4, 0, 7); cx.fill(); }
-    } else if (k === 'bun') {
-      cx.fillStyle = g.c; rr(L, y, w, h, 6 * s); cx.fill(); cx.fillStyle = g.d; cx.fillRect(L + 3 * s, y + h - 4 * s, w - 6 * s, 3 * s);
-    } else if (k === 'cheese') {
-      cx.fillStyle = g.c; cx.fillRect(L, y, w, h); cx.beginPath(); cx.moveTo(L + w * 0.15, y + h); cx.lineTo(L + w * 0.22, y + h + 8 * s); cx.lineTo(L + w * 0.29, y + h); cx.moveTo(L + w * 0.7, y + h); cx.lineTo(L + w * 0.76, y + h + 11 * s); cx.lineTo(L + w * 0.82, y + h); cx.fill();
-    } else if (k === 'lettuce') {
-      cx.fillStyle = g.c; cx.beginPath(); cx.moveTo(L, y + h * 0.5);
-      for (var j = 0; j <= 10; j++) cx.quadraticCurveTo(L + w * (j - 0.5) / 10, y + (j % 2 ? -2 : h + 3) * s, L + w * j / 10, y + h * 0.5);
-      cx.lineTo(L + w, y + h); cx.lineTo(L, y + h); cx.fill(); cx.fillStyle = g.d; cx.fillRect(L + 4, y + h - 2 * s, w - 8, 2 * s);
-    } else if (k === 'tomato') {
-      cx.fillStyle = g.c; rr(L, y, w / 2 - 1, h, 4 * s); cx.fill(); rr(x + 1, y, w / 2 - 1, h, 4 * s); cx.fill();
-      cx.fillStyle = '#ffd0c0'; cx.fillRect(L + w * 0.2, y + h * 0.4, 3 * s, 2 * s); cx.fillRect(x + w * 0.25, y + h * 0.4, 3 * s, 2 * s);
-    } else if (k === 'bacon') {
-      cx.fillStyle = g.c; cx.beginPath(); cx.moveTo(L, y + h);
-      for (var b = 0; b <= 8; b++) cx.lineTo(L + w * b / 8, y + (b % 2 ? 0 : 3 * s));
-      cx.lineTo(L + w, y + h); cx.closePath(); cx.fill(); cx.fillStyle = g.d; cx.fillRect(L + 2, y + h * 0.45, w - 4, 1.6 * s);
-    } else if (k === 'onion') {
-      cx.strokeStyle = g.d; cx.lineWidth = 2.4 * s; cx.fillStyle = g.c;
-      for (var o2 = 0; o2 < 3; o2++) { cx.beginPath(); cx.ellipse(L + w * (0.2 + o2 * 0.3), y + h / 2, w * 0.16, h / 2, 0, 0, 7); cx.fill(); cx.stroke(); }
-    } else if (k === 'pickle') {
-      cx.fillStyle = g.c; cx.strokeStyle = g.d; cx.lineWidth = 1.4 * s;
-      for (var p = 0; p < 4; p++) { cx.beginPath(); cx.ellipse(L + w * (0.13 + p * 0.25), y + h / 2, w * 0.11, h / 2 + 1, 0, 0, 7); cx.fill(); cx.stroke(); }
-    } else if (k === 'fries') {
-      cx.fillStyle = '#ffd84a'; for (var fr = 0; fr < 7; fr++) cx.fillRect(x - 17 * s + fr * 5 * s, y - 12 * s + (fr % 3) * 3 * s, 4 * s, 20 * s);
-      cx.fillStyle = '#d7262b'; cx.beginPath(); cx.moveTo(x - 20 * s, y + 2 * s); cx.lineTo(x + 20 * s, y + 2 * s); cx.lineTo(x + 15 * s, y + 30 * s); cx.lineTo(x - 15 * s, y + 30 * s); cx.closePath(); cx.fill();
-      cx.fillStyle = '#ffc72c'; cx.font = '800 ' + (9 * s) + 'px ' + 'JetBrains Mono, monospace'; cx.textAlign = 'center'; cx.fillText('B', x, y + 20 * s);
-    } else {                                  // patty
-      cx.fillStyle = g.c; rr(L, y, w, h, 7 * s); cx.fill(); cx.fillStyle = g.d;
-      for (var q = 0; q < 6; q++) cx.fillRect(L + 10 * s + q * 13 * s, y + 4 * s + (q % 2) * 5 * s, 6 * s, 2 * s);
-    }
-    if (eyes) googly(x, y + (k === 'top' ? h * 0.4 : k === 'fries' ? -2 : h / 2), s, worry);
-    cx.restore();
-  }
-  function googly(x, y, s, worry) {
-    var t = performance.now() / 1000, jig = Math.sin(t * 9) * 1.6;
-    [-9, 9].forEach(function (dx, i) {
-      cx.fillStyle = '#fff'; cx.strokeStyle = '#111'; cx.lineWidth = 1.3;
-      cx.beginPath(); cx.arc(x + dx * s, y, 7 * s, 0, 7); cx.fill(); cx.stroke();
-      cx.fillStyle = '#111'; cx.beginPath(); cx.arc(x + dx * s + (worry ? (i ? -2 : 2) : jig), y + (worry ? 3 : 1.5), 3.3 * s, 0, 7); cx.fill();
-    });
-    if (worry) { cx.strokeStyle = '#111'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y + 13 * s, 4 * s, Math.PI, 0); cx.stroke(); }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  // A coworker from the chest up; (0,0) = middle of the face.
+  function drawPerson(c, p, s, mood) {
+    c.save(); c.scale(s, s);
+    c.fillStyle = p.shirt; rr(c, -24, 18, 48, 34, 14); c.fill();
+    if (p.tie) { c.fillStyle = '#ffc72c'; c.beginPath(); c.moveTo(-3, 20); c.lineTo(3, 20); c.lineTo(5, 40); c.lineTo(0, 46); c.lineTo(-5, 40); c.closePath(); c.fill(); }
+    else { c.fillStyle = '#fff4dc'; c.font = '400 7px Bungee, monospace'; c.textAlign = 'center'; c.fillText('BD', 11, 36); }
+    c.fillStyle = p.skin; c.fillRect(-6, 12, 12, 9); c.beginPath(); c.arc(0, 0, 18, 0, 7); c.fill();
+    c.fillStyle = p.hair;
+    if (p.bun) { c.beginPath(); c.arc(0, -19, 8, 0, 7); c.fill(); c.beginPath(); c.arc(0, -4, 18, Math.PI, 0); c.fill(); }
+    else if (p.pony) { c.beginPath(); c.arc(0, -3, 19, Math.PI * 0.95, Math.PI * 2.05); c.fill(); c.fillRect(14, -6, 7, 24); }
+    else { c.beginPath(); c.arc(0, -4, 18, Math.PI, 0); c.fill(); }
+    if (p.cap) { c.fillStyle = '#d7262b'; c.beginPath(); c.arc(0, -7, 18, Math.PI, 0); c.fill(); c.fillRect(-4, -9, 26, 5); }
+    c.fillStyle = '#111'; c.beginPath(); c.arc(-6, 1, 2.2, 0, 7); c.arc(6, 1, 2.2, 0, 7); c.fill();
+    if (p.glasses) { c.strokeStyle = '#111'; c.lineWidth = 1.5; c.strokeRect(-11, -3, 9, 7); c.strokeRect(2, -3, 9, 7); }
+    if (p.stache) { c.fillStyle = p.hair; c.beginPath(); c.ellipse(0, 8, 8, 3, 0, 0, 7); c.fill(); }
+    if (p.pony) { c.fillStyle = '#ff7aa8'; c.globalAlpha = 0.5; c.beginPath(); c.arc(-11, 7, 3.5, 0, 7); c.arc(11, 7, 3.5, 0, 7); c.fill(); c.globalAlpha = 1; }
+    c.strokeStyle = '#111'; c.lineWidth = 1.8; c.beginPath();
+    if (mood === 'mad') { c.arc(0, 15, 5, Math.PI + 0.3, -0.3); c.moveTo(-10, -6); c.lineTo(-3, -3); c.moveTo(10, -6); c.lineTo(3, -3); }
+    else if (mood === 'happy') { c.arc(0, 7, 6, 0.1, Math.PI - 0.1); }
+    else if (p.id === 'doug') { c.moveTo(-4, 11); c.lineTo(4, 11); }
+    else { c.arc(0, 8, 5, 0.25, Math.PI - 0.25); }
+    c.stroke(); c.restore();
   }
 
-  function drawCustomer(o, x, y, s) {
-    var mad = o.mad || (o.left !== undefined && o.left / o.patience < 0.25 && !o.done), happy = o.done;
-    cx.save(); cx.translate(x, y); cx.scale(s, s);
-    cx.fillStyle = o.shirt; rr(-20, 18, 40, 30, 12); cx.fill();
-    cx.fillStyle = o.skin; cx.beginPath(); cx.arc(0, 0, 18, 0, 7); cx.fill();
-    cx.fillStyle = o.hair;
-    if (o.style === 0) { cx.beginPath(); cx.arc(0, -4, 18, Math.PI, 0); cx.fill(); }
-    else if (o.style === 1) { cx.beginPath(); cx.arc(0, -2, 19, Math.PI * 0.9, Math.PI * 2.1); cx.fill(); cx.fillRect(-19, -4, 6, 22); cx.fillRect(13, -4, 6, 22); }
-    else if (o.style === 2) { cx.fillRect(-14, -20, 28, 8); }
-    else { cx.beginPath(); cx.arc(0, -16, 9, 0, 7); cx.fill(); cx.beginPath(); cx.arc(0, -4, 18, Math.PI, 0); cx.fill(); }
-    cx.fillStyle = '#111'; cx.beginPath(); cx.arc(-6, 1, 2.2, 0, 7); cx.arc(6, 1, 2.2, 0, 7); cx.fill();
-    if (o.glasses) { cx.strokeStyle = '#111'; cx.lineWidth = 1.6; cx.strokeRect(-11, -3, 9, 7); cx.strokeRect(2, -3, 9, 7); }
-    cx.strokeStyle = '#111'; cx.lineWidth = 2; cx.beginPath();
-    if (happy) cx.arc(0, 6, 6, 0.2, Math.PI - 0.2); else if (mad) cx.arc(0, 13, 5, Math.PI + 0.3, -0.3); else { cx.moveTo(-4, 9); cx.lineTo(4, 9); }
+  // You, the cook, facing the camera. look: 0 = at the grill, 1 = down at the phone.
+  function drawCook(x, y, look, stress) {
+    var t = performance.now() / 1000;
+    cx.save(); cx.translate(x, y + look * 6);
+    cx.fillStyle = '#d7262b'; rr(cx, -70, 52, 140, 120, 40); cx.fill();
+    cx.fillStyle = '#fff4dc'; rr(cx, -40, 70, 80, 110, 12); cx.fill();
+    cx.fillStyle = '#d7262b'; cx.font = '400 14px Bungee, monospace'; cx.textAlign = 'center'; cx.fillText('BD', 0, 100);
+    cx.fillStyle = '#ffc72c'; rr(cx, 30, 64, 30, 14, 3); cx.fill(); cx.fillStyle = '#2a0f0a'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText('YOU', 45, 74);
+    cx.fillStyle = '#f1c7a0'; cx.fillRect(-14, 30, 28, 26);
+    cx.save(); cx.rotate(Math.sin(t * 1.3) * 0.02);
+    cx.beginPath(); cx.ellipse(0, 0, 44, 48, 0, 0, 7); cx.fill();
+    cx.beginPath(); cx.arc(-44, 4, 8, 0, 7); cx.arc(44, 4, 8, 0, 7); cx.fill();
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(-46, -26); cx.lineTo(46, -26); cx.lineTo(36, -62); cx.lineTo(-36, -62); cx.closePath(); cx.fill();
+    cx.fillStyle = '#d7262b'; cx.fillRect(-46, -32, 92, 7); cx.fillStyle = '#d7262b'; cx.font = '400 10px Bungee, monospace'; cx.fillText('BURGER DeFi', 0, -42);
+    var ey = 4 + look * 7, drift = Math.sin(t * 0.7) * 2 * (1 - look);
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.ellipse(-16, 0, 10, 11, 0, 0, 7); cx.ellipse(16, 0, 10, 11, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#111'; cx.beginPath(); cx.arc(-16 + drift, ey, 4.5, 0, 7); cx.arc(16 + drift, ey, 4.5, 0, 7); cx.fill();
+    cx.strokeStyle = '#5a3a1e'; cx.lineWidth = 3; cx.beginPath();
+    var bro = stress > 0.5 ? 4 : 0; cx.moveTo(-26, -15 + bro); cx.lineTo(-8, -17 - bro); cx.moveTo(26, -15 + bro); cx.lineTo(8, -17 - bro); cx.stroke();
+    cx.strokeStyle = '#111'; cx.lineWidth = 2.6; cx.beginPath();
+    if (look > 0.5) cx.arc(0, 30, 6, 0, Math.PI);
+    else if (stress > 0.6) { cx.moveTo(-10, 28); for (var i = 0; i < 5; i++) cx.lineTo(-10 + (i + 0.5) * 4, 28 + (i % 2 ? -3 : 3)); }
+    else cx.arc(0, 20, 9, 0.3, Math.PI - 0.3);
     cx.stroke();
-    if (mad && !o.done) { cx.strokeStyle = '#111'; cx.beginPath(); cx.moveTo(-10, -6); cx.lineTo(-3, -3); cx.moveTo(10, -6); cx.lineTo(3, -3); cx.stroke(); }
+    if (stress > 0.6) { cx.fillStyle = '#7fc8ff'; cx.beginPath(); cx.ellipse(36, -14 + (t * 30) % 20, 3, 5, 0, 0, 7); cx.fill(); }
+    cx.restore();
+    cx.strokeStyle = '#d7262b'; cx.lineWidth = 22; cx.lineCap = 'round'; cx.beginPath();
+    if (look > 0.3) { cx.moveTo(-60, 80); cx.lineTo(-20, 130); cx.moveTo(60, 80); cx.lineTo(20, 130); }
+    else { cx.moveTo(-60, 80); cx.lineTo(-92, 150); cx.moveTo(60, 80); cx.lineTo(92, 150); }
+    cx.stroke(); cx.lineCap = 'butt';
     cx.restore();
   }
 
-  function drawTicket(o, x, y, active) {
-    var w = 78, h = 112;
-    cx.fillStyle = o.mev ? '#ffe2e2' : '#fffaf0'; rr(x, y, w, h, 5); cx.fill();
-    if (active) { cx.strokeStyle = '#ffc72c'; cx.lineWidth = 3; rr(x - 1.5, y - 1.5, w + 3, h + 3, 6); cx.stroke(); }
-    cx.fillStyle = o.mev ? '#d7262b' : '#2a0f0a'; cx.font = '800 9px JetBrains Mono, monospace'; cx.textAlign = 'center';
-    cx.fillText(o.mev ? 'MEV SANDWICH' : '#' + (o.id + 1) + (o.fries ? ' + FRIES' : ''), x + w / 2, y + 12);
-    // the order, drawn as a mini stack (bottom of the ticket = bottom bun)
-    var yy = y + h - 22, n = o.layers.length, sc = Math.min(0.5, 62 / (n * 9));
-    for (var i = 0; i < n; i++) {
-      var k = o.layers[i], hh = Math.max(4, ING[k].h * sc * 0.9);
-      cx.globalAlpha = active && i < S.layer ? 0.25 : 1;
-      drawIng(k, x + w / 2, yy - hh, sc * 0.95);
-      if (active && i === S.layer && S.phase === 'stack') { cx.fillStyle = '#d7262b'; cx.beginPath(); cx.moveTo(x + 6, yy - hh / 2 - 4); cx.lineTo(x + 12, yy - hh / 2); cx.lineTo(x + 6, yy - hh / 2 + 4); cx.fill(); }
-      yy -= hh + 1;
-    }
-    cx.globalAlpha = 1;
-    var p = Math.max(0, o.left / o.patience);
-    cx.fillStyle = '#ddd'; cx.fillRect(x + 6, y + h - 10, w - 12, 5);
-    cx.fillStyle = p > 0.5 ? '#2aa876' : p > 0.25 ? '#ffc72c' : '#d7262b'; cx.fillRect(x + 6, y + h - 10, (w - 12) * p, 5);
-  }
-
-  function clockText(t) {
-    var mins = Math.floor(9 * 60 + t * 4), h = Math.floor(mins / 60), m = mins % 60;
-    var ap = h >= 12 ? 'PM' : 'AM', h12 = ((h + 11) % 12) + 1;
-    return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+  function drawPatty(x, y, s) {
+    var t = performance.now() / 1000, ready = !s.burnt && s.t >= COOK, panic = !s.burnt && s.t > COOK + BURN * 0.5;
+    var col = s.burnt ? '#1b1210' : s.side === 1 ? (ready ? '#b25a3a' : '#e98b8b') : (ready ? '#6b3a1e' : '#8a4a2a');
+    cx.fillStyle = 'rgba(0,0,0,0.25)'; cx.beginPath(); cx.ellipse(x, y + 8, 30, 8, 0, 0, 7); cx.fill();
+    cx.fillStyle = col; cx.beginPath(); cx.ellipse(x, y, 30, 11, 0, 0, 7); cx.fill();
+    [-8, 8].forEach(function (dx) { cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x + dx, y - 3, 5, 0, 7); cx.fill(); cx.fillStyle = '#111'; cx.beginPath(); cx.arc(x + dx + (panic ? Math.sin(t * 30) * 2 : 0), y - 2, 2.4, 0, 7); cx.fill(); });
+    if (s.burnt) { cx.fillStyle = 'rgba(80,80,80,0.6)'; for (var k = 0; k < 3; k++) { cx.beginPath(); cx.arc(x - 10 + k * 10, y - 22 - ((t * 20 + k * 9) % 18), 6, 0, 7); cx.fill(); } }
+    var tot = s.burnt ? 1 : Math.min(1, s.t / COOK);
+    cx.strokeStyle = s.burnt ? '#888' : ready ? (panic ? '#ff5a4e' : '#7dff9a') : 'rgba(255,255,255,0.75)'; cx.lineWidth = 4;
+    cx.beginPath(); cx.arc(x, y - 30, 8, -Math.PI / 2, -Math.PI / 2 + tot * Math.PI * 2); cx.stroke();
+    cx.fillStyle = ready ? (panic ? '#ff8a80' : '#7dff9a') : '#fff'; cx.font = '800 10px JetBrains Mono, monospace'; cx.textAlign = 'center';
+    cx.fillText(s.burnt ? 'TRASH' : ready ? (s.side === 1 ? 'FLIP' : 'BAG') : 'side ' + s.side, x, y + 26);
   }
 
   function draw() {
-    cx.setTransform(1, 0, 0, 1, 0, 0);
-    cx.fillStyle = '#2a0f0a'; cx.fillRect(0, 0, cv.width, cv.height);
-    var sh = S && S.shake > 0 ? (Math.random() - 0.5) * 10 * S.shake : 0;
-    cx.setTransform(scale, 0, 0, scale, offX + sh * scale, offY);
-    // back wall: tiles
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#2a0f0a'; cx.fillRect(0, 0, cv.width, cv.height);
+    cx.setTransform(scale, 0, 0, scale, offX, offY);
     cx.fillStyle = '#fff4dc'; cx.fillRect(0, 0, W, H);
-    cx.fillStyle = '#f1e2c4'; for (var ty = 180; ty < 600; ty += 24) for (var tx = (ty / 24 % 2) * 12; tx < W; tx += 24) cx.fillRect(tx, ty, 11, 11);
-    if (!S) return;
-    if (S.alarm > 0 && Math.floor(S.alarm * 6) % 2) { cx.fillStyle = 'rgba(255,30,30,0.28)'; cx.fillRect(0, 0, W, H); }
-    // top bar
-    cx.fillStyle = '#d7262b'; cx.fillRect(0, 0, W, 44);
-    cx.fillStyle = '#ffc72c'; cx.font = '400 16px Bungee, monospace'; cx.textAlign = 'left'; cx.fillText('BURGER DeFi', 10, 28);
-    cx.textAlign = 'right'; cx.fillStyle = '#fff4dc'; cx.font = '800 13px JetBrains Mono, monospace';
-    cx.fillText('$' + S.tips.toFixed(2), W - 10, 20); cx.fillText(clockText(Math.min(S.t, SHIFT)), W - 10, 37);
-    if (S.streak > 1) { cx.textAlign = 'center'; cx.fillStyle = '#ffc72c'; cx.fillText('STREAK x' + S.streak, 196, 28); }
-    // counter with the line of customers and their tickets
-    cx.fillStyle = '#ffc72c'; cx.fillRect(0, 44, W, 136);
+    cx.fillStyle = '#f1e2c4'; for (var ty = 120; ty < 430; ty += 22) for (var tx = (ty / 22 % 2) * 11; tx < W; tx += 22) cx.fillRect(tx, ty, 10, 10);
+    cx.fillStyle = '#2a0f0a'; rr(cx, 20, 128, 320, 50, 6); cx.fill();
+    cx.fillStyle = '#ffc72c'; cx.font = '400 11px Bungee, monospace'; cx.textAlign = 'left';
+    cx.fillText('BURGER  $5', 34, 149); cx.fillText('FRIES   $2', 34, 168); cx.fillText('WAGMI MEAL $8', 190, 149); cx.fillText('NO REFUNDS', 190, 168);
+    if (!R) return;
+    var t = performance.now() / 1000;
+    drawPersonAt(crew('tina'), 304, 236, 0.8, Math.sin(t) * 2);
+    drawPersonAt(crew('kyle'), 52, 242, 0.75, Math.sin(t * 1.3) * 2);
+    if (R.rick) drawPersonAt(crew('rick'), R.rick.x, 228, 0.9, Math.sin(t * 8) * 2, R.rick.seen ? 'mad' : '');
+    var stress = Math.min(1, (R.orders.length / 5) * 0.7 + (R.meter < 35 ? 0.5 : 0));
+    drawCook(180, 262, R.phone, stress);
+    // grill counter in front of you
+    cx.fillStyle = '#9aa3ad'; cx.fillRect(0, 436, W, 110); cx.fillStyle = '#c3cbd3'; cx.fillRect(0, 430, W, 10);
+    cx.fillStyle = '#3a3f45'; rr(cx, 18, 446, 324, 76, 8); cx.fill();
+    cx.strokeStyle = '#555c63'; cx.lineWidth = 2; for (var gx = 30; gx < 336; gx += 12) { cx.beginPath(); cx.moveTo(gx, 450); cx.lineTo(gx, 518); cx.stroke(); }
     for (var i = 0; i < 4; i++) {
-      var o = S.queue[i]; if (!o) continue;
-      var x = 8 + i * 88;
-      drawTicket(o, x, 52, o === S.cur);
-      drawCustomer(o, x + 66, 160, 0.55);
+      var sl = SLOTS[i], s = R.grill[i];
+      if (s) drawPatty(sl.x, sl.y, s);
+      else { cx.strokeStyle = 'rgba(255,255,255,0.3)'; cx.setLineDash([4, 4]); cx.beginPath(); cx.ellipse(sl.x, sl.y, 28, 10, 0, 0, 7); cx.stroke(); cx.setLineDash([]); cx.fillStyle = 'rgba(255,255,255,0.55)'; cx.font = '800 9px JetBrains Mono, monospace'; cx.textAlign = 'center'; cx.fillText('TAP', sl.x, sl.y + 3); }
     }
-    (S.leaving || []).forEach(function (o, j) {
-      cx.fillStyle = '#fff'; cx.font = '800 11px JetBrains Mono, monospace'; cx.textAlign = 'center';
-      var bx = 60 + j * 120, by = 196;
-      rr(bx - 52, by - 12, 104, 20, 8); cx.fill(); cx.fillStyle = o.mad ? '#d7262b' : '#2a0f0a'; cx.fillText(o.say, bx, by + 2);
+    // order tickets
+    cx.fillStyle = '#ffc72c'; cx.fillRect(0, 50, W, 72);
+    if (!R.orders.length) { cx.fillStyle = 'rgba(42,15,10,0.5)'; cx.font = '800 11px JetBrains Mono, monospace'; cx.textAlign = 'center'; cx.fillText('No orders yet', W / 2, 90); }
+    R.orders.forEach(function (o, j) {
+      var x = 8 + j * 70, y = 58, p = Math.max(0, o.left / o.pat);
+      cx.fillStyle = j === 0 ? '#fff' : '#fffaf0'; rr(cx, x, y, 64, 56, 4); cx.fill();
+      if (j === 0) { cx.strokeStyle = '#d7262b'; cx.lineWidth = 2.5; rr(cx, x, y, 64, 56, 4); cx.stroke(); }
+      cx.fillStyle = '#2a0f0a'; cx.font = '800 8px JetBrains Mono, monospace'; cx.textAlign = 'left'; cx.fillText(j === 0 ? 'NOW' : 'NEXT', x + 5, y + 11);
+      for (var b = 0; b < o.n; b++) { cx.font = '15px serif'; cx.globalAlpha = b < o.made ? 0.25 : 1; cx.fillText('🍔', x + 4 + b * 19, y + 32); }
+      cx.globalAlpha = 1;
+      cx.fillStyle = '#ddd'; cx.fillRect(x + 5, y + 42, 54, 6); cx.fillStyle = p > 0.5 ? '#2aa876' : p > 0.25 ? '#ffc72c' : '#d7262b'; cx.fillRect(x + 5, y + 42, 54 * p, 6);
     });
-    cx.fillStyle = '#b3860c'; cx.fillRect(0, 178, W, 6);
-    // crane rail and hanging ingredient
-    cx.fillStyle = '#555'; cx.fillRect(20, CRANE_Y - 18, W - 40, 5);
-    if (S.cur && !S.falling && !S.slide && mode === 'play') {
-      var hx = craneX(), k = S.phase === 'fries' ? 'fries' : nextIng();
-      cx.strokeStyle = '#555'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(hx, CRANE_Y - 14); cx.lineTo(hx, CRANE_Y + 14); cx.stroke();
-      cx.fillStyle = '#333'; cx.fillRect(hx - 8, CRANE_Y - 20, 16, 8);
-      if (k) drawIng(k, hx, CRANE_Y + 18, 1, true, S.stack.length > 6 || S.cur.mev);
-      // drop guide
-      cx.strokeStyle = 'rgba(42,15,10,0.12)'; cx.setLineDash([4, 6]); cx.beginPath(); cx.moveTo(hx, CRANE_Y + 40); cx.lineTo(hx, S.phase === 'fries' ? 470 : stackTopY()); cx.stroke(); cx.setLineDash([]);
-    }
-    if (S.falling) drawIng(S.falling.k, S.falling.k === 'fries' ? S.falling.x : CENTER + S.falling.x, S.falling.y, 1, true, true);
-    // prep counter, plate and bag
-    cx.fillStyle = '#9aa3ad'; cx.fillRect(0, PLATE_Y + 14, W, H - PLATE_Y); cx.fillStyle = '#c3cbd3'; cx.fillRect(0, PLATE_Y + 10, W, 8);
-    cx.fillStyle = '#fff'; cx.beginPath(); cx.ellipse(CENTER, PLATE_Y + 6, 70, 10, 0, 0, 7); cx.fill(); cx.strokeStyle = '#ccc'; cx.lineWidth = 2; cx.stroke();
-    // bag
-    cx.fillStyle = '#c99a5b'; cx.fillRect(BAG_X - 26, 470, 52, PLATE_Y + 10 - 470); cx.fillStyle = '#a77b40'; cx.fillRect(BAG_X - 26, 470, 52, 6);
-    cx.fillStyle = '#d7262b'; cx.font = '400 10px Bungee, monospace'; cx.textAlign = 'center'; cx.fillText('BD', BAG_X, 530);
-    if (S.cur && S.cur.friesOk) drawIng('fries', BAG_X, 462, 0.9);
-    if (S.spill) { cx.globalAlpha = Math.max(0, S.spill.t); cx.fillStyle = '#ffd84a'; for (var sp = 0; sp < 9; sp++) cx.fillRect(S.spill.x - 30 + sp * 7, PLATE_Y + 18 + (sp % 3) * 4, 12, 4); cx.globalAlpha = 1; }
-    // the stack, swaying
-    var stack = S.slide ? S.slide.stack : S.stack, sx = S.slide ? S.slide.t * 260 : 0;
-    var lean = S.sway * 0.004 + (stack.length > 5 ? Math.sin(performance.now() / 300) * 0.002 * stack.length : 0);
-    var y = PLATE_Y;
-    cx.save(); cx.translate(CENTER + sx, PLATE_Y); cx.rotate(lean); cx.translate(-CENTER, -PLATE_Y);
-    for (var s2 = 0; s2 < stack.length; s2++) { var g = ING[stack[s2].k]; y -= g.h; drawIng(stack[s2].k, CENTER + stack[s2].x, y, 1, s2 === stack.length - 1 && !S.slide, stack.length > 7); }
-    cx.restore();
-    (S.drops || []).forEach(function (d) { cx.save(); cx.translate(d.x, d.y); cx.rotate(d.r); drawIng(d.k, 0, 0, 1, true, true); cx.restore(); });
-    // little cook in a paper hat, bottom left
-    drawCook(42, 600);
-    // pop texts
-    S.fx.forEach(function (p) { cx.globalAlpha = Math.min(1, p.life * 2); cx.fillStyle = '#2a0f0a'; cx.font = '400 ' + p.size + 'px Bungee, monospace'; cx.textAlign = 'left'; cx.fillText(p.txt, p.x + 2, p.y + 2); cx.fillStyle = p.col; cx.fillText(p.txt, p.x, p.y); });
-    cx.globalAlpha = 1;
-    if (S.banner) {
-      var a = Math.min(1, S.banner.t * 3); cx.globalAlpha = a;
-      cx.fillStyle = S.banner.col; cx.fillRect(0, 250, W, 56); cx.fillStyle = '#2a0f0a'; cx.fillRect(0, 250, W, 4); cx.fillRect(0, 302, W, 4);
-      cx.fillStyle = S.banner.col === '#ff2b2b' ? '#fff' : '#2a0f0a'; cx.font = '400 21px Bungee, monospace'; cx.textAlign = 'center'; cx.fillText(S.banner.txt, W / 2, 286);
+    drawStatus();
+    drawButtons();
+    if (R.bubble) {
+      var c = crew(R.bubble.who), lines = wrap(c.name + ': ' + R.bubble.txt, 36);
+      cx.globalAlpha = Math.min(1, R.bubble.t * 3);
+      cx.fillStyle = '#fff'; rr(cx, 20, 186, 320, 14 + lines.length * 15, 10); cx.fill(); cx.strokeStyle = '#2a0f0a'; cx.lineWidth = 2; cx.stroke();
+      cx.fillStyle = '#2a0f0a'; cx.font = '800 12px JetBrains Mono, monospace'; cx.textAlign = 'left';
+      lines.forEach(function (l, k) { cx.fillText(l, 32, 203 + k * 15); });
       cx.globalAlpha = 1;
     }
-    if (!S.cur && !S.slide && mode === 'play' && !S.queue.length) { cx.fillStyle = 'rgba(42,15,10,0.6)'; cx.font = '800 13px JetBrains Mono, monospace'; cx.textAlign = 'center'; cx.fillText('Waiting for customers...', CENTER + 20, 400); }
-    if (mode === 'intro') drawIntro();
+    R.fx.forEach(function (p) { cx.globalAlpha = Math.min(1, p.life * 2); cx.font = '400 ' + p.size + 'px Bungee, monospace'; cx.textAlign = 'left'; cx.fillStyle = '#fff'; cx.fillText(p.txt, p.x + 1.5, p.y + 1.5); cx.fillStyle = p.col; cx.fillText(p.txt, p.x, p.y); });
+    cx.globalAlpha = 1;
+    if (R.phone > 0.02) drawPhone(R.phone);
+  }
+  function drawPersonAt(p, x, y, s, bob, mood) { cx.save(); cx.translate(x, y + (bob || 0)); drawPerson(cx, p, s, mood); cx.restore(); }
+  function wrap(txt, n) { var w = txt.split(' '), out = [], l = ''; w.forEach(function (x) { if ((l + ' ' + x).trim().length > n) { out.push(l.trim()); l = x; } else l += ' ' + x; }); if (l.trim()) out.push(l.trim()); return out; }
+
+  function drawStatus() {
+    cx.fillStyle = '#d7262b'; cx.fillRect(0, 0, W, 50);
+    var k = R.known, live = R.phone > 0.6;
+    var ago = k.ago < 2 ? 'just now' : k.ago < shiftLen() ? Math.round(k.ago) + 's ago' : Math.max(1, Math.round(k.ago / shiftLen())) + ' shifts ago';
+    cx.textAlign = 'left'; cx.font = '800 8px JetBrains Mono, monospace'; cx.fillStyle = '#ffd9d2';
+    cx.fillText('CRYPTO', 8, 13); cx.fillText('JOB', 156, 13); cx.fillText('QUEUE', 236, 13); cx.fillText('SHIFT ' + R.shift + '/' + MAX_SHIFTS, 292, 13);
+    cx.font = '800 15px JetBrains Mono, monospace'; cx.fillStyle = live ? '#fff' : 'rgba(255,244,220,0.6)';
+    cx.fillText(money(live ? value() : k.v), 8, 31);
+    cx.font = '800 8px JetBrains Mono, monospace'; cx.fillText(live ? 'live' : (k.src === 'you' ? 'checked ' + ago : k.src + ' said, ' + ago), 8, 44);
+    cx.fillStyle = '#fff'; cx.font = '800 15px JetBrains Mono, monospace'; cx.fillText(money(R.pay), 156, 31); cx.fillText(String(R.orders.length), 236, 31);
+    cx.fillStyle = 'rgba(0,0,0,0.3)'; cx.fillRect(292, 21, 60, 8); cx.fillStyle = R.meter > 50 ? '#7dff9a' : R.meter > 25 ? '#ffc72c' : '#fff'; cx.fillRect(292, 21, 60 * R.meter / 100, 8);
+    cx.fillStyle = 'rgba(0,0,0,0.3)'; cx.fillRect(292, 34, 60, 4); cx.fillStyle = '#fff4dc'; cx.fillRect(292, 34, 60 * Math.min(1, R.shiftT / shiftLen()), 4);
+    cx.font = '800 7px JetBrains Mono, monospace'; cx.fillStyle = '#ffd9d2'; cx.fillText(R.mdp ? 'WORK · MGR TRAINEE' : 'WORK METER', 292, 47);
+  }
+  var BTN = { phone: { x: 12, y: 560, w: 150, h: 64 }, ask: { x: 172, y: 560, w: 84, h: 64 }, quit: { x: 266, y: 560, w: 82, h: 64 } };
+  function drawButtons() {
+    cx.fillStyle = '#2a0f0a'; cx.fillRect(0, 546, W, 94);
+    function b(r, label, sub, col, txtCol) { cx.fillStyle = col; rr(cx, r.x, r.y, r.w, r.h, 12); cx.fill(); cx.fillStyle = txtCol; cx.textAlign = 'center'; cx.font = '400 15px Bungee, monospace'; cx.fillText(label, r.x + r.w / 2, r.y + 29); cx.font = '800 8px JetBrains Mono, monospace'; cx.fillText(sub, r.x + r.w / 2, r.y + 46); }
+    b(BTN.phone, 'PHONE', R.phoneHeld ? 'let go to look up' : 'hold to check $' + R.coin, R.phoneHeld ? '#fff4dc' : '#ffc72c', '#2a0f0a');
+    b(BTN.ask, 'ASK', R.askCool > 0 ? 'wait...' : 'a coworker', R.askCool > 0 ? '#6b5a50' : '#fff4dc', '#2a0f0a');
+    b(BTN.quit, 'QUIT', 'throw the hat', '#ff5a4e', '#fff');
+  }
+  function drawPhone(k) {
+    var y = 640 - k * 530, x = 30, w = 300, h = 500;
+    cx.fillStyle = 'rgba(0,0,0,' + (0.3 * k) + ')'; cx.fillRect(0, 0, W, H);
+    cx.fillStyle = '#111'; rr(cx, x, y, w, h, 28); cx.fill();
+    cx.fillStyle = '#0d1320'; rr(cx, x + 10, y + 14, w - 20, h - 28, 20); cx.fill();
+    cx.fillStyle = '#222'; rr(cx, x + w / 2 - 30, y + 20, 60, 10, 5); cx.fill();
+    var p = price(nowDay()), v = value(), cost = R.spent / R.coins, pl = v - R.spent;
+    cx.textAlign = 'left'; cx.fillStyle = '#9fb3d1'; cx.font = '800 11px JetBrains Mono, monospace'; cx.fillText('$' + R.coin, x + 26, y + 58);
+    cx.fillStyle = '#fff'; cx.font = '400 26px Bungee, monospace'; cx.fillText(fmtP(p), x + 26, y + 90);
+    var chg = p / price(Math.max(0, nowDay() - 1)) - 1;
+    cx.fillStyle = chg >= 0 ? '#7dff9a' : '#ff5a4e'; cx.font = '800 12px JetBrains Mono, monospace'; cx.fillText((chg >= 0 ? '+' : '') + (chg * 100).toFixed(1) + '% in 24h', x + 26, y + 110);
+    var cl = x + 26, cw = w - 52, ct = y + 124, ch = 150, n = Math.max(8, Math.ceil(nowDay() * 6)), pts = [];
+    for (var i = 0; i <= n; i++) pts.push(price(nowDay() * i / n));
+    var lo = Math.min.apply(0, pts), hi = Math.max.apply(0, pts); if (hi - lo < hi * 0.05) { hi *= 1.03; lo *= 0.97; }
+    cx.strokeStyle = 'rgba(255,255,255,0.1)'; cx.lineWidth = 1; for (var g = 0; g < 4; g++) { cx.beginPath(); cx.moveTo(cl, ct + g * ch / 3); cx.lineTo(cl + cw, ct + g * ch / 3); cx.stroke(); }
+    var cy = function (v2) { return ct + ch - (v2 - lo) / (hi - lo) * ch; };
+    var cbY = cy(cost); if (cbY > ct && cbY < ct + ch) { cx.strokeStyle = '#ffc72c'; cx.setLineDash([5, 4]); cx.beginPath(); cx.moveTo(cl, cbY); cx.lineTo(cl + cw, cbY); cx.stroke(); cx.setLineDash([]); cx.fillStyle = '#ffc72c'; cx.font = '800 8px JetBrains Mono, monospace'; cx.fillText('your cost', cl + 2, cbY - 3); }
+    cx.strokeStyle = pts[n] >= pts[0] ? '#7dff9a' : '#ff5a4e'; cx.lineWidth = 2.5; cx.beginPath();
+    pts.forEach(function (v2, j) { var px = cl + cw * j / n; j ? cx.lineTo(px, cy(v2)) : cx.moveTo(px, cy(v2)); }); cx.stroke();
+    var rows = [['Holdings', fmtCoins(R.coins)], ['Worth', money(v)], ['Cost basis', fmtP(cost)], ['Profit', (pl >= 0 ? '+' : '-') + money(Math.abs(pl)) + ' (' + (pl >= 0 ? '+' : '') + (pl / R.spent * 100).toFixed(0) + '%)']];
+    rows.forEach(function (r, j) {
+      var yy = ct + ch + 30 + j * 26; cx.fillStyle = '#9fb3d1'; cx.font = '800 11px JetBrains Mono, monospace'; cx.textAlign = 'left'; cx.fillText(r[0], x + 26, yy);
+      cx.fillStyle = j === 3 ? (pl >= 0 ? '#7dff9a' : '#ff5a4e') : '#fff'; cx.textAlign = 'right'; cx.fillText(r[1], x + w - 26, yy);
+    });
+    var gy = ct + ch + 140, prog = Math.min(1, v / GOAL);
+    cx.fillStyle = '#9fb3d1'; cx.textAlign = 'left'; cx.font = '800 10px JetBrains Mono, monospace'; cx.fillText('QUIT GOAL ' + money(GOAL), x + 26, gy);
+    cx.fillStyle = '#26324a'; rr(cx, x + 26, gy + 8, w - 52, 14, 7); cx.fill(); cx.fillStyle = prog >= 1 ? '#7dff9a' : '#ffc72c'; rr(cx, x + 26, gy + 8, Math.max(14, (w - 52) * prog), 14, 7); cx.fill();
   }
 
-  function drawCook(x, y) {
-    var t = performance.now() / 1000;
-    cx.save(); cx.translate(x, y);
-    cx.fillStyle = '#d7262b'; rr(-18, 4, 36, 30, 10); cx.fill();
-    cx.fillStyle = '#f1c7a0'; cx.beginPath(); cx.arc(0, -8, 15, 0, 7); cx.fill();
-    cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(-16, -16); cx.lineTo(16, -16); cx.lineTo(12, -30); cx.lineTo(-12, -30); cx.closePath(); cx.fill();
-    cx.fillStyle = '#d7262b'; cx.fillRect(-16, -19, 32, 4);
-    cx.fillStyle = '#111'; cx.beginPath(); cx.arc(-5, -8, 1.8, 0, 7); cx.arc(5, -8, 1.8, 0, 7); cx.fill();
-    cx.strokeStyle = '#111'; cx.lineWidth = 1.6; cx.beginPath(); cx.arc(0, -1, 4, Math.PI + 0.4, -0.4); cx.stroke();
-    cx.fillStyle = '#7fc8ff'; cx.fillRect(-7, -3 + Math.sin(t * 3) * 0.5, 2, 4);     // a single tear
-    cx.restore();
-  }
+  // ---------- input ----------
+  function toLogical(e) { var r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * dpr - offX) / scale, y: ((e.clientY - r.top) * dpr - offY) / scale }; }
+  function inside(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
+  var phonePointer = null;
+  cv.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); if (mode !== 'play') return; audio();
+    var p = toLogical(e);
+    if (inside(p, BTN.phone)) { R.phoneHeld = true; phonePointer = e.pointerId; SFX.buzz(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} return; }
+    if (inside(p, BTN.ask)) return ask();
+    if (inside(p, BTN.quit)) return quitAsk();
+    if (R.phone > 0.4) return;                          // can't cook while staring at the phone
+    for (var i = 0; i < 4; i++) { var s = SLOTS[i]; if (Math.abs(p.x - s.x) < 38 && Math.abs(p.y - s.y) < 44) return tapGrill(i); }
+  });
+  function phoneUp(e) { if (R && e.pointerId === phonePointer) { R.phoneHeld = false; phonePointer = null; } }
+  cv.addEventListener('pointerup', phoneUp); cv.addEventListener('pointercancel', phoneUp);
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  window.addEventListener('keydown', function (e) {
+    if (mode !== 'play' || e.repeat) return;
+    if (e.key >= '1' && e.key <= '4') { if (R.phone <= 0.4) tapGrill(+e.key - 1); }
+    else if (e.code === 'Space') { e.preventDefault(); R.phoneHeld = true; }
+    else if (e.key === 'a' || e.key === 'A') ask();
+  });
+  window.addEventListener('keyup', function (e) { if (R && e.code === 'Space') R.phoneHeld = false; });
 
-  function drawIntro() {
-    var t = S.introT;
-    cx.fillStyle = 'rgba(20,8,6,0.94)'; cx.fillRect(0, 0, W, H);
-    cx.textAlign = 'center'; cx.fillStyle = '#fff4dc'; cx.font = '800 13px JetBrains Mono, monospace';
-    cx.fillText('YOUR PORTFOLIO', W / 2, 200);
-    var v = Math.max(0, 48210 * (1 - t / 1.2));
-    cx.fillStyle = v > 0 ? '#7dff9a' : '#ff4d4d'; cx.font = '400 40px Bungee, monospace'; cx.fillText('$' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','), W / 2, 252);
-    if (t > 1.2) { cx.fillStyle = '#ff4d4d'; cx.font = '400 30px Bungee, monospace'; cx.fillText('LIQUIDATED', W / 2, 310); }
-    if (t > 1.9) { cx.fillStyle = '#ffc72c'; cx.font = '800 14px JetBrains Mono, monospace'; cx.fillText('Manager: "Hat on. You start now."', W / 2, 372); }
-    cx.fillStyle = 'rgba(255,244,220,0.5)'; cx.font = '800 11px JetBrains Mono, monospace'; cx.fillText('tap to clock in', W / 2, 600);
+  // ---------- menus ----------
+  $('t-day').textContent = '#' + dayNo + ' · same chart for everyone';
+  $('t-coin').textContent = '$' + weekCoin; $('t-goal').textContent = money(GOAL);
+  function bestLine() {
+    try { var b0 = localStorage.getItem('pof-bd2-best'), d0 = localStorage.getItem('pof-bd2-' + dayKey), t = '';
+      if (b0) t = 'Best escape: ' + money(+b0);
+      if (d0) { var parts = d0.split(':'); t += (t ? ' · ' : '') + 'Today: ' + (parts[0] === 'win' ? 'escaped with ' + money(+parts[1]) : parts[0]); }
+      $('t-best').textContent = t; } catch (e) {}
   }
-
-  // ---------- end of shift ----------
-  function endShift() {
-    mode = 'over';
-    var key = S.daily ? 'pof-bd-daily-' + dayKey : 'pof-bd-best', best = 0, nb = false;
-    try { best = +localStorage.getItem('pof-bd-best') || 0; if (S.tips > best) { localStorage.setItem('pof-bd-best', S.tips.toFixed(2)); nb = true; } if (S.daily) localStorage.setItem(key, S.tips.toFixed(2)); } catch (e) {}
-    $('o-mode').textContent = S.daily ? 'DAILY SHIFT #' + dayNo : 'PRACTICE SHIFT';
-    $('o-tips').textContent = '$' + S.tips.toFixed(2);
-    $('o-stats').innerHTML = S.served + ' orders served · ' + S.perfect + ' perfect · best streak ' + S.best + '<br>' + S.walked + ' walkouts · ' + S.toppled + ' topples';
-    $('o-grid').textContent = S.grid.join('');
-    $('o-line').textContent = LOSS[Math.floor(Math.random() * LOSS.length)];
-    $('o-best').textContent = nb ? 'New personal best!' : best ? 'Your best: $' + (+best).toFixed(2) : '';
-    $('o-note').textContent = '';
-    $('over').hidden = false;
+  bestLine();
+  function go(daily) {
+    audio(); $('title').hidden = true; newRun(daily);
+    card({ who: 'rick', pre: 'DAY ONE', big: money(START_USD), line: 'That\'s your whole savings, all in $' + R.coin + '. You need ' + money(GOAL) + ' to quit and pay rent.\n\nRick: "Hat on. Grill\'s hot. Phones stay in your pocket."',
+      btns: [{ txt: 'CLOCK IN', fn: resume }] });
   }
-  function shareText() {
-    return '🍔 Burger DeFi ' + (S.daily ? '#' + dayNo : '(practice)') + ': $' + S.tips.toFixed(2) + ' in tips\n' + S.grid.join('') + '\nproofoffight.com/burger';
-  }
-
-  // ---------- input and menus ----------
-  function $(id) { return document.getElementById(id); }
-  cv.addEventListener('pointerdown', function (e) { e.preventDefault(); tap(); });
-  window.addEventListener('keydown', function (e) { if ((e.code === 'Space' || e.code === 'Enter') && (mode === 'play' || mode === 'intro')) { e.preventDefault(); tap(); } });
-  $('t-day').textContent = '#' + dayNo + ' · same orders for everyone';
-  try { var b0 = localStorage.getItem('pof-bd-best'); if (b0) $('t-best').textContent = 'Your best shift: $' + (+b0).toFixed(2); var d0 = localStorage.getItem('pof-bd-daily-' + dayKey); if (d0) $('t-best').textContent += ' · Today: $' + (+d0).toFixed(2); } catch (e) {}
-  function go(daily) { audio(); $('title').hidden = true; $('over').hidden = true; newShift(daily); }
   $('b-daily').addEventListener('click', function () { go(true); });
   $('b-practice').addEventListener('click', function () { go(false); });
-  $('b-again').addEventListener('click', function () { $('over').hidden = true; $('title').hidden = false; mode = 'title'; });
-  $('b-share').addEventListener('click', function () {
-    var txt = shareText();
-    if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) { navigator.share({ text: txt }).catch(function () {}); return; }
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { $('o-note').textContent = 'Copied. Paste it anywhere.'; }, function () { $('o-note').textContent = txt; });
-  });
-  document.addEventListener('visibilitychange', function () { last = performance.now(); });
 
   // ---------- loop ----------
   var last = performance.now();
-  if (/[?&]debug/.test(location.search)) window.BD = { get S() { return S; }, tap: tap };
+  document.addEventListener('visibilitychange', function () { last = performance.now(); if (document.hidden && R) R.phoneHeld = false; });
+  if (/[?&]debug/.test(location.search)) window.BD = { get R() { return R; }, tapGrill: function (i) { tapGrill(i); }, ask: ask, quit: quitAsk, get mode() { return mode; }, value: function () { return value(); } };
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (S && mode !== 'title') update(dt);
+    if (R) update(dt);
     draw();
     requestAnimationFrame(frame);
   }
