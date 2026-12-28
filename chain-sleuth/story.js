@@ -24,7 +24,9 @@ window.CS_STORY = {
     2: { kind: 'swap', a: 'hotel', b: 'ticker', label: 'Hop 2 · the swap' },
     3: { kind: 'wash', a: 'ticker', b: 'laundromat', label: 'Hop 3 · the wash' },
     4: { kind: 'wash', a: 'laundromat', b: 'bridge', label: 'Hop 4 · the bridge' },
-    5: { kind: 'offramp', a: 'bridge', b: 'deli', label: 'Hop 5 · the off-ramp' }
+    5: { kind: 'offramp', a: 'bridge', b: 'deli', label: 'Hop 5 · the off-ramp' },
+    // cash, not crypto: on the map it draws as a dashed green cash trail, not a gold string
+    6: { kind: 'cashout', a: 'deli', b: 'pier', label: 'Hop 6 · the cash-out', cash: 1 }
   },
 
   glossary: [
@@ -33,7 +35,7 @@ window.CS_STORY = {
     { id: 'swap', term: 'Swap', text: 'the crypto is changed into a different coin. The amount moves, only the coin changes.', hops: [2] },
     { id: 'wash', term: 'Wash', text: 'the trail is broken, by splitting at the laundromat or a chain hop at the bridge. The coin stays, only the link between wallets is lost.', hops: [3, 4] },
     { id: 'offramp', term: 'Off-ramp', text: 'the crypto is sold for cash. From here on it’s cash, not crypto.', hops: [5] },
-    { id: 'cashout', term: 'Cash-out', text: 'the cash leaves town.', hops: [] },
+    { id: 'cashout', term: 'Cash-out', text: 'the cash leaves town.', hops: [6] },
     { id: 'accomplice', term: 'Accomplice', text: 'helped move a hop and knew it was stolen.', hops: [], verdict: 1 },
     { id: 'patsy', term: 'Patsy', text: 'helped move a hop without knowing. Bending a small rule for a tip doesn’t count.', hops: [], verdict: 1 },
     { id: 'clean', term: 'Clean', text: 'touched no hop. May still hide another secret.', hops: [], verdict: 1 }
@@ -246,7 +248,61 @@ window.CS_STORY = {
           ray: 'Twice now his log says quiet, and twice it wasn’t. But he’s right. He logs the road, not the machine.' }] } },
     f_tomas2: { kind: 'fact', who: 'tomas', verb: 'explains', text: 'Monday: wallet crossings don’t lift his gate, and he only logs the road. Brandt’s crew was loading late at Pier 9.' },
     // the hook: pinned when Chapter 4 closes
-    t_doyle4: { kind: 'tip', who: 'doyle', text: 'Doyle’s guy at the Gilded Ace: “A big man named Dutch has been at the tables since Tuesday night, losing fifties.”' }
+    t_doyle4: { kind: 'tip', who: 'doyle', text: 'Doyle’s guy at the Gilded Ace: “A big man named Dutch has been at the tables since Tuesday night, losing fifties.”' },
+
+    // ---------------- Chapter 5: Last Call
+    // the Gilded Ace: no chain here, chips are bought with cash. Doyle's guy in the cage copied these slips.
+    g0: { kind: 'books', loc: 'casino', book: 'Cage slip', t: 'Tuesday · 9:00 PM', text: '$200 in twenties, for chips · table 1.', noise: 6 },
+    g1: { kind: 'books', loc: 'casino', book: 'Cage slip', t: 'Tuesday · 10:12 PM', text: '$3,000 in fifties, for chips · table 3 · bills in paper bands stamped B.K.',
+      ray: 'B.K. on the bands. Benny Kalinsky. These fifties came out of his back room.' },
+    g2: { kind: 'books', loc: 'casino', book: 'Cage slip', t: 'Wednesday · 1:40 AM', text: '$2,000 in fifties, for chips · table 3.', noise: 6 },
+    g3: { kind: 'books', loc: 'casino', book: 'Drop count', t: 'Wednesday · 4:00 AM', text: 'Slips for Tuesday night add up to $5,200. Cash in the drop box: $4,200. Count signed L.C.' },
+    s_lou: { kind: 'stmt', who: 'lou', text: 'Big spenders come and go. Nobody’s bought in with fifties at my window all week.',
+      hint: 'Nobody with fifties. The cage slips Doyle gave me might say otherwise.',
+      lie: { contra: ['g1'], admit: 'Dutch has been buying chips at Lou’s window with banded fifties since Tuesday.', confess: [
+        { f: 1, t: '…All right. The big fella at table three. Calls himself Dutch. Bought in heavy Tuesday night, all banded fifties.', nerv: 1 },
+        { f: 0, t: 'A good customer is a quiet customer. I don’t hand them to the first man who asks.' }] } },
+    s_lou2: { kind: 'stmt', who: 'lou', text: 'Every last one. Twenty years behind this cage, and never a dollar off.',
+      hint: 'Never a dollar off. If he were, the drop count would show it.',
+      lie: { contra: ['g3'], admit: 'Took $1,000 out of the drop box.', cards: ['f_lou'], confess: [
+        { f: 1, t: '…One thousand. Out of a stranger’s bag of fifties he was throwing away anyhow. The owners would break my hands.', nerv: 1 },
+        { who: 'ray', t: 'Doyle doesn’t work for the owners. Keep talking.' }] } },
+    f_lou: { kind: 'fact', who: 'lou', text: 'Lou skimmed $1,000 of Dutch’s fifties from the house. He never touched a hop.' },
+    f_lou2: { kind: 'fact', who: 'lou', verb: 'says', text: 'The night of the Great Fog, Lou ran the cage till dawn in front of a full room.' },
+    s_dutch: { kind: 'stmt', who: 'dutch', text: 'Benny’s? Never been. That’s my pay. Eight months on a tanker, paid off Monday.',
+      hint: 'His pay, he says. The cage slips might say whose bands it came in.',
+      lie: { contra: ['g1'], admit: 'He picked up the bag at Benny’s on Monday night.', cards: ['f_dutch'], confess: [
+        { f: 1, t: '…B.K. Yeah. Fine. Benny’s, Monday night. I carry bags, mister. That’s all I do.', nerv: 1 },
+        { f: 1, t: 'Fella phoned me Sunday. Pick up a bag at Benny’s, take it to Pier 9, buy a box and a berth on Thursday’s ship. Everything goes in the box except my cut.' }] } },
+    f_dutch: { kind: 'fact', who: 'dutch', text: 'Dutch picked up the bag at Benny’s on Monday night, carried it to Pier 9, and paid for a box and a berth on Thursday’s ship.' },
+    f_boss: { kind: 'fact', who: 'dutch', verb: 'remembers', text: 'Dutch met his boss once, Monday night: an old man in a watch cap who said “Easy does it.”' },
+    t_eddie3: { kind: 'tip', who: 'eddie', text: 'Big fella at table three, that’s Dutch. He’s sailing Thursday. And he works for Lou Castellano. Lou set up his whole trip.' },
+    t_eddie4: { kind: 'tip', who: 'eddie', text: 'About Dutch working for Lou: “Dutch and Thursday, that’s good. Working for Lou? Planted. An old timer paid me ten bucks on Tuesday to spread it around, same fella who paid me for that line about Nadia Voss. Watch cap. Paid me in a roll of nickels.”',
+      ray: 'Somebody’s paying to point me at Lou. Twice now.' },
+    // Pier 9: the crane log hangs on the shack wall; Brandt's cash manifest comes out after his first lie
+    p0: { kind: 'books', loc: 'pier', book: 'Crane log', t: 'This Monday · 6:00 PM', text: 'Crane 1 · 12 containers lifted aboard the Northern Grace · day shift.', noise: 6 },
+    p1: { kind: 'books', loc: 'pier', book: 'Crane log', t: 'This Monday · 11:30 PM', text: 'Crane 2 · 1 container lifted aboard · bay 9-114 · night call-out.' },
+    m0: { kind: 'books', loc: 'pier', book: 'Brandt’s cash manifest', t: 'This Monday · 2:00 PM', text: 'Container 9-113 · paid by wire · standard rate · contents: machine parts.', noise: 6 },
+    m1: { kind: 'books', loc: 'pier', book: 'Brandt’s cash manifest', t: 'This Monday · 11:30 PM', text: 'Container 9-114 · $6,000 cash, in fifties (double rate) · paid by D. Varga · sender: Docks Bridge toll office · contents: (blank) · plus one berth, D. Varga.',
+      ray: 'Sent from the Docks Bridge toll office. Tomas said Brandt’s whole crew carries booth passes.' },
+    s_brandt: { kind: 'stmt', who: 'brandt', text: 'Monday? Crew knocked off at six. Nothing went aboard after dark.',
+      hint: 'Nothing after dark. The crane log on the shack wall says what went aboard, and when.',
+      lie: { contra: ['p1'], admit: 'One late box went aboard Monday night, booked and paid in cash.', confess: [
+        { f: 1, t: '…One box. Late booking. A man turns up with cash, I find him room.', nerv: 1 },
+        { who: 'ray', t: 'Agent Doyle is going to ask you the same question tonight. He’ll bring a warrant.' },
+        { f: 1, t: 'Doyle. The fed who’s been sniffing round the docks for years. …Fine. Here’s my cash book. Better you than him with a crew of agents at five in the morning.' }] } },
+    s_brandt2: { kind: 'stmt', who: 'brandt', text: 'Not my business, Mister. Same rate as anybody, same paperwork as anybody.',
+      hint: 'Same rate as anybody. His cash manifest will say what Dutch paid.',
+      lie: { contra: ['m1'], admit: 'Charged Dutch double for container 9-114.', cards: ['f_brandt'], confess: [
+        { f: 1, t: '…Double. A man who won’t say what’s in his box pays double, and I don’t ask. That’s how Pier 9 has always worked.', nerv: 1 },
+        { who: 'ray', t: 'Fifties in paper bands, at midnight, for a box with nothing written on it.' },
+        { f: 1, t: 'All right. I knew it was stolen cash. Double is my rate for hot cargo. Clean freight pays the normal fare.' }] } },
+    f_brandt: { kind: 'fact', who: 'brandt', text: 'Brandt knew the cash in container 9-114 was stolen. He charged his double rate for hot cargo and left the contents line blank.' },
+    t_rosie2: { kind: 'tip', who: 'rosie', text: 'Picked up a big fella outside Benny’s Deli Monday night, a little before eleven. Gym bag on his lap the whole ride, wouldn’t put it in the trunk. Dropped him at the captain’s shack, right here.' },
+    t_bones2: { kind: 'tip', who: 'bones', text: 'A torn paper cash band, the kind that holds a stack of fifties, stamped B.K. Stuck to the wet planks of Pier 9, under Bones’s paw.' },
+    // the Ticker Bar return visit
+    f_mags2: { kind: 'fact', who: 'mags', verb: 'remembers', text: 'Mags poured the hot toddy herself, for an old man in a watch cap who paid in nickels, one at a time.' },
+    t_doyle5: { kind: 'tip', who: 'doyle', text: 'Doyle’s guy at the harbor office: “The Northern Grace sails Thursday at six sharp. And Brandt books any box with a blank contents line at double the rate. Always has.”' }
   },
 
   proofs: [
@@ -272,7 +328,12 @@ window.CS_STORY = {
     { a: 'k7', b: 'b_cash', hop: 5, need: 'caught:s_benny',
       why: 'At 10:15 PM on Monday, 2.1 BTC crossed back over the Docks Bridge to Benny’s Deli. Benny’s cash book shows he paid it out in cash at 10:40 PM to a courier he knows only as “D.” From here on, it’s cash.',
       ready: 'Benny’s cash book ties the 2.1 BTC to the cash he counted out. Time for the case board.',
-      blocked: 'Benny’s wallet took the Bitcoin. Only his own books can say what he paid out for it.' }
+      blocked: 'Benny’s wallet took the Bitcoin. Only his own books can say what he paid out for it.' },
+    // hop 6 is cash: Brandt's manifest onto Dutch's admission, or onto Ms. Hale's report (both name Dutch Varga and Thursday's sailing)
+    { a: 'm1', b: 'f_dutch', hop: 6, need: 'caught:s_brandt', with: ['b_report'], alt: [['m1', 'b_report']],
+      why: 'At 11:30 PM on Monday, fifty minutes after Benny counted it out, the cash went into container 9-114 on Pier 9, paid for in fifties by Dutch Varga. It sails Thursday at six on the Northern Grace. That’s the cash-out.',
+      ready: 'Brandt’s manifest puts Dutch’s cash in container 9-114. Time for the case board.',
+      blocked: 'Dutch paid for a box at Pier 9. Brandt’s own books will say which one.' }
   ],
 
   chapters: [{
@@ -655,7 +716,131 @@ window.CS_STORY = {
       text: 'On Monday night, after three years asleep, the Bitcoin crossed back over the Docks Bridge and landed in the back room of Benny’s Deli. By 10:40 PM it was cash in a courier’s gym bag. Benny knew where it came from and counted it out anyway. On Tuesday morning the courier, Dutch Varga, put $9,500 of it in Union Bank, just under the line. A teller wrote him up, and her bosses put the report in a drawer.',
       card: 't_doyle4',
       ray: ['Thursday’s sailing. Only one ship leaves on Thursday, and it leaves from Pier 9.', 'So Dutch is leaving town, and he’s gambling away his pay till then. Somebody’s paying him well.'],
-      note: 'The Gilded Ace and Pier 9 are on your map now. Chapter 5 picks up there in the next update.'
+      note: 'The Gilded Ace and Pier 9 are on your map now. Chapter 5, Last Call, picks up there.'
+    }
+  }, {
+    id: 'ch5',
+    title: 'Chapter 5',
+    sub: 'Last Call',
+    opens: ['casino', 'pier'],
+    next: [],
+    suspects: ['lou', 'brandt'], // Dutch is a witness, not a suspect
+    hops: [6],
+    folder: ['g1', 'g3', 's_lou', 's_lou2', 's_dutch', 'f_dutch', 'p1', 'm1', 's_brandt', 's_brandt2', 'b_report', 't_doyle4', 't_doyle5'],
+    goal: 'Prove hop 6: where Dutch took the cash.',
+    goalLast: 'Find out who hired Dutch.',
+    need: 'seen:f_boss',
+    readyRay: 'Every hop is proven, and the courier has told me who hired him. Time to close the chapter.',
+    // this chapter's office has Ms. Hale's carbon copy and Doyle's pastrami on the desk
+    office: { when: 'Wednesday, 7:30 PM.', where: 'Doyle’s office.', bg: 'doyle-office-ch5' },
+    intro: [
+      { who: 'doyle', f: 'neutral', t: 'Ms. Hale walked her carbon copy over herself. Her manager’s going to have a long week.' },
+      { who: 'doyle', f: 'neutral', t: 'Dutch Varga. Seaman’s card, no address. And he wants to know if his deposit clears before Thursday’s sailing.' },
+      { who: 'ray', t: 'Because he’s sailing too. One ship leaves Thursday, at six in the morning, from Pier 9.' },
+      { who: 'doyle', f: 'neutral', t: 'So I pick him up tonight and we’re done.' },
+      { who: 'ray', t: 'Pick him up and the man who hired him hears about it within the hour. Dutch is a courier. Somebody else’s cash is in that bag.' },
+      { who: 'ray', t: 'This is the last step. The cash leaves town, on a ship or in a suitcase, and nobody ever sees it again. That’s a cash-out.', set: ['gl:cashout'],
+        ray: 'Three years ago I never got close enough to see it leave.' },
+      { who: 'doyle', f: 'neutral', t: 'Your guy’s at the Gilded Ace, losing fifties at Lou Castellano’s tables. And whatever he’s shipping is down at Brandt’s pier.' },
+      { who: 'doyle', f: 'neutral', t: 'One more thing. My guy works the cage at the Gilded Ace, nights. He copied their chip slips for me this afternoon. Take them. Just don’t tell Lou where you got them.' },
+      { who: 'doyle', f: 'pleased', t: 'Talk to Dutch before I do. Find out who’s paying him, and prove where the cash went. I’ll keep the cuffs warm.' }
+    ],
+    doyle: { lines: [{ who: 'doyle', f: 0, t: 'I called my guy at the harbor office about Brandt. Here’s what he said.' }], card: 't_doyle5' },
+    scenes: {
+      casino: {
+        bg: 'gilded-ace-casino-dutch', // Dutch is drawn into this chapter's casino, at the roulette table
+        fgSwap: { 'gilded-ace-casino-fg.png': 'gilded-ace-casino-dutch-fg.png', 'gilded-ace-rope-fg.png': 'gilded-ace-rope-dutch-fg.png' },
+        music: 'casino', rainVol: 0, // no rain in here, the casino's own track
+        cast: [{ who: 'lou' }, { who: 'dutch', baked: [.385, .41, .48, .76] },
+          { who: 'eddie', tip: { price: 20, card: 't_eddie3', more: { price: 20, card: 't_eddie4', ask: 'which half is true?' } } }],
+        books: { name: 'the cage slips Doyle gave you', cards: ['g0', 'g1', 'g2', 'g3'] },
+        talk: {
+          lou: {
+            greet: [{ f: 'smug', t: 'Welcome to the Gilded Ace, friend. First chip’s on the house. The rest are on you.',
+              ray: 'Friend. Theo’s caller said it like that. So did Benny’s.' }],
+            open: 'What’ll it be, friend?',
+            shrug: 'That’s paper, Mister. I run a cage, not a library.', shrugFace: 0,
+            topics: [
+              { id: 'lo_dutch', q: '“Has a big man named Dutch been buying chips with fifties?”', lines: [
+                { f: 0, t: 'Big spenders come and go. Nobody’s bought in with fifties at my window all week.', stmt: 's_lou' }] },
+              { id: 'lo_drop', q: '“Does every bill that comes through your window go in the drop box?”', need: 'caught:s_lou', lines: [
+                { f: 0, t: 'Every last one. Twenty years behind this cage, and never a dollar off.', stmt: 's_lou2' }] },
+              { id: 'lo_fog', q: '“Where were you the night of the Great Fog?”', need: 'caught:s_lou', lines: [
+                { f: 'smug', t: 'Right here, friend. The harbor shut and half the waterfront came in to wait it out. I ran this cage till dawn, in front of every one of them.', card: 'f_lou2' }] }
+            ] },
+          dutch: {
+            greet: [{ f: 'sullen', t: 'I’m on a cold streak, mister. Go stand next to somebody else.' }],
+            open: 'What do you want, mister?',
+            shrug: 'I don’t read, mister. I carry.', shrugFace: 'sullen',
+            topics: [
+              { id: 'du_bag', q: '“You picked up a bag at Benny’s Deli on Monday night.”', lines: [
+                { f: 0, t: 'Benny’s? Never been. That’s my pay. Eight months on a tanker, paid off Monday.', stmt: 's_dutch' }] },
+              { id: 'du_who', q: '“Who hired you?”', need: 'caught:s_dutch', lines: [
+                { f: 0, t: 'Never got a name. Phone calls. Old voice, slow, like he had all night and knew I’d say yes.', set: ['du:who'] }] },
+              { id: 'du_saw', q: '“Did you ever see him?”', need: 'du:who', lines: [
+                { f: 'sullen', t: 'Once. Monday night on Pier 9, rain coming sideways. He was waiting by the captain’s shack when the cab let me out. He handed me the shipping papers in an envelope, already filled out.' },
+                { f: 'sullen', t: 'Old fella in a watch cap, pulled down low. Never saw his face proper.' },
+                { f: 'sullen', t: 'When I hefted the bag, he patted my arm and said, “Easy does it.”', card: 'f_boss',
+                  ray: 'An old man in a watch cap. The hot toddy at the Ticker Bar was poured for an old man too.' }] },
+              { id: 'du_why', q: '“Why spend it at the tables?”', need: 'caught:s_dutch', lines: [
+                { f: 'sullen', t: 'Boat doesn’t sail till Thursday. What else does a man do with two nights and a pocket full of fifties?' }] }
+            ] }
+        }
+      },
+      pier: {
+        rainVol: .05, // a light drizzle: the picture shows little rain falling
+        cast: [{ who: 'brandt' }, { who: 'rosie', tip: { price: 20, card: 't_rosie2' } },
+          { who: 'bones', tip: { card: 't_bones2', say: 'You again. You turn up more leads than anyone I pay, and you work for nothing.',
+            ray: 'B.K. again. Somebody tore open one of Benny’s stacks right here on the pier.' } }],
+        books: [{ name: 'the crane log', btn: 'Read the crane log', cards: ['p0', 'p1'] },
+          { name: 'Brandt’s cash manifest', need: 'caught:s_brandt', cards: ['m0', 'm1'] }],
+        talk: {
+          brandt: {
+            greet: [{ f: 0, t: 'Ship sails at six, Mister, with or without your questions. Make them quick.',
+              ray: 'Everybody says Brandt runs a tight schedule. Nobody says he runs a tight manifest.' }],
+            open: 'Quick, Mister.',
+            shrug: 'That’s not a shipping paper, Mister.', shrugFace: 0,
+            topics: [
+              { id: 'br_mon', q: '“Did anything go aboard Monday night?”', lines: [
+                { f: 0, t: 'Monday? Crew knocked off at six. Nothing went aboard after dark.', stmt: 's_brandt' }] },
+              { id: 'br_who', q: '“Who booked container 9-114?”', need: 'caught:s_brandt', lines: [
+                { f: 0, t: 'Big fella with a gym bag. Paid for the box and one berth. The papers came already filled out, sender and all. I just stamped them.' }] },
+              { id: 'br_what', q: '“What’s in the box?”', need: 'caught:s_brandt', lines: [
+                { f: 'smug', t: 'Not my business, Mister. Same rate as anybody, same paperwork as anybody.', stmt: 's_brandt2' }] }
+            ] }
+        }
+      },
+      // the return visit: the empty bar, once Dutch describes the man in the watch cap
+      ticker: {
+        need: 'seen:f_boss',
+        bg: 'ticker-bar',
+        cast: [{ who: 'mags' }],
+        talk: {
+          mags: {
+            greet: [{ f: 0, t: 'Ledger. Doyle’s already got my tab book. What’s left to ask?' }],
+            shrug: 'That’s bar business, Ledger. Not yours.',
+            topics: [
+              { id: 'ma_toddy', q: '“The hot toddy paid in nickels. Who did you pour it for?”', lines: [
+                { f: 1, t: '…I wasn’t in the back all night. I poured that one myself. I didn’t want to be the one who remembered him.' },
+                { f: 0, t: 'Old fella, damp from the fog. Watch cap pulled down to his eyebrows, and he never took it off, not even by the radiator. Counted the nickels out one at a time, slow, like he had all night.', card: 'f_mags2',
+                  ray: 'Half the old men on the waterfront wear a watch cap. But not many pay for a drink in nickels.' }] }
+            ] }
+        }
+      }
+    },
+    end: {
+      title: 'Last Call',
+      head: 'LAST CALL',
+      text: 'Fifty minutes after Benny counted it out, the cash was on Pier 9. Dutch Varga paid Captain Brandt double, in fifties, for a box with nothing on its contents line, sent from the Docks Bridge toll office. It sails Thursday at six. Dutch banked most of his cut and spent two nights feeding the rest to the Gilded Ace, where Lou Castellano skimmed a thousand for himself. Every hop is proven. One question is left: who hired the courier.',
+      // after the column: the support call from three years ago, typed over black, then Ray phones Doyle
+      click: { voice: 'Just sign right there, friend. Easy does it.', ray: 'Easy does it. I’ve heard that this week. Out loud, from a man who wasn’t on any phone.' },
+      call: { who: 'doyle', lines: [
+        { who: 'ray', t: 'Doyle. Get everyone who touched a hop to the Starlight lobby. Tonight, two o’clock.' },
+        { f: 0, t: 'Two in the morning?' },
+        { who: 'ray', t: 'That’s when it started. Bring Dutch. And have somebody sit on container 9-114 till that ship’s gone without it.' },
+        { f: 0, t: 'You know who it is.' },
+        { who: 'ray', t: 'I know who it is. Bring the cuffs.' }] },
+      note: 'The gathering at the Starlight Hotel comes in the next update.'
     }
   }]
 };

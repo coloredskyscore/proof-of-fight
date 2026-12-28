@@ -56,6 +56,7 @@ const CH = {
   hale: { name: 'Ms. Hale', w: 760, pitch: 390, third: 'stern' },
   lou: { name: 'Lou Castellano', short: 'Lou', w: 721, pitch: 190 },
   brandt: { name: 'Capt. Carl Brandt', short: 'the Captain', w: 884, pitch: 95 },
+  dutch: { name: 'Dutch Varga', short: 'Dutch', w: 756, pitch: 85, third: 'sullen' }, // a witness: neutral, nervous, sullen
   theo: { name: 'Theo Park', short: 'Theo', w: 704, pitch: 330, second: 'ashamed' }, // Theo's lie comes from shame, not nerves
   nadia: { name: 'Nadia Voss', short: 'Nadia', w: 738, pitch: 280 },
   doyle: { name: 'Agent Frank Doyle', short: 'Doyle', w: 699, pitch: 160, second: 'annoyed' }, // Doyle is never nervous: his second face is annoyed
@@ -95,7 +96,7 @@ function track(name, loop) {
 }
 function fadeTo(t, v, s) { if (!t) return; if (t.g) { t.g.gain.cancelScheduledValues(ac.currentTime); t.g.gain.setTargetAtTime(v, ac.currentTime, s / 3); } else t.el.volume = v; }
 function music(name) {
-  const loops = { 'main-title': 1, 'city-map': 1, interview: 1 };
+  const loops = { 'main-title': 1, 'city-map': 1, interview: 1, casino: 1 };
   if (curTrack && curTrack.name === name) return;
   if (curTrack) { const old = curTrack; fadeTo(old, 0, 1.2); setTimeout(() => { if (curTrack !== old) old.el.pause(); }, 1600); }
   if (!name) { curTrack = null; return; }
@@ -185,14 +186,16 @@ function pinCard(id, quiet) {
   return true;
 }
 // which places show what in the current chapter
-const viewers = l => { const s = sceneOf(l); if (!s) return []; const v = []; if (s.chain) v.push({ k: 'chain', cards: s.chain, name: 'on the chain' }); if (s.books && has(s.books.need)) v.push({ k: 'books', cards: s.books.cards, name: s.books.name }); return v; };
+// scene.books can be a list: two sets of records in one place, each with its own button (Pier 9: the crane log, then Brandt's manifest)
+const booksOf = s => [].concat(s.books || []);
+const viewers = l => { const s = sceneOf(l); if (!s) return []; const v = []; if (s.chain) v.push({ k: 'chain', cards: s.chain, name: 'on the chain' }); booksOf(s).forEach((b, i) => has(b.need) && v.push({ k: i ? 'books' + i : 'books', kind: 'books', cards: b.cards, name: b.name, btn: b.btn })); return v; };
 const topicsFor = (l, who) => { const s = sceneOf(l); const T = s && s.talk && s.talk[who]; return T ? T.topics.filter(t => has(t.need)) : []; };
 // something left to do here: records not yet read, an unasked question, a question that hasn't opened up yet,
 // or a lie told here that isn't caught. A place only reads Done once all of that is finished.
 function todo(l) {
   const s = sceneOf(l); if (!s) return false;
   if (viewers(l).some(v => !G.opened.includes(l + ':' + v.k))) return true;
-  if (s.books && !has(s.books.need)) return true;
+  if (booksOf(s).some(b => !has(b.need))) return true;
   return Object.values(s.talk || {}).some(T => T.topics.some(t => !has(t.need) || !G.asked.includes(t.id) ||
     t.lines.some(x => x.stmt && card(x.stmt) && card(x.stmt).lie && !F.has('caught:' + x.stmt))));
 }
@@ -491,6 +494,7 @@ function officeFace(f) { const i = faceIdx(f, OFFICE_FACES); document.querySelec
 function office(c, done) {
   closeBox(); sceneOff(); hud(false); show('office'); music('interview'); rain(.07, 'in');
   const o = $('office'); o.classList.remove('room', 'done');
+  o.querySelector('.obg').src = `${A}bg/${c.office.bg || 'doyle-office'}.webp`; // a chapter can bring its own picture of the office
   $('ofdoyle').innerHTML = OFFICE_FACES.map((f, i) => `<img src="${A}ch/doyle-sit-${OFFICE_FILE[f] || f}.webp" alt="" style="opacity:${i ? 0 : 1}">`).join('');
   $('ofcard').innerHTML = `<b>${esc(c.office.when)}</b><span>${esc(c.office.where)}</span>`;
   layoutOffice(); for (let i = 0; i < 3; i++) setTimeout(clockTick, 300 + i * 1000);
@@ -503,6 +507,7 @@ function flashStamp(ms) { $('stamp').classList.add('on'); setTimeout(() => $('st
 
 // ---------------------------------------------------------------- map
 let mapRaf = 0;
+const CASH = '#8fbf6f'; // a muted dollar-bill green for the cash trail; gold on the map stays for the chain
 function showMap() {
   if (!G) return;
   sceneOff(); closeBox(); show('map'); music('city-map'); rain(.05); updHud(); setTimeout(nudgeBoard, 600); setTimeout(afterCheck, 700);
@@ -547,13 +552,19 @@ function drawTrail() {
   const svg = $('trail'), mw = $('mapwrap'), W = mw.clientWidth, H = mw.clientHeight;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let s = '';
-  // in hop order (theft, swap, wash...), so the crypto's route reads start to finish
-  [...provenHops()].sort((a, b) => a - b).forEach((hop, i) => {
-    const hp = S.hops[hop]; if (!hp) return;
-    const a = LOCS[hp.a].map, b = LOCS[hp.b].map, x1 = a[0] / 100 * W, y1 = a[1] / 100 * H, x2 = b[0] / 100 * W, y2 = b[1] / 100 * H;
+  // in hop order (theft, swap, wash...), so the crypto's route reads start to finish: gold strings for the chain.
+  // After the last gold string, the cash legs follow in time order as a dashed green cash trail (cash isn't on the chain):
+  // the deli to Pier 9 once hop 6 is proven (Monday 11:30 PM), and the deli to Union Bank once Ms. Hale's report is pinned (Tuesday 9:02 AM).
+  const ph = provenHops(), legs = [...ph].sort((a, b) => a - b).filter(h => S.hops[h] && !S.hops[h].cash).map(h => ({ a: S.hops[h].a, b: S.hops[h].b }));
+  [...ph].sort((a, b) => a - b).filter(h => S.hops[h] && S.hops[h].cash).forEach(h => legs.push({ a: S.hops[h].a, b: S.hops[h].b, cash: 1 }));
+  if (F.has('seen:b_report')) legs.push({ a: 'deli', b: 'bank', cash: 1 });
+  legs.forEach((g, i) => {
+    const a = LOCS[g.a].map, b = LOCS[g.b].map, x1 = a[0] / 100 * W, y1 = a[1] / 100 * H, x2 = b[0] / 100 * W, y2 = b[1] / 100 * H;
     const mx = (x1 + x2) / 2 + (y2 - y1) * .12, my = (y1 + y2) / 2 - (x2 - x1) * .12;
-    let hx = ''; for (let j = 0; j < 60; j++) hx += '0123456789abcdef'[Math.floor(Math.random() * 16)];
-    s += `<path id="tp${i}" d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" stroke="#d4a843" stroke-width="2.5" fill="none" opacity=".85" stroke-linecap="round"/>
+    let hx = ''; for (let j = 0; j < 60; j++) hx += g.cash ? (j % 3 ? '\u00A0' : '$') : '0123456789abcdef'[Math.floor(Math.random() * 16)];
+    s += g.cash ? `<path id="tp${i}" class="cash" d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" stroke="${CASH}" stroke-width="3" stroke-dasharray="8 6" fill="none" opacity="1" stroke-linecap="round"/>
+    <text class="cash"><textPath href="#tp${i}" startOffset="0">${hx}</textPath></text>`
+      : `<path id="tp${i}" d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" stroke="#d4a843" stroke-width="2.5" fill="none" opacity=".85" stroke-linecap="round"/>
     <text><textPath href="#tp${i}" startOffset="0">${hx}</textPath></text>`;
   });
   svg.innerHTML = s;
@@ -642,7 +653,9 @@ addEventListener('pointermove', e => { mx = e.clientX / W - .5; my = e.clientY /
 addEventListener('pointerup', () => drag = null); addEventListener('pointercancel', () => drag = null);
 let actors = [];
 function addActor(el, box, foot) { $('actors').appendChild(el); actors.push({ el, u: box[0], v: box[1], w: box[2], h: box[3], du: foot[0], dv: foot[1] }); }
-function addFg(fg, foot) { const [x0, y0, x1, y1] = fg.box, fe = document.createElement('div'); fe.className = 'fg'; fe.innerHTML = `<img src="${A}bg/${fg.src}" alt="">`; addActor(fe, [x0 / 1920, y0 / 1080, (x1 - x0) / 1920, (y1 - y0) / 1080], foot); }
+// a chapter that redraws a room (scene.bg) brings cut-outs cut from its own picture: scene.fgSwap maps the usual file to its own
+let fgSwap = {};
+function addFg(fg, foot) { const [x0, y0, x1, y1] = fg.box, fe = document.createElement('div'); fe.className = 'fg'; fe.innerHTML = `<img src="${A}bg/${fgSwap[fg.src] || fg.src}" alt="">`; addActor(fe, [x0 / 1920, y0 / 1080, (x1 - x0) / 1920, (y1 - y0) / 1080], foot); }
 // A place can open on a street view first (scene.street): a background, its own cast and a door to go in.
 // It shows until everything out there is done (Bones's find), then the place opens straight inside.
 let outside = false;
@@ -654,7 +667,9 @@ async function goScene(l, inside) {
   closeBox(); sceneLoc = l; const L = LOCS[l], s0 = sceneOf(l), s = outside ? st0 : s0;
   if (!G.visited.includes(l)) { G.visited.push(l); saveG(); }
   scene.classList.add('loading'); show('scene'); $('placename').textContent = L.name; $('placename').classList.add('on');
-  music('city-map'); rain(L.rain === 2 ? .14 : L.rain === 1 ? .09 : .07, L.rain === 2 ? 'out' : 'in');
+  // scene.rainVol: this chapter's own rain level for the room (0 = none, the casino)
+  music(roomMusic()); rain(s && s.rainVol != null ? s.rainVol : L.rain === 2 ? .14 : L.rain === 1 ? .09 : .07, L.rain === 2 ? 'out' : 'in');
+  fgSwap = (!outside && s && s.fgSwap) || {};
   $('dock').innerHTML = ''; $('actors').innerHTML = ''; actors = [];
   $('owner').classList.remove('in'); interview = false; cam.tb = 0; cam.td = 0; cam.tz = 1.08;
   try {
@@ -701,7 +716,12 @@ function placeCast(l, c) {
   if (!Fu) b.style.clipPath = `inset(-60px -300px ${(1 - vis) * 100}% -300px)`;
   b.onclick = e => { e.stopPropagation(); ping(); talk(who); };
   addActor(b, [sp.x - wu / 2, sp.y - sp.h, wu, hv], [sp.x, sp.y]);
-  if (L.fg && !c.at) addFg(L.fg, [sp.x, sp.y]);
+  if (L.fg && !c.at) {
+    addFg(L.fg, [sp.x, sp.y]);
+    // the cut-out in front (cage bars, a teller window) would hide the name tag: draw the tag again on top of it
+    const t = document.createElement('div'); t.className = 'actor tagonly'; t.innerHTML = `<p class="tag">${esc(R.name)}</p>`;
+    b.querySelector('.tag').style.visibility = 'hidden'; addActor(t, [sp.x - wu / 2, sp.y - sp.h, wu, hv], [sp.x, sp.y]);
+  }
 }
 function dock() {
   const l = sceneLoc, d = $('dock'); d.innerHTML = ''; const s = outside ? streetOf(l) : sceneOf(l);
@@ -710,7 +730,7 @@ function dock() {
     (s.cast || []).forEach(c => { if (INF[c.who]) { const done = G.tipped.includes(c.tip && c.tip.card); btn(c.who === 'bones' ? 'Pet Bones' : 'Tip ' + INF[c.who].name, done ? 'Done' : c.tip && c.tip.price ? money(c.tip.price) : 'Free', () => tipTalk(c), done); } });
     btn('Go inside', '', () => goScene(l, true)); btn('Back to the map', '', showMap); return;
   }
-  viewers(l).forEach(v => { const seen = G.opened.includes(l + ':' + v.k); btn(v.k === 'chain' ? 'Check the chain' : 'Check the books', seen ? 'Read' : 'New', () => viewer(l, v), seen); });
+  viewers(l).forEach(v => { const seen = G.opened.includes(l + ':' + v.k); btn(v.k === 'chain' ? 'Check the chain' : v.btn || 'Check the books', seen ? 'Read' : 'New', () => viewer(l, v), seen); });
   (s ? s.cast || [] : []).forEach(c => {
     if (INF[c.who]) { const tp = c.tip || {}, base = G.tipped.includes(tp.card), done = base && (!tp.more || G.tipped.includes(tp.more.card));
       btn(c.who === 'bones' ? 'Pet Bones' : tp.label || 'Tip ' + INF[c.who].name, done ? 'Done' : base ? money(tp.more.price) + ' more' : tp.price ? money(tp.price) + (tp.more ? ' or ' + money(tp.price + tp.more.price) : '') : 'Free', () => tipTalk(c), done); return; }
@@ -746,7 +766,9 @@ function ownerShow(srcs, ar) {
   layoutOwner(); $('owner').classList.add('in'); scene.classList.add('talking'); interview = true; cam.tz = 1.2; cam.tb = 1; cam.td = .3;
 }
 function face(f) { const i = faceIdx(f, faceList); $('owner').querySelectorAll('img').forEach(im => im.style.opacity = +im.dataset.f === i ? 1 : 0); }
-function ownerHide() { $('owner').classList.remove('in'); scene.classList.remove('talking'); interview = false; cam.tz = 1.08; cam.tb = 0; cam.td = 0; if (sceneLoc) music('city-map'); }
+function ownerHide() { $('owner').classList.remove('in'); scene.classList.remove('talking'); interview = false; cam.tz = 1.08; cam.tb = 0; cam.td = 0; if (sceneLoc) music(roomMusic()); }
+// a room can have its own track while you look around (scene.music, e.g. the casino); talks always switch to the interview track
+const roomMusic = () => { const s = sceneLoc && !outside && sceneOf(sceneLoc); return (s && s.music) || 'city-map'; };
 
 // ---------------------------------------------------------------- dialogue
 let typer = null;
@@ -831,12 +853,13 @@ function shortName(id) {
   if (c.kind === 'books') return c.book ? c.book.toLowerCase() : 'the books';
   if (c.kind === 'stmt') return nameOf(c.who) + '\u2019s statement';
   if (c.kind === 'tip') return nameOf(c.who) + '\u2019s tip';
+  if (c.kind === 'fact') return shortOf(c.who) + '\u2019s admission';
   return 'a note';
 }
 function cardBody(id) {
   if (id.startsWith('note:')) return `<span class="k">Ray’s thought</span>${esc(id.slice(5))}`;
   if (id.startsWith('hop:')) { const p = G.proven.find(x => x.hop === +id.slice(4)), hp = S.hops[p.hop], pr = S.proofs.find(x => x.hop === p.hop);
-    const subs = [p.a, p.b, ...((pr && pr.with) || []).filter(onBoard)];
+    const subs = [p.a, p.b, ...((pr && pr.with) || [])].filter(onBoard);
     return `<svg class="tie" viewBox="0 0 100 12" preserveAspectRatio="none"><path d="M9,2 Q50,14 91,2"/></svg><span class="k">${esc(hp.label)} · proven</span><span class="tied">${subs.length} records tied in gold string: ${subs.map(x => esc(shortName(x))).join(' + ')}</span>${esc(pr ? pr.why : '')}${hopOpen.has(id) ? subs.map(x => `<div class="sub">${cardBody(x)}</div>`).join('<i class="knot"></i>') + '<small>Tap to fold</small>' : `<small>Tap to see the ${subs.length} tied records</small>`}`; }
   if (id.startsWith('folder:')) { const c = S.chapters.find(x => x.id === id.slice(7)), inside = G.cards.filter(x => BL.alias[x] === id);
     const inHop = new Set(); G.proven.filter(p => (c.hops || []).includes(p.hop)).forEach(p => { const pr = S.proofs.find(q => q.hop === p.hop); [p.a, p.b, ...((pr && pr.with) || [])].forEach(x => inHop.add(x)); });
@@ -862,7 +885,7 @@ function viewer(l, v) {
   const p = $('pin');
   p.innerHTML = `<h2>${esc(LOCS[l].name)} \u00B7 ${esc(v.name)}</h2>
     <p class="muted">${pinned ? 'Pinned to your case board.' : 'Already on your case board.'} ${v.k === 'chain' ? 'The chain never lies, but it has gaps.' : 'Cash and phone calls aren’t on the chain. These are the house’s own records.'}</p>
-    ${v.cards.map(id => `<div class="slip ${v.k}">${cardBody(id)}</div>${card(id).ray ? `<p class="think" data-n="${esc(card(id).ray)}"><span>${esc(card(id).ray)}</span><button class="pinbtn">${G.cards.includes('note:' + card(id).ray) ? 'Noted' : 'Note it'}</button></p>` : ''}`).join('')}
+    ${v.cards.map(id => `<div class="slip ${v.kind || v.k}">${cardBody(id)}</div>${card(id).ray ? `<p class="think" data-n="${esc(card(id).ray)}"><span>${esc(card(id).ray)}</span><button class="pinbtn">${G.cards.includes('note:' + card(id).ray) ? 'Noted' : 'Note it'}</button></p>` : ''}`).join('')}
     <div class="row"><button id="pOk" class="gold">Back to the scene</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
   p.querySelectorAll('.think').forEach(t => { const b = t.querySelector('button'); if (b.textContent === 'Noted') b.disabled = true; b.onclick = () => { pinNote(t.dataset.n); b.disabled = true; b.textContent = 'Noted'; }; });
@@ -942,11 +965,12 @@ function tipTalk(c) {
   if (!tp.price) { // Bones, or anyone free. line: what he does (shown first), ray: Ray's thought on the find
     G.tipped.push(tp.card); pinCard(tp.card, true); saveG();
     const find = () => { say(I.name, card(tp.card).text, [{ t: id === 'bones' ? 'Good boy' : 'Thanks', f: endTip }], null, { ray: tp.ray }); toast('Pinned to your board.'); };
+    if (tp.say) return say(nameOf('ray'), esc(tp.say), null, find);
     return tp.line ? say(I.name, `<i>${esc(tp.line)}</i>`, null, find) : find();
   }
   // pay for the tip; an informant with a second price (Eddie) says which half is true for the extra
   const buy = (cost, ids) => () => { G.cash -= cost; ids.forEach(c => { G.tipped.push(c); pinCard(c, true); }); updHud(); saveG();
-    const lines = ids.map(c => card(c).text); const next = () => lines.length ? say(I.name, lines.shift(), lines.length ? null : [{ t: 'Leave', f: endTip }], next) : endTip(); next(); toast('Pinned to your board.'); };
+    const lines = ids.map(c => card(c).text), rays = ids.map(c => card(c).ray); const next = () => lines.length ? say(I.name, lines.shift(), lines.length ? null : [{ t: 'Leave', f: endTip }], next, { ray: rays.shift() }) : endTip(); next(); toast('Pinned to your board.'); };
   const opt = (t, cost, ids) => ({ t: `${t}${G.cash < cost ? ' (not enough cash)' : ''}`, dis: G.cash < cost, f: buy(cost, ids) });
   const ch = base ? [opt(`Pay ${money(M.price)} more: ${esc(M.ask || 'which half is true?')}`, M.price, [M.card])]
     : [opt(`${esc(tp.buy || 'Pay')} (${money(tp.price)})`, tp.price, [tp.card])].concat(M ? [opt(`Pay ${money(tp.price + M.price)}: ${esc(M.ask || 'and which half is true')}`, tp.price + M.price, [tp.card, M.card])] : []);
@@ -1177,7 +1201,7 @@ function combine(a, b) {
   if (pr) {
     if (!G.proven.find(x => x.hop === pr.hop)) {
       // proven from an alt pair: pin the rest of the hop's records so they all fold into the gold card
-      [pr.a, pr.b, ...(pr.with || [])].forEach(id => pinCard(id, true));
+      [pr.a, pr.b, ...(pr.with || [])].filter(isEv).forEach(id => pinCard(id, true));
       G.proven.push({ hop: pr.hop, a: pr.a, b: pr.b }); G.theory = G.theory.filter(k => k !== pairKey(a, b)); saveG();
       sting('sting-short', .45); $('stamp').textContent = 'HOP ' + pr.hop + ' PROVEN'; flashStamp(1600);
       $('bcalc').innerHTML = `<b>${esc(S.hops[pr.hop].label)} proven.</b> ${esc(pr.why)}`;
@@ -1320,14 +1344,47 @@ function checkChapter() {
   // only one track on this screen: any sting still ringing (hop proven) stops, and the win music starts straight away
   ['sting-short', 'sting-long'].forEach(n => { const t = tracks[n]; if (t && !t.el.paused) t.el.pause(); });
   music('case-solved');
-  const p = $('pin'), next = S.chapters[G.ch + 1];
-  p.innerHTML = `<h2>${esc(c.title)} complete</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div>${c.end.head ? `<h3>${esc(c.end.head)}</h3>` : ''}<p>${esc(c.end.text)}</p></div>
-    ${c.end.card ? `<p class="muted">New on your board:</p><div class="slip ${card(c.end.card).kind}">${cardBody(c.end.card)}</div>` : ''}${[].concat(c.end.ray || []).map(r => `<p class="think"><span>${esc(r)}</span></p>`).join('')}${c.end.note ? `<p class="muted">${esc(c.end.note)}</p>` : ''}
+  const p = $('pin'), next = S.chapters[G.ch + 1], E = c.end;
+  const paper = `<h2>${esc(c.title)} complete</h2><div class="paper"><div class="mast">The Ledger</div><div class="by">${esc(c.title)}</div>${E.head ? `<h3>${esc(E.head)}</h3>` : ''}<p>${esc(E.text)}</p></div>`;
+  const rest = `${E.card ? `<p class="muted">New on your board:</p><div class="slip ${card(E.card).kind}">${cardBody(E.card)}</div>` : ''}${[].concat(E.ray || []).map(r => `<p class="think"><span>${esc(r)}</span></p>`).join('')}${E.note ? `<p class="muted">${esc(E.note)}</p>` : ''}
     <p class="muted">Cash carried over: ${money(G.cash)}.</p>
     <div class="row"><button class="gold" id="cNext">${next ? 'On to ' + esc(next.title) : 'Back to the map'}</button><button id="cTitle">Title screen</button></div>`;
-  $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p);
-  $('cNext').onclick = () => { ping(); $('panel').classList.remove('on'); if (next) { G.ch++; saveG(); beginChapter(); } else showMap(); };
-  $('cTitle').onclick = () => { ping(); titleScreen(); };
+  const wire = () => {
+    $('cNext').onclick = () => { ping(); $('panel').classList.remove('on'); hud(true); if (next) { G.ch++; saveG(); beginChapter(); } else showMap(); };
+    $('cTitle').onclick = () => { ping(); titleScreen(); };
+  };
+  // a chapter with a click (end.click): the column first, then a line typed over black and a phone call, then the rest
+  if (E.click) {
+    p.innerHTML = `${paper}<div class="row"><button class="gold" id="cOn">Continue \u25B8</button></div>`;
+    $('panel').classList.add('on'); $('panel').scrollTop = 0;
+    $('cOn').onclick = () => { ping(); $('panel').classList.remove('on'); theClick(E, () => { p.innerHTML = `<h2>${esc(c.title)} complete</h2>${rest}`; $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p); wire(); }); };
+    return;
+  }
+  p.innerHTML = paper + rest;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; rollAll(p); wire();
+}
+// The click: the screen goes black and the support call from three years ago types out in the opening's caption style,
+// then Ray's thought, then he phones (end.call) over the black. The only sound is the short sting under the voice.
+function theClick(E, done) {
+  const el = $('click'), cap = $('clCap'), nx = $('clNext'); hud(false); closeBox();
+  ['case-solved'].forEach(n => { const t = tracks[n]; if (t) fadeTo(t, 0, .8); }); music(null); rain(.04, 'in');
+  cap.innerHTML = ''; nx.classList.remove('on'); el.classList.add('on');
+  const steps = [{ k: 'voice', t: E.click.voice }, { k: 'think', t: E.click.ray }];
+  const html = (st, t) => `${st.k === 'voice' ? '<em>\u201CSupport\u201D, on the phone</em>' : ''}<span>${esc(t)}</span>`;
+  let i = -1, typing = null, full = false;
+  const step = () => {
+    i++; full = false; nx.classList.remove('on');
+    if (i >= steps.length) { el.onclick = null; cap.innerHTML = '';
+      return phoneCall(E.call.who, E.call.lines, () => { el.classList.remove('on'); done(); }); }
+    const st = steps[i]; let n = 0; cap.className = 'k-' + st.k;
+    if (st.k === 'voice') sting('sting-short', .5); else pencil();
+    typing = setInterval(() => { n += store.fast ? 3 : 1; cap.innerHTML = html(st, st.t.slice(0, n)); if (n >= st.t.length) { clearInterval(typing); typing = null; full = true; nx.classList.add('on'); } }, st.k === 'voice' ? 52 : 40);
+  };
+  el.onclick = () => {
+    if (typing) { clearInterval(typing); typing = null; cap.innerHTML = html(steps[i], steps[i].t); full = true; nx.classList.add('on'); return; }
+    if (full) { ping(); step(); }
+  };
+  setTimeout(step, 1400);
 }
 
 // ---------------------------------------------------------------- wiring
