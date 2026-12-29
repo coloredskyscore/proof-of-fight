@@ -61,7 +61,7 @@
       <b>Grill:</b> tap an empty spot to drop a patty, tap it to flip, tap it again to bag it. Don't let it burn.<br>
       <b>Phone:</b> hold it to peek at your coin, or tap to keep it open. The grill keeps cooking, and don't let the manager catch you. Its Spotifree app changes the station, skips a song or turns your earbuds off.<br>
       <b>Ask:</b> a coworker tells you what your coin is worth. Some of them lie.<br>
-      <b>Quit:</b> throw your hat when your coin hits <span id="t-goal">$40,000</span>. It has to hold for a week.
+      <b>Quit:</b> throw your hat and sell everything. You need <span id="t-goal">$40,000</span>, but you only know the last price you saw.
     </div>
     <p id="t-best" class="best"></p>
   </section>
@@ -397,7 +397,7 @@
     if (mode !== 'play') return;
     R.phoneHeld = false; R.phonePinned = false;
     var k = R.known.src === 'you' ? 'Last time you checked, your coins were worth ' + money(R.known.v) + '.' : R.known.src + ' said your coins are worth ' + money(R.known.v) + '.';
-    card({ pre: 'THROW THE HAT?', big: 'QUIT?', line: 'You keep your $' + R.coin + ' and live off it. It has to be worth ' + money(GOAL) + ' a week from now, or you\'re broke.\n\n' + k,
+    card({ pre: 'THROW THE HAT?', big: 'QUIT?', line: 'You sell all your $' + R.coin + ' on the way out. You need ' + money(GOAL) + ' to quit for good.\n\n' + k,
       btns: [{ txt: 'QUIT', bad: true, fn: function () {
         R.quits++; R.quitShift = R.shift; R.walk = 0;
         R.walkOrder = CREW.filter(function (c) { return !R.told[c.id]; });
@@ -406,7 +406,7 @@
   }
   function walkNext() {
     var c = R.walkOrder[R.walk];
-    if (!c) return weekLater();
+    if (!c) return cashOut();
     card({ who: c.id, pre: 'WALKING OUT · ' + (R.walk + 1) + ' OF ' + R.walkOrder.length, big: c.name, line: c.name + ', ' + c.job + '.',
       btns: [{ txt: 'F**K YOU', bad: true, fn: function () { tell(c, 'fu'); } }, { txt: 'UR COOL', fn: function () { tell(c, 'cool'); } }] });
   }
@@ -416,21 +416,22 @@
       big: how === 'fu' ? '#@%&!' : 'UR COOL', line: c[how],
       btns: [{ txt: R.walk + 1 < R.walkOrder.length ? 'KEEP WALKING' : 'WALK OUT THE DOOR', fn: function () { R.walk++; walkNext(); } }] });
   }
-  function weekLater() {
-    var start = nowDay(), now = value(), end = Math.floor(start) + 7, endV = R.coins * price(end);
-    R.week = { from: start, to: end };
-    if (endV >= GOAL) {
-      R.result = { v: endV, quitV: now }; SFX.cool();
-      card({ pre: '7 DAYS LATER', big: money(endV), chart: true, line: 'You made it. You live off $' + R.coin + ' now. You quit at ' + money(now) + ' and never flipped another burger.',
+  // Walking out the door, you open the app and sell. The real price, not the one you last saw.
+  function cashOut() {
+    var at = nowDay(), v = value();
+    R.week = { from: Math.max(0, at - 3), to: at };
+    if (v >= GOAL) {
+      R.result = { v: v }; SFX.cool();
+      card({ pre: 'YOU OPEN THE APP AND SELL', big: money(v), chart: true, line: 'Sold. That\'s rent, and then some. You never flip another burger.',
         stat: statLine(), btns: [{ txt: 'SEE RESULTS', fn: function () { ending('win'); } }] });
     } else {
       SFX.sad();
       var rick = R.told.rick === 'fu' ? 'Rick, grinning: "Told you you\'d be back. Start at the bottom. Again."' : 'Rick: "Hat\'s on the hook. Don\'t make it weird."';
-      card({ pre: '7 DAYS LATER', big: money(endV), chart: true, line: 'Your coins are worth ' + money(endV) + ', short of the ' + money(GOAL) + ' you need. Rent is due. You walk back into Burger DeFi.\n\n' + rick,
+      card({ pre: 'YOU OPEN THE APP TO SELL', big: money(v), chart: true, line: 'Your coins are only worth ' + money(v) + ', short of the ' + money(GOAL) + ' you need. You don\'t sell. You can\'t afford to quit. Tomorrow you walk back into Burger DeFi.\n\n' + rick,
         stat: 'The people you called cool will tell you the real price. The ones you told off won\'t talk to you.',
         btns: [{ txt: 'BACK TO THE GRILL', fn: function () {
-          R.back = true; R.day = end; R.shiftT = 0; R.shift++; R.mdp = false; R.meter = R.told.rick === 'fu' ? 30 : 50;
-          clearFloor(); R.known = { v: endV, src: 'you', ago: 0 };
+          R.back = true; R.day = Math.floor(at) + 1; R.shiftT = 0; R.shift++; R.mdp = false; R.meter = R.told.rick === 'fu' ? 30 : 50;
+          clearFloor(); R.known = { v: R.coins * price(R.day), src: 'you', ago: 0 };
           if (R.shift > MAX_SHIFTS) return ending('career');
           resume();
         } }] });
@@ -442,7 +443,7 @@
   // ---------- endings ----------
   function ending(kind) {
     var v = kind === 'win' ? R.result.v : value(), head, line;
-    if (kind === 'win') { head = 'FREE'; line = 'Quit on shift ' + R.quitShift + '. ' + money(v) + ' a week later.'; }
+    if (kind === 'win') { head = 'FREE'; line = 'Quit on shift ' + R.quitShift + ' and cashed out ' + money(v) + '.'; }
     else if (kind === 'fired') { head = 'FIRED'; line = 'Rick: "Hat. Now." Fired on shift ' + R.shift + ' with ' + money(v) + ' of $' + R.coin + '.'; }
     else { head = 'LIFER'; line = MAX_SHIFTS + ' shifts and still flipping. Your $' + R.coin + ' is worth ' + money(v) + '.'; }
     var score = Math.round(v), best = 0, nb = false;
@@ -454,7 +455,7 @@
   }
   function shareText(kind, v) {
     var t = tally();
-    var l2 = kind === 'win' ? '🧢 Quit on shift ' + R.quitShift + ', ' + money(v) + ' a week later' : kind === 'fired' ? '🔥 Fired on shift ' + R.shift + ' with ' + money(v) : '🍔 Still flipping after ' + MAX_SHIFTS + ' shifts';
+    var l2 = kind === 'win' ? '🧢 Quit on shift ' + R.quitShift + ', cashed out ' + money(v) : kind === 'fired' ? '🔥 Fired on shift ' + R.shift + ' with ' + money(v) : '🍔 Still flipping after ' + MAX_SHIFTS + ' shifts';
     var l3 = (t.fu || t.cool) ? 'Told off ' + t.fu + ', called ' + t.cool + ' cool' + (R.back ? ', crawled back once' : '') : 'Never quit';
     return '🍔 Burger DeFi ' + (R.daily ? '#' + dayNo : '(practice)') + ' · $' + R.coin + '\n' + l2 + '\n' + l3 + '\nproofoffight.com/burger';
   }
