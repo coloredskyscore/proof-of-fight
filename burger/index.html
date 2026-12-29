@@ -58,7 +58,7 @@
     <button id="b-practice" class="btn alt">PRACTICE RUN</button>
     <div class="how">
       <b>Grill:</b> tap an empty spot to drop a patty, tap it to flip, tap it again to bag it. Don't let it burn.<br>
-      <b>Phone:</b> hold it to see your coin. The grill keeps cooking, and don't let the manager catch you.<br>
+      <b>Phone:</b> hold it to see your coin. The grill keeps cooking, and don't let the manager catch you. Tap the music app on the phone with a second finger to skip songs.<br>
       <b>Ask:</b> a coworker tells you what your coin is worth. Some of them lie.<br>
       <b>Quit:</b> throw your hat when your coin hits <span id="t-goal">$40,000</span>. It has to hold for a week.
     </div>
@@ -142,7 +142,7 @@
   var sndBtn = $('snd');
   function sndLabel() { sndBtn.textContent = muted ? 'SOUND OFF' : 'SOUND ON'; sndBtn.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
   sndLabel();
-  sndBtn.addEventListener('click', function () { muted = !muted; sndLabel(); try { localStorage.setItem('pof-bd-mute', muted ? '1' : '0'); } catch (e) {} });
+  sndBtn.addEventListener('click', function () { muted = !muted; sndLabel(); musicPause(); try { localStorage.setItem('pof-bd-mute', muted ? '1' : '0'); } catch (e) {} });
   function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
   function tone(f, dur, type, vol, slide, delay) {
     if (muted) return; var a = audio(); if (!a) return;
@@ -174,6 +174,28 @@
     sad: function () { tone(392, 0.4, 'sawtooth', 0.07, 370); tone(349, 0.4, 'sawtooth', 0.07, 330, 0.4); tone(330, 0.9, 'sawtooth', 0.07, 250, 0.8); }
   };
 
+  // ---------- music: the phone's music app, playing the arcade's songs ----------
+  var APP = 'Sizzlr';
+  var PLAYLISTS = [
+    { name: 'Grill Rock', songs: [['Arena Anthem', 'box/arena-anthem.mp3'], ['Encore', 'box/shred-encore.mp3'], ['Wide Open', 'box/shred-wide-open.mp3'], ['Lighters Up', 'box/shred-lighters-up.mp3'], ['Sui Swell', 'sw/sui-swell.mp3']] },
+    { name: 'Break Room Beats', songs: [['The Bounce', 'box/rap-the-bounce.mp3'], ['Detroit', 'box/rap-detroit.mp3'], ['Night Ride', 'box/rap-night-ride.mp3'], ['Glitch Chop', 'box/rap-glitch-chop.mp3'], ['Cold Streets', 'box/rap-cold-streets.mp3']] },
+    { name: 'Drive-Thru 8-Bit', songs: [['The Climb', 'dm/climb.mp3'], ['Buy the Dip', 'box/ride-buy-the-dip.mp3'], ['Hold the Line', 'box/a51-hold-the-line.mp3'], ['Moon Landing', 'dm/moon-landing.mp3']] },
+    { name: 'Night Shift', songs: [['Hodl Till Dawn', 'wl/hodl-till-dawn.mp3'], ['Neon Rain', 'wl/neon-rain.mp3'], ['Bear Market Lounge', 'wl/bear-market-lounge.mp3'], ['Liquidation', 'wl/liquidation.mp3'], ['Chrome Dreams', 'wl/chrome-dreams.mp3']] },
+    { name: 'Manager Is Watching', songs: [['Fight!', 'box/pof-fight.mp3'], ["WICK's Theme", 'box/pof-wick.mp3'], ["Dimon's Theme", 'box/pof-dimon.mp3'], ['Shor Thing Chase', 'st/chase.mp3']] }
+  ];
+  var music = { el: null, pl: 0, i: 0, on: false };
+  try { var ms = JSON.parse(localStorage.getItem('pof-bd-music') || 'null'); if (ms) { music.pl = ms.pl % PLAYLISTS.length; music.i = ms.i || 0; } } catch (e) {}
+  function song() { var p = PLAYLISTS[music.pl]; return p.songs[music.i % p.songs.length]; }
+  function playSong() {
+    if (!music.el) { music.el = new Audio(); music.el.volume = 0.45; music.el.addEventListener('ended', function () { nextSong(); }); }
+    music.el.src = '../audio/' + song()[1]; music.on = true;
+    if (!muted) music.el.play().catch(function () {});
+    try { localStorage.setItem('pof-bd-music', JSON.stringify({ pl: music.pl, i: music.i })); } catch (e) {}
+  }
+  function nextSong() { music.i = (music.i + 1) % PLAYLISTS[music.pl].songs.length; playSong(); }
+  function nextList() { music.pl = (music.pl + 1) % PLAYLISTS.length; music.i = 0; playSong(); }
+  function musicPause(p) { if (!music.el) return; if (p || muted) music.el.pause(); else if (music.on) music.el.play().catch(function () {}); }
+
   // ---------- state ----------
   var R = null, mode = 'title';    // title | play | card
   function newRun(daily) {
@@ -195,7 +217,7 @@
     return R.p0 * (a + (b - a) * f) * wig;
   }
   function shiftLen() { return R.mdp ? MDP_SHIFT_S : SHIFT_S; }
-  function nowDay() { return R.day + R.shiftT / shiftLen(); }
+  function nowDay() { return R.day + Math.min(1, R.shiftT / shiftLen()); }
   function value() { return R.coins * price(nowDay()); }
   function money(v) { return '$' + Math.round(v).toLocaleString('en-US'); }
   function fmtP(p) { return p < 0.01 ? '$' + p.toFixed(6) : '$' + p.toFixed(4); }
@@ -270,8 +292,10 @@
       if (R.rick.x < -60 || R.rick.x > W + 60) { R.rick = null; R.rickT = (R.mdp ? 5 : 8) + R.r() * 8; }
     }
     // orders
+    var lastCall = R.shiftT >= shiftLen();
+    if (lastCall && !R.lastCall) { R.lastCall = true; if (R.orders.length) { pop('LAST CALL!', 110, 410, '#d7262b', 22); SFX.bell(); } }
     R.orderT -= dt;
-    if (R.orderT <= 0) {
+    if (R.orderT <= 0 && !lastCall) {
       var n = 1 + Math.floor(R.r() * (R.shift > 6 ? 3 : 2.3)), pat = (10 + n * 6) * (R.mdp ? 0.85 : 1);
       if (R.orders.length >= 5) { R.walkouts++; bump(-12, 'Line out the door'); }
       else R.orders.push({ n: n, made: 0, pat: pat, left: pat });
@@ -285,7 +309,7 @@
     R.fx.forEach(function (p) { p.life -= dt; p.y -= 24 * dt; }); R.fx = R.fx.filter(function (p) { return p.life > 0; });
     if (R.bubble) { R.bubble.t -= dt; if (R.bubble.t <= 0) R.bubble = null; }
     if (R.meter <= 0) { SFX.sad(); return ending('fired'); }
-    if (R.shiftT >= shiftLen()) endShift();
+    if (lastCall && !R.orders.length) endShift();
   }
 
   function endShift() {
@@ -304,7 +328,7 @@
       stat: 'Work meter ' + Math.round(R.meter) + '% · ' + (R.mdp ? 'Manager in training' : 'Line cook') + ' · Next: shift ' + R.shift + ' of ' + MAX_SHIFTS, btns: b });
     SFX.bell();
   }
-  function clearFloor() { R.grill = [null, null, null, null]; R.orders = []; R.orderT = 2; R.rick = null; R.rickT = 6; R.phoneHeld = false; R.phone = 0; R.bubble = null; }
+  function clearFloor() { R.lastCall = false; R.grill = [null, null, null, null]; R.orders = []; R.orderT = 2; R.rick = null; R.rickT = 6; R.phoneHeld = false; R.phone = 0; R.bubble = null; }
   function resume() { hideCard(); mode = 'play'; document.body.classList.add('playing'); }
 
   // ---------- quitting ----------
@@ -378,7 +402,7 @@
     if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) { navigator.share({ text: txt }).catch(function () {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { $('c-note').textContent = 'Copied. Paste it anywhere.'; }, function () { $('c-note').textContent = txt; });
   }
-  function toTitle() { hideCard(); $('title').hidden = false; mode = 'title'; R = null; document.body.classList.remove('playing'); bestLine(); }
+  function toTitle() { if (music.el) { music.el.pause(); music.on = false; } hideCard(); $('title').hidden = false; mode = 'title'; R = null; document.body.classList.remove('playing'); bestLine(); }
 
   // ---------- cards (screens between shifts) ----------
   function esc(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>'); }
@@ -494,8 +518,7 @@
     cx.fillText('BURGER  $5', 34, 149); cx.fillText('FRIES   $2', 34, 168); cx.fillText('WAGMI MEAL $8', 190, 149); cx.fillText('NO REFUNDS', 190, 168);
     if (!R) return;
     var t = performance.now() / 1000;
-    drawPersonAt(crew('tina'), 304, 236, 0.8, Math.sin(t) * 2);
-    drawPersonAt(crew('kyle'), 52, 242, 0.75, Math.sin(t * 1.3) * 2);
+    drawKitchen(t);
     if (R.rick) drawPersonAt(crew('rick'), R.rick.x, 228, 0.9, Math.sin(t * 8) * 2, R.rick.seen ? 'mad' : '');
     var stress = Math.min(1, (R.orders.length / 5) * 0.7 + (R.meter < 35 ? 0.5 : 0));
     drawCook(180, 262, R.phone, stress);
@@ -534,6 +557,29 @@
     cx.globalAlpha = 1;
     if (R.phone > 0.02) drawPhone(R.phone);
   }
+  // The kitchen behind you: Kyle at the fryer, Tina at the register, Doug at the shake machine, Jess at the drive-thru.
+  function sign(txt, x, y) { cx.font = '800 7px JetBrains Mono, monospace'; var w = cx.measureText(txt).width + 8; cx.fillStyle = '#d7262b'; rr(cx, x - w / 2, y - 8, w, 11, 3); cx.fill(); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(txt, x, y); }
+  function drawKitchen(t) {
+    // drive-thru window, far right, with a car waiting outside
+    cx.fillStyle = '#8fd3ff'; cx.fillRect(292, 196, 62, 62); cx.fillStyle = '#5aa0d0'; cx.fillRect(292, 238, 62, 20);
+    cx.fillStyle = '#c23b6b'; rr(cx, 300 + Math.sin(t * 0.5) * 4, 228, 50, 18, 6); cx.fill(); cx.fillStyle = '#222'; cx.beginPath(); cx.arc(312 + Math.sin(t * 0.5) * 4, 247, 5, 0, 7); cx.arc(340 + Math.sin(t * 0.5) * 4, 247, 5, 0, 7); cx.fill();
+    cx.strokeStyle = '#6b5a50'; cx.lineWidth = 4; cx.strokeRect(292, 196, 62, 62);
+    // shake machine, right of you
+    cx.fillStyle = '#c3cbd3'; rr(cx, 232, 220, 36, 70, 5); cx.fill(); cx.fillStyle = '#ff9ec4'; cx.beginPath(); cx.arc(250, 236, 9, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(250, 233, 5, 0, 7); cx.fill();
+    // register, left of you
+    cx.fillStyle = '#444'; rr(cx, 86, 262, 44, 30, 4); cx.fill(); cx.fillStyle = '#7dff9a'; cx.fillRect(92, 266, 32, 9);
+    // fryer, far left
+    cx.fillStyle = '#9aa3ad'; rr(cx, 6, 280, 70, 46, 5); cx.fill(); cx.fillStyle = '#e0b040'; cx.fillRect(12, 284, 58, 10);
+    for (var b = 0; b < 4; b++) { cx.fillStyle = 'rgba(255,255,255,0.7)'; cx.beginPath(); cx.arc(18 + b * 15, 289 - ((t * 9 + b * 3) % 6), 2, 0, 7); cx.fill(); }
+    // the crew at their stations
+    drawPersonAt(crew('jess'), 322, 206, 0.7, Math.sin(t * 1.1) * 1.5);
+    cx.strokeStyle = '#222'; cx.lineWidth = 2; cx.beginPath(); cx.arc(322, 204, 14, Math.PI * 1.05, Math.PI * 1.95); cx.stroke(); cx.fillStyle = '#222'; cx.fillRect(330, 204, 4, 6);
+    drawPersonAt(crew('doug'), 250, 196, 0.6, Math.sin(t * 0.6) * 1);
+    drawPersonAt(crew('tina'), 108, 230, 0.7, Math.sin(t) * 2);
+    drawPersonAt(crew('kyle'), 40, 246, 0.75, Math.sin(t * 1.3) * 2);
+    if (Math.sin(t * 0.8) > 0.6) { cx.fillStyle = '#ffd84a'; cx.fillRect(48, 250, 3, 12); }          // Kyle eating a fry
+    sign('FRYER', 40, 338); sign('ORDER HERE', 108, 304); sign('SHAKES', 250, 302); sign('DRIVE-THRU', 323, 270);
+  }
   function drawPersonAt(p, x, y, s, bob, mood) { cx.save(); cx.translate(x, y + (bob || 0)); drawPerson(cx, p, s, mood); cx.restore(); }
   function wrap(txt, n) { var w = txt.split(' '), out = [], l = ''; w.forEach(function (x) { if ((l + ' ' + x).trim().length > n) { out.push(l.trim()); l = x; } else l += ' ' + x; }); if (l.trim()) out.push(l.trim()); return out; }
 
@@ -548,8 +594,8 @@
     cx.font = '800 8px JetBrains Mono, monospace'; cx.fillText(live ? 'live' : (k.src === 'you' ? 'checked ' + ago : k.src + ' said, ' + ago), 8, 44);
     cx.fillStyle = '#fff'; cx.font = '800 15px JetBrains Mono, monospace'; cx.fillText(money(R.pay), 156, 31); cx.fillText(String(R.orders.length), 236, 31);
     cx.fillStyle = 'rgba(0,0,0,0.3)'; cx.fillRect(292, 21, 60, 8); cx.fillStyle = R.meter > 50 ? '#7dff9a' : R.meter > 25 ? '#ffc72c' : '#fff'; cx.fillRect(292, 21, 60 * R.meter / 100, 8);
-    cx.fillStyle = 'rgba(0,0,0,0.3)'; cx.fillRect(292, 34, 60, 4); cx.fillStyle = '#fff4dc'; cx.fillRect(292, 34, 60 * Math.min(1, R.shiftT / shiftLen()), 4);
-    cx.font = '800 7px JetBrains Mono, monospace'; cx.fillStyle = '#ffd9d2'; cx.fillText(R.mdp ? 'WORK · MGR TRAINEE' : 'WORK METER', 292, 47);
+    cx.fillStyle = 'rgba(0,0,0,0.3)'; cx.fillRect(292, 34, 60, 4); cx.fillStyle = R.lastCall ? '#ffc72c' : '#fff4dc'; cx.fillRect(292, 34, 60 * Math.min(1, R.shiftT / shiftLen()), 4);
+    cx.font = '800 7px JetBrains Mono, monospace'; cx.fillStyle = '#ffd9d2'; cx.fillText(R.lastCall ? 'LAST CALL' : R.mdp ? 'WORK · MGR TRAINEE' : 'WORK METER', 292, 47);
   }
   var BTN = { phone: { x: 12, y: 560, w: 150, h: 64 }, ask: { x: 172, y: 560, w: 84, h: 64 }, quit: { x: 266, y: 560, w: 82, h: 64 } };
   function drawButtons() {
@@ -580,13 +626,22 @@
     pts.forEach(function (v2, j) { var px = cl + cw * j / n; j ? cx.lineTo(px, cy(v2)) : cx.moveTo(px, cy(v2)); }); cx.stroke();
     var rows = [['Holdings', fmtCoins(R.coins)], ['Worth', money(v)], ['Cost basis', fmtP(cost)], ['Profit', (pl >= 0 ? '+' : '-') + money(Math.abs(pl)) + ' (' + (pl >= 0 ? '+' : '') + (pl / R.spent * 100).toFixed(0) + '%)']];
     rows.forEach(function (r, j) {
-      var yy = ct + ch + 30 + j * 26; cx.fillStyle = '#9fb3d1'; cx.font = '800 11px JetBrains Mono, monospace'; cx.textAlign = 'left'; cx.fillText(r[0], x + 26, yy);
+      var yy = ct + ch + 26 + j * 22; cx.fillStyle = '#9fb3d1'; cx.font = '800 11px JetBrains Mono, monospace'; cx.textAlign = 'left'; cx.fillText(r[0], x + 26, yy);
       cx.fillStyle = j === 3 ? (pl >= 0 ? '#7dff9a' : '#ff5a4e') : '#fff'; cx.textAlign = 'right'; cx.fillText(r[1], x + w - 26, yy);
     });
-    var gy = ct + ch + 140, prog = Math.min(1, v / GOAL);
+    var gy = ct + ch + 116, prog = Math.min(1, v / GOAL);
     cx.fillStyle = '#9fb3d1'; cx.textAlign = 'left'; cx.font = '800 10px JetBrains Mono, monospace'; cx.fillText('QUIT GOAL ' + money(GOAL), x + 26, gy);
     cx.fillStyle = '#26324a'; rr(cx, x + 26, gy + 8, w - 52, 14, 7); cx.fill(); cx.fillStyle = prog >= 1 ? '#7dff9a' : '#ffc72c'; rr(cx, x + 26, gy + 8, Math.max(14, (w - 52) * prog), 14, 7); cx.fill();
+    // the music app
+    var my = y + h - 82; MUSIC_BTN = { x: x + 20, y: my, w: w - 40, h: 54 };
+    cx.fillStyle = '#1b2438'; rr(cx, x + 20, my, w - 40, 54, 12); cx.fill();
+    cx.fillStyle = '#7dff9a'; cx.font = '400 11px Bungee, monospace'; cx.textAlign = 'left'; cx.fillText(APP, x + 32, my + 18);
+    cx.fillStyle = '#9fb3d1'; cx.font = '800 9px JetBrains Mono, monospace'; cx.fillText(PLAYLISTS[music.pl].name, x + 96, my + 17);
+    cx.fillStyle = '#fff'; cx.font = '800 11px JetBrains Mono, monospace'; cx.fillText('\u266A ' + (music.on ? song()[0] : 'tap to play'), x + 32, my + 38);
+    cx.fillStyle = '#7dff9a'; cx.textAlign = 'right'; cx.font = '400 13px Bungee, monospace'; cx.fillText('\u25B6\u25B6', x + w - 32, my + 34);
+    cx.fillStyle = '#9fb3d1'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText('tap: next · hold: playlist', x + w - 32, my + 48);
   }
+  var MUSIC_BTN = null;
 
   // ---------- input ----------
   function toLogical(e) { var r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * dpr - offX) / scale, y: ((e.clientY - r.top) * dpr - offY) / scale }; }
@@ -596,12 +651,17 @@
     e.preventDefault(); if (mode !== 'play') return; audio();
     var p = toLogical(e);
     if (inside(p, BTN.phone)) { R.phoneHeld = true; phonePointer = e.pointerId; SFX.buzz(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} return; }
+    if (R.phone > 0.6 && MUSIC_BTN && inside(p, MUSIC_BTN)) { musicDown = performance.now(); musicPtr = e.pointerId; return; }
     if (inside(p, BTN.ask)) return ask();
     if (inside(p, BTN.quit)) return quitAsk();
     if (R.phone > 0.4) return;                          // can't cook while staring at the phone
     for (var i = 0; i < 4; i++) { var s = SLOTS[i]; if (Math.abs(p.x - s.x) < 38 && Math.abs(p.y - s.y) < 44) return tapGrill(i); }
   });
-  function phoneUp(e) { if (R && e.pointerId === phonePointer) { R.phoneHeld = false; phonePointer = null; } }
+  var musicDown = 0, musicPtr = null;
+  function phoneUp(e) {
+    if (e.pointerId === musicPtr) { musicPtr = null; if (performance.now() - musicDown > 500) nextList(); else if (!music.on) playSong(); else nextSong(); return; }
+    if (R && e.pointerId === phonePointer) { R.phoneHeld = false; phonePointer = null; }
+  }
   cv.addEventListener('pointerup', phoneUp); cv.addEventListener('pointercancel', phoneUp);
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('keydown', function (e) {
@@ -609,6 +669,8 @@
     if (e.key >= '1' && e.key <= '4') { if (R.phone <= 0.4) tapGrill(+e.key - 1); }
     else if (e.code === 'Space') { e.preventDefault(); R.phoneHeld = true; }
     else if (e.key === 'a' || e.key === 'A') ask();
+    else if (e.key === 'm' || e.key === 'M') { if (!music.on) playSong(); else nextSong(); }
+    else if (e.key === 'p' || e.key === 'P') nextList();
   });
   window.addEventListener('keyup', function (e) { if (R && e.code === 'Space') R.phoneHeld = false; });
 
@@ -625,14 +687,14 @@
   function go(daily) {
     audio(); $('title').hidden = true; newRun(daily);
     card({ who: 'rick', pre: 'DAY ONE', big: money(START_USD), line: 'That\'s your whole savings, all in $' + R.coin + '. You need ' + money(GOAL) + ' to quit and pay rent.\n\nRick: "Hat on. Grill\'s hot. Phones stay in your pocket."',
-      btns: [{ txt: 'CLOCK IN', fn: resume }] });
+      btns: [{ txt: 'CLOCK IN', fn: function () { if (!music.on) playSong(); resume(); } }] });
   }
   $('b-daily').addEventListener('click', function () { go(true); });
   $('b-practice').addEventListener('click', function () { go(false); });
 
   // ---------- loop ----------
   var last = performance.now();
-  document.addEventListener('visibilitychange', function () { last = performance.now(); if (document.hidden && R) R.phoneHeld = false; });
+  document.addEventListener('visibilitychange', function () { last = performance.now(); if (document.hidden && R) R.phoneHeld = false; musicPause(document.hidden); });
   if (/[?&]debug/.test(location.search)) window.BD = { get R() { return R; }, tapGrill: function (i) { tapGrill(i); }, ask: ask, quit: quitAsk, get mode() { return mode; }, value: function () { return value(); } };
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
