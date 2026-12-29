@@ -330,10 +330,11 @@ window.CS_STORY = {
       ready: 'Benny’s cash book ties the 2.1 BTC to the cash he counted out. Time for the case board.',
       blocked: 'Benny’s wallet took the Bitcoin. Only his own books can say what he paid out for it.' },
     // hop 6 is cash: Brandt's manifest onto Dutch's admission, or onto Ms. Hale's report (both name Dutch Varga and Thursday's sailing)
-    { a: 'm1', b: 'f_dutch', hop: 6, need: 'caught:s_brandt', with: ['b_report'], alt: [['m1', 'b_report']],
+    // both of Brandt's lies come first: the manifest puts the box on the ship, and his second lie is about what he charged for it
+    { a: 'm1', b: 'f_dutch', hop: 6, need: ['caught:s_brandt', 'caught:s_brandt2'], with: ['b_report'], alt: [['m1', 'b_report']],
       why: 'At 11:30 PM on Monday, fifty minutes after Benny counted it out, the cash went into container 9-114 on Pier 9, paid for in fifties by Dutch Varga. It sails Thursday at six on the Northern Grace. That’s the cash-out.',
       ready: 'Brandt’s manifest puts Dutch’s cash in container 9-114. Time for the case board.',
-      blocked: 'Dutch paid for a box at Pier 9. Brandt’s own books will say which one.' }
+      blocked: 'The manifest puts Dutch’s box on Thursday’s ship. But Brandt still swears it went at the same rate as anybody. Catch him on that first.' }
   ],
 
   chapters: [{

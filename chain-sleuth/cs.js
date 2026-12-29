@@ -1036,13 +1036,21 @@ let bSel = null, glossOn = null;
 function board() {
   clearDecode();
   $('board').classList.add('on'); bSel = null; glossOn = null;
-  if (!G.lanes) { G.pos = {}; G.lanes = 1; }
+  if ((G.lanes || 0) < 2) { G.pos = {}; G.lanes = 2; } // saves with cards dragged by hand: everything goes back into its lane once
   G.theory = G.theory.filter(k => S.proofs.some(p => proofPairs(p).some(([x, y]) => pairKey(x, y) === k))); // only real links keep a string // saves from before the lanes: cards dragged by hand go back into their lanes once
   renderBoard(); calcMsg();
   // a white string the player already tied between the right two cards turns gold
   // as soon as the witness in the way is dealt with: no need to tie it twice
   const p = readyProof(), tied = p && proofPairs(p).find(([a, b]) => G.theory.includes(pairKey(a, b)));
   if (tied) setTimeout(() => combine(tied[0], tied[1]), 700);
+  // a proof is ready but not tied yet: its two records glow for a moment, so they're easy to find among everything else
+  else if (p) { const pair = proofPairs(p).find(([a, b]) => onBoard(a) && onBoard(b)), cv = $('bcanvas');
+    if (pair) setTimeout(() => { const els = pair.map(id => cv.querySelector(`[data-id="${CSS.escape(vis(id))}"]`)).filter(Boolean); if (!els.length) return;
+      els.forEach(el => { el.classList.add('hintglow'); setTimeout(() => el.classList.remove('hintglow'), 4500); });
+      // scroll so both are in view (they can sit lanes apart)
+      const w = $('bwrap'), l = Math.min(...els.map(e => e.offsetLeft)), r = Math.max(...els.map(e => e.offsetLeft + e.offsetWidth)), t = Math.min(...els.map(e => e.offsetTop)), b = Math.max(...els.map(e => e.offsetTop + e.offsetHeight));
+      const fit = r - l <= w.clientWidth, e0 = els[0]; // too far apart for the screen (phones): show the first one
+      w.scrollTo({ left: fit ? (l + r) / 2 - w.clientWidth / 2 : e0.offsetLeft - 20, top: Math.max(0, (t + b) / 2 - w.clientHeight / 2), behavior: 'smooth' }); }, 500); }
   // the chapter's last step happened away from the board (chapter.need): the close button waits here
   else if (chapterReady()) { $('bcalc').innerHTML = `Everything this chapter needs is on the board. <button class="gold" id="bFinish">Close the chapter \u25B8</button>`; $('bFinish').onclick = () => { ping(); checkChapter(); }; }
 }
@@ -1060,25 +1068,30 @@ function colOf(id) {
   const k = card(id).kind;
   return k === 'chain' ? 'chain' : k === 'books' ? 'books' : k === 'tip' ? 'tips' : 'said';
 }
-function renderBoard() {
-  const cv = $('bcanvas'); cv.innerHTML = '';
-  const phone = innerWidth < 700, CW = phone ? 172 : 198, GAP = phone ? 22 : 24, TOP = 54, H = Math.max(360, $('bwrap').clientHeight - 24);
-  BL = boardLayout(); const list = BL.shown;
-  const cols = LANES.map(l => l.k).filter(k => list.some(id => colOf(id) === k));
-  const els = {};
-  list.forEach(id => {
-    const el = document.createElement('div'); el.className = 'card ' + cardKind(id); el.dataset.id = id; el.style.width = CW + 'px';
-    el.innerHTML = cardBody(id); cv.appendChild(el); els[id] = el; cardEvents(el);
-  });
-  // cards the player hasn't moved reflow every time, so a card that grows (a caught lie) never covers the next one.
-  // A place whose cards outgrow the board's height wraps into a second column, so the laptop board needs no scrolling.
+// which chapter a card comes from (its place in the story data), so each lane can put this chapter's cards first
+let CARD_CH = null;
+function chOfCard(id) {
+  if (!CARD_CH) { CARD_CH = {}; const ids = Object.keys(S.cards);
+    // the first chapter whose data names the card; cards handed over in a confession (lie.cards) go with their statement
+    S.chapters.forEach((c, ci) => { const t = JSON.stringify(c); ids.forEach(x => { if (CARD_CH[x] == null && t.includes('"' + x + '"')) CARD_CH[x] = ci; }); });
+    ids.forEach(x => { const c = S.cards[x]; if (c.lie && CARD_CH[x] != null) [...(c.lie.cards || []), ...(c.lie.fold || [])].forEach(y => { if (CARD_CH[y] == null) CARD_CH[y] = CARD_CH[x]; }); }); }
+  if (id.startsWith('hop:')) { const h = +id.slice(4); return S.chapters.findIndex(c => (c.hops || []).includes(h)); }
+  return CARD_CH[id] != null ? CARD_CH[id] : -1;
+}
+let boardRO = null;
+// lanes, top to bottom with even gaps; a lane whose cards outgrow the board's height wraps into another column,
+// so the laptop board needs no scrolling. Every card has its place in its lane: drags always come back.
+function flowBoard(cols, list, els) {
+  const cv = $('bcanvas'), phone = innerWidth < 700, CW = phone ? 172 : 198, GAP = phone ? 22 : 24, TOP = 54, H = Math.max(360, $('bwrap').clientHeight - 24);
+  cv.querySelectorAll('h3.bh, .lane').forEach(e => e.remove());
   let x = 14, maxX = 0, maxY = 0;
   const lanes = [];
   cols.forEach(k => {
     const L = LANES.find(l => l.k === k), h = document.createElement('h3'); h.className = 'bh ' + k; h.innerHTML = `${esc(L.name)}<small>${esc(L.hint)}</small>`; h.style.left = x + 'px'; cv.appendChild(h);
     const lane = { k, x0: x }; lanes.push(lane);
     let y = TOP;
-    list.filter(id => colOf(id) === k).forEach(id => {
+    // this chapter's cards lead each lane, so what you can tie now sits at the top
+    list.filter(id => colOf(id) === k).map((id, i) => [id, i]).sort((x, y) => (chOfCard(y[0]) - chOfCard(x[0])) || (x[1] - y[1])).map(x => x[0]).forEach(id => {
       const p = G.pos[id] = G.pos[id] || {}, eh = els[id].offsetHeight;
       if (p.moved) return;
       if (y > TOP && y + eh > H) { x += CW + GAP; y = TOP; }
@@ -1090,6 +1103,22 @@ function renderBoard() {
   lanes.forEach(l => { const d = document.createElement('div'); d.className = 'lane ' + l.k; d.style.left = (l.x0 - 7) + 'px'; d.style.width = (l.x1 - l.x0 + 14) + 'px'; cv.prepend(d); });
   list.forEach(id => { const p = G.pos[id], el = els[id]; p.h = el.offsetHeight; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; maxX = Math.max(maxX, p.x + CW); maxY = Math.max(maxY, p.y + p.h); });
   cv.style.width = Math.max(maxX + 40, $('bwrap').clientWidth - 2) + 'px'; cv.style.height = Math.max(maxY + 60, $('bwrap').clientHeight - 2) + 'px';
+}
+function renderBoard() {
+  const cv = $('bcanvas'); cv.innerHTML = '';
+  const CW = innerWidth < 700 ? 172 : 198;
+  BL = boardLayout(); const list = BL.shown;
+  const cols = LANES.map(l => l.k).filter(k => list.some(id => colOf(id) === k));
+  const els = {};
+  list.forEach(id => {
+    const el = document.createElement('div'); el.className = 'card ' + cardKind(id); el.dataset.id = id; el.style.width = CW + 'px';
+    el.innerHTML = cardBody(id); cv.appendChild(el); els[id] = el; cardEvents(el);
+  });
+  flowBoard(cols, list, els);
+  // a card can still grow after this (the web font arriving, an address finishing its roll): reflow then too, so no card ever sits on another
+  if (boardRO) boardRO.disconnect();
+  if (window.ResizeObserver) { let t = 0; boardRO = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { if (!document.querySelector('#bcanvas .card.drag')) { flowBoard(cols, list, els); strings(); } }, 30); });
+    Object.values(els).forEach(el => boardRO.observe(el)); }
   if (!G.cards.length) cv.innerHTML = '<p class="bempty">Nothing yet. Check the chain, check the books, or talk to someone, and it lands here.</p>';
   const ab = $('bArch'); ab.textContent = `Archive (${BL.archived.length})`; ab.style.display = BL.archived.length ? 'inline-block' : 'none';
   const nb = $('bNote'), nn = G.cards.filter(id => id.startsWith('note:')).length; nb.textContent = `Notebook (${nn})`; nb.style.display = nn ? 'inline-block' : 'none';
@@ -1143,8 +1172,9 @@ function cardEvents(el) {
       document.querySelectorAll('#bcanvas .card.over').forEach(c => c.classList.remove('over'));
       if (!st.moved) return tapCard(el);
       const over = dropTarget(ev, el);
-      if (over) { p.x = st.ox; p.y = st.oy; if (!st.wasMoved) delete p.moved; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; combine(id, over.dataset.id); }
-      else pinSfx();
+      // cards always go back into their lane, like solitaire: a drop on a match ties them, a drop anywhere else just returns it
+      p.x = st.ox; p.y = st.oy; delete p.moved; el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+      if (over) combine(id, over.dataset.id); else pinSfx();
       saveG(); strings(); growCanvas();
     };
   };
