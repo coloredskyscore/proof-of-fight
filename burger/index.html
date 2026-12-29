@@ -256,6 +256,15 @@
   }
   function musicPause(p) { if (!music.el) return; if (p || muted) music.el.pause(); else if (music.on) music.el.play().catch(function () {}); }
 
+  // Every run's chart must give you a real shot: it has to reach 4.5x the start price at some
+  // point in the first 20 shifts. Charts that never do are rerolled (same seed, so dailies stay shared).
+  function fairChart(seed) {
+    for (var n = 0; n < 60; n++) {
+      var c = makeChart(seed + '-chart' + (n ? '-' + n : ''), 120);
+      if (Math.max.apply(0, c.slice(1, MAX_SHIFTS + 1)) >= 4.5) return c;
+    }
+    return c;
+  }
   // ---------- state ----------
   var R = null, mode = 'title';    // title | play | card
   function newRun(daily) {
@@ -263,7 +272,7 @@
     var coin = daily ? weekCoin : COINS[Math.floor(Math.random() * COINS.length)];
     var p0 = 0.0042 * (0.5 + rng(seed)() * 2);
     R = {
-      daily: daily, seed: seed, r: rng(seed + '-game'), coin: coin, p0: p0, chart: makeChart(seed + '-chart', 120),
+      daily: daily, seed: seed, r: rng(seed + '-game'), coin: coin, p0: p0, chart: fairChart(seed),
       day: 0, shift: 1, shiftT: 0, coins: START_USD / p0, spent: START_USD, pay: 0, payShift: 0, meter: 70,
       known: { v: START_USD, src: 'you', ago: 0 }, mdp: false, mdpOffered: false, quits: 0, back: false,
       told: {}, heard: {}, lastChat: null, flipT: 0, grill: [null, null, null, null], orders: [], orderT: 2, served: 0, burnt: 0, walkouts: 0, caught: 0,
