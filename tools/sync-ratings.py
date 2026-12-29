@@ -210,6 +210,7 @@ SITE = 'https://proofoffight.com/'
 GAMES = [
     ('higher-or-lower/', 'Higher or Lower', 'Daily crypto quiz: guess whether a blockchain ranks higher or lower than another, five matchups a day.'),
     ('shor/', 'Shor Thing', 'Campy monster chase: help Keybee, a little private key, outrun a wobbly quantum monster. Daily chase and endless mode.'),
+    ('burger/', 'Burger DeFi', 'Fast-food game: a line cook with their savings in a meme coin flips burgers, sneaks looks at the price and decides when to quit. Daily run with a leaderboard.'),
     ('fight/', 'Proof of Fight', 'Turn-based crypto founder brawl with a daily fight and a five-boss story mode.'),
     ('ride/', 'Ride the Chart', 'One-button ride over real Bitcoin and Solana price history.'),
     ('51/', '51% Attack', 'Network-defense game: hold your nodes and stop a 51% attack.'),

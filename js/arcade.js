@@ -348,6 +348,7 @@
     STA.keybee(g, w * 0.66, gy - hop, 0.95 * u, { t: sec, run: sec * 14, scared: 0.5 + (1 - gap) * 0.5, air: hop > 0, look: -1, armor: Math.floor(sec / 6) % 3 });
     for (i = 0; i < 90; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.15)'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
   }
+  try { var bdb = +get('pof-bd2-best'); if (bdb) $('best-burger').innerHTML = 'Your best escape: <b>$' + Math.round(bdb).toLocaleString('en-US') + '</b>'; } catch (e) { /* nothing saved */ }
   try { var stv = JSON.parse(get('pof-st') || 'null'); if (stv && stv.best) $('best-shor').innerHTML = 'Your best escape: <b>' + stv.best.toLocaleString('en-US') + '</b> blocks'; } catch (e) { /* nothing saved */ }
 
   function redraw() { drawStage(); R = null; N = null; LB = null; DG = null; SU = null; SH = null; if (reduce) { drawRide(t0 + 300000); drawNet(t0 + 8000); drawLambo(t0 + 3000); drawDoge(t0 + 9000); drawSui(t0 + 2000); drawShor(t0 + 2500); } }
