@@ -10,6 +10,7 @@
   <meta name="theme-color" content="#2a0f0a">
   <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <script src="../js/box-stations.js"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=JetBrains+Mono:wght@800&display=swap">
   <style>
   :root { --red: #d7262b; --mustard: #ffc72c; --cream: #fff4dc; --ink: #2a0f0a; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace; color-scheme: dark; }
@@ -58,7 +59,7 @@
     <button id="b-practice" class="btn alt">PRACTICE RUN</button>
     <div class="how">
       <b>Grill:</b> tap an empty spot to drop a patty, tap it to flip, tap it again to bag it. Don't let it burn.<br>
-      <b>Phone:</b> hold it to see your coin. The grill keeps cooking, and don't let the manager catch you. Tap the music app on the phone with a second finger to skip songs.<br>
+      <b>Phone:</b> hold it to see your coin. The grill keeps cooking, and don't let the manager catch you. The phone's music app has the boombox stations: tap it with a second finger to skip, hold it to change station.<br>
       <b>Ask:</b> a coworker tells you what your coin is worth. Some of them lie.<br>
       <b>Quit:</b> throw your hat when your coin hits <span id="t-goal">$40,000</span>. It has to hold for a week.
     </div>
@@ -159,6 +160,25 @@
     var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = hp || 2000; g.gain.value = vol || 0.08;
     s.connect(f); f.connect(g); g.connect(a.destination); s.start();
   }
+  // The grill: Brian's sizzle recording, cut into a steady loop (audio/bd/sizzle.mp3) and its loud end (sizzle-burning.mp3).
+  // One track plays while anything is on the grill, and the loud one fades in while a patty is burning.
+  var grillSnd = null;
+  function grillLoad() {
+    var a = audio(); if (!a || grillSnd) return; grillSnd = { ready: false };
+    var g = { cook: a.createGain(), burn: a.createGain() }; g.cook.gain.value = 0; g.burn.gain.value = 0; g.cook.connect(a.destination); g.burn.connect(a.destination);
+    grillSnd.g = g;
+    Promise.all(['sizzle', 'sizzle-burning'].map(function (n) { return fetch('../audio/bd/' + n + '.mp3').then(function (r) { return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, no) { a.decodeAudioData(b, ok, no); }); }); }))
+      .then(function (bufs) {
+        ['cook', 'burn'].forEach(function (k, i) { var src = a.createBufferSource(); src.buffer = bufs[i]; src.loop = true; src.loopStart = 0.06; src.loopEnd = bufs[i].duration - 0.06; src.connect(g[k]); src.start(0, 0.06); });
+        grillSnd.ready = true;
+      }).catch(function () {});
+  }
+  function grillMix(cook, burn) {
+    if (!grillSnd || !grillSnd.ready || !ac) return;
+    var t = ac.currentTime, m = muted ? 0 : 1;
+    grillSnd.g.cook.gain.setTargetAtTime(cook * 0.55 * m, t, 0.15);
+    grillSnd.g.burn.gain.setTargetAtTime(burn * 0.8 * m, t, 0.25);
+  }
   var SFX = {
     sizzle: function () { noise(0.35, 0.06, 3000); },
     flip: function () { tone(520, 0.06, 'triangle', 0.14, 780); noise(0.2, 0.04, 3000); },
@@ -175,20 +195,16 @@
   };
 
   // ---------- music: the phone's music app, playing the arcade's songs ----------
-  var APP = 'Sizzlr';
-  var PLAYLISTS = [
-    { name: 'Grill Rock', songs: [['Arena Anthem', 'box/arena-anthem.mp3'], ['Encore', 'box/shred-encore.mp3'], ['Wide Open', 'box/shred-wide-open.mp3'], ['Lighters Up', 'box/shred-lighters-up.mp3'], ['Sui Swell', 'sw/sui-swell.mp3']] },
-    { name: 'Break Room Beats', songs: [['The Bounce', 'box/rap-the-bounce.mp3'], ['Detroit', 'box/rap-detroit.mp3'], ['Night Ride', 'box/rap-night-ride.mp3'], ['Glitch Chop', 'box/rap-glitch-chop.mp3'], ['Cold Streets', 'box/rap-cold-streets.mp3']] },
-    { name: 'Drive-Thru 8-Bit', songs: [['The Climb', 'dm/climb.mp3'], ['Buy the Dip', 'box/ride-buy-the-dip.mp3'], ['Hold the Line', 'box/a51-hold-the-line.mp3'], ['Moon Landing', 'dm/moon-landing.mp3']] },
-    { name: 'Night Shift', songs: [['Hodl Till Dawn', 'wl/hodl-till-dawn.mp3'], ['Neon Rain', 'wl/neon-rain.mp3'], ['Bear Market Lounge', 'wl/bear-market-lounge.mp3'], ['Liquidation', 'wl/liquidation.mp3'], ['Chrome Dreams', 'wl/chrome-dreams.mp3']] },
-    { name: 'Manager Is Watching', songs: [['Fight!', 'box/pof-fight.mp3'], ["WICK's Theme", 'box/pof-wick.mp3'], ["Dimon's Theme", 'box/pof-dimon.mp3'], ['Shor Thing Chase', 'st/chase.mp3']] }
-  ];
+  // The same five stations and songs as the hub's boombox (js/box-stations.js), so names match across the arcade.
+  var APP = 'Spotifree';
+  var BOX = window.POF_BOX || { GAMES: {}, STATIONS: [{ name: 'RADIO', freq: '', songs: [['Silence', null, '', 0]] }] };
+  var PLAYLISTS = BOX.STATIONS;
   var music = { el: null, pl: 0, i: 0, on: false };
-  try { var ms = JSON.parse(localStorage.getItem('pof-bd-music') || 'null'); if (ms) { music.pl = ms.pl % PLAYLISTS.length; music.i = ms.i || 0; } } catch (e) {}
+  try { var ms = JSON.parse(localStorage.getItem('pof-bd-music') || 'null'); if (ms) { music.pl = ms.pl % PLAYLISTS.length; music.i = ms.i || 0; } else music.pl = Math.max(0, PLAYLISTS.findIndex(function (x) { return x.id === 'neon'; })); } catch (e) {}
   function song() { var p = PLAYLISTS[music.pl]; return p.songs[music.i % p.songs.length]; }
   function playSong() {
     if (!music.el) { music.el = new Audio(); music.el.volume = 0.45; music.el.addEventListener('ended', function () { nextSong(); }); }
-    music.el.src = '../audio/' + song()[1]; music.on = true;
+    music.el.src = '../' + song()[2]; music.on = true;
     if (!muted) music.el.play().catch(function () {});
     try { localStorage.setItem('pof-bd-music', JSON.stringify({ pl: music.pl, i: music.i })); } catch (e) {}
   }
@@ -227,7 +243,7 @@
   var SLOTS = [{ x: 62, y: 476 }, { x: 141, y: 476 }, { x: 220, y: 476 }, { x: 299, y: 476 }];
   function tapGrill(i) {
     var s = R.grill[i];
-    if (!s) { R.grill[i] = { side: 1, t: 0 }; SFX.sizzle(); return; }
+    if (!s) { R.grill[i] = { side: 1, t: 0 }; return; }
     if (s.burnt) { R.grill[i] = null; R.burnt++; bump(-4, 'Burnt one in the trash'); return; }
     if (s.t < COOK) { pop('Not yet', SLOTS[i].x - 24, SLOTS[i].y - 46, '#2a0f0a', 13); return; }
     if (s.side === 1) { s.side = 2; s.t = 0; SFX.flip(); return; }
@@ -305,7 +321,7 @@
       var o = R.orders[i]; o.left -= dt;
       if (o.left <= 0) { R.orders.splice(i, 1); R.walkouts++; bump(-12, 'Customer walked out'); SFX.walk(); }
     }
-    R.grill.forEach(function (s) { if (!s) return; s.t += dt; if (!s.burnt && s.t > COOK + BURN) { s.burnt = true; SFX.burn(); bump(-5, 'Burnt!'); } });
+    R.grill.forEach(function (s) { if (!s) return; s.t += dt; if (!s.burnt && s.t > COOK + BURN) { s.burnt = true; bump(-5, 'Burnt!'); } });
     R.fx.forEach(function (p) { p.life -= dt; p.y -= 24 * dt; }); R.fx = R.fx.filter(function (p) { return p.life > 0; });
     if (R.bubble) { R.bubble.t -= dt; if (R.bubble.t <= 0) R.bubble = null; }
     if (R.meter <= 0) { SFX.sad(); return ending('fired'); }
@@ -636,10 +652,10 @@
     var my = y + h - 82; MUSIC_BTN = { x: x + 20, y: my, w: w - 40, h: 54 };
     cx.fillStyle = '#1b2438'; rr(cx, x + 20, my, w - 40, 54, 12); cx.fill();
     cx.fillStyle = '#7dff9a'; cx.font = '400 11px Bungee, monospace'; cx.textAlign = 'left'; cx.fillText(APP, x + 32, my + 18);
-    cx.fillStyle = '#9fb3d1'; cx.font = '800 9px JetBrains Mono, monospace'; cx.fillText(PLAYLISTS[music.pl].name, x + 96, my + 17);
-    cx.fillStyle = '#fff'; cx.font = '800 11px JetBrains Mono, monospace'; cx.fillText('\u266A ' + (music.on ? song()[0] : 'tap to play'), x + 32, my + 38);
+    cx.fillStyle = '#9fb3d1'; cx.font = '800 9px JetBrains Mono, monospace'; cx.fillText(PLAYLISTS[music.pl].name + ' ' + PLAYLISTS[music.pl].freq, x + 110, my + 17);
+    cx.fillStyle = '#fff'; cx.font = '800 11px JetBrains Mono, monospace'; cx.fillText('\u266A ' + (music.on ? song()[0] : 'tap to play'), x + 32, my + 36); if (music.on) { var gm = BOX.GAMES[song()[1]]; cx.fillStyle = '#9fb3d1'; cx.font = '800 8px JetBrains Mono, monospace'; cx.fillText(gm ? gm.name : 'Boombox Exclusive', x + 32, my + 48); }
     cx.fillStyle = '#7dff9a'; cx.textAlign = 'right'; cx.font = '400 13px Bungee, monospace'; cx.fillText('\u25B6\u25B6', x + w - 32, my + 34);
-    cx.fillStyle = '#9fb3d1'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText('tap: next · hold: playlist', x + w - 32, my + 48);
+    cx.fillStyle = '#9fb3d1'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText('tap: next · hold: station', x + w - 32, my + 48);
   }
   var MUSIC_BTN = null;
 
@@ -685,7 +701,7 @@
   }
   bestLine();
   function go(daily) {
-    audio(); $('title').hidden = true; newRun(daily);
+    audio(); grillLoad(); $('title').hidden = true; newRun(daily);
     card({ who: 'rick', pre: 'DAY ONE', big: money(START_USD), line: 'That\'s your whole savings, all in $' + R.coin + '. You need ' + money(GOAL) + ' to quit and pay rent.\n\nRick: "Hat on. Grill\'s hot. Phones stay in your pocket."',
       btns: [{ txt: 'CLOCK IN', fn: function () { if (!music.on) playSong(); resume(); } }] });
   }
@@ -699,6 +715,10 @@
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (R) update(dt);
+    if (R && mode === 'play') {
+      var on = R.grill.some(Boolean), hot = R.grill.some(function (g) { return g && (g.burnt || g.t > COOK + BURN * 0.5) && g.side; });
+      grillMix(on ? 1 : 0, hot ? 1 : 0);
+    } else grillMix(0, 0);
     draw();
     requestAnimationFrame(frame);
   }
