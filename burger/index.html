@@ -59,7 +59,7 @@
     <button id="b-practice" class="btn alt">PRACTICE RUN</button>
     <div class="how">
       <b>Grill:</b> tap an empty spot to drop a patty, tap it to flip, tap it again to bag it. Don't let it burn.<br>
-      <b>Phone:</b> hold it to peek at your coin, or tap to keep it open. The grill keeps cooking, and don't let the manager catch you. Tap the button to keep the phone open and change the station in its music app.<br>
+      <b>Phone:</b> hold it to peek at your coin, or tap to keep it open. The grill keeps cooking, and don't let the manager catch you. Its Spotifree app changes the station, skips a song or turns your earbuds off.<br>
       <b>Ask:</b> a coworker tells you what your coin is worth. Some of them lie.<br>
       <b>Quit:</b> throw your hat when your coin hits <span id="t-goal">$40,000</span>. It has to hold for a week.
     </div>
@@ -135,6 +135,33 @@
     { id: 'jess', name: 'Jess', job: 'drive-thru, very cute', skin: '#c68654', hair: '#2b1a10', shirt: '#d7262b', pony: true,
       fu: 'Jess rolls her eyes and puts the headset back on.', cool: 'Jess writes her number on a napkin. "Call me when you\'re rich."' }
   ];
+  // Something a coworker says to you between shifts. good = you worked hard, bad = you didn't.
+  // fu / cool = after you crawled back, depending on what you told them on the way out.
+  var CHAT = {
+    rick: { good: ['"Fast hands today. I noticed. I notice everything."', '"Keep this up and I might learn your name."', '"I started on that grill too. Now look at me. Almost assistant regional manager."'],
+            bad: ['"I counted the burnt ones. I always count."', '"That phone of yours better be a calculator."', '"You know how many people want your job? Two. Two people."'],
+            fu: ['"Welcome back. You\'re on bathroom duty. Forever."'], cool: ['"You came back. That\'s loyalty. I respect loyalty."'] },
+    tina: { good: ['"You\'re doing great! Want half my granola bar?"', '"Customers keep saying the burgers are better today. That\'s you!"', '"I\'m saving up for nursing school. Every shift counts, right?"'],
+            bad: ['"Rough one? Happens to everybody. Tomorrow\'s a new day."', '"I covered for you with Rick. Don\'t make it a habit!"'],
+            fu: ['Tina doesn\'t say anything. She just restocks the napkins, very loudly.'], cool: ['"I knew you\'d be fine! Granola bar?"'] },
+    kyle: { good: ['"Bro, your fries are elite. I would know."', '"I\'ve been on break since two o\'clock. Don\'t tell Rick."', '"I\'m starting a podcast. It\'s about fries."'],
+            bad: ['"Rick\'s mad. I told him it was the grill\'s fault. You owe me fries."', '"Slow day? Same. I\'ve been slow since birth."'],
+            fu: ['"Still rude. Still eating your fries."'], cool: ['"The legend returns. Fries are on me. Well, on you."'] },
+    doug: { good: ['"Nice shift. Doesn\'t matter. The sun burns out eventually."', '"I put my savings in canned beans. You\'ll see."', '"You work hard. That\'s nice. Nobody will remember."'],
+            bad: ['"Bad day? Get used to it."', '"I don\'t check prices. Why look at something that\'s going to zero?"'],
+            fu: ['"Told you. Everything goes to zero. Even quitting."'], cool: ['"You came back. Huh. Maybe not everything ends."'] },
+    jess: { good: ['"Someone at the window asked who made their burger. I said you."', '"Nice shift. You smell like onions, but nice shift."', '"Car twelve tipped. I\'m splitting it with you. That\'s a dollar."'],
+            bad: ['"Someone at the window asked for their money back. Twice."', '"The headset picked up you sighing. The whole drive-thru heard it."'],
+            fu: ['Jess walks right past you without looking up from her headset.'], cool: ['"Still have that napkin?"'] }
+  };
+  function chatter(pay) {
+    var ids = CREW.map(function (c) { return c.id; }).filter(function (id) { return id !== R.lastChat; });
+    var id = ids[Math.floor(R.r() * ids.length)], c = CHAT[id];
+    var kind = R.back && R.told[id] ? R.told[id] : R.meter >= 55 && pay > 0 ? 'good' : 'bad';
+    var pool = c[kind].filter(function (l) { return !R.heard[l]; }); if (!pool.length) pool = c[kind];
+    var l = pool[Math.floor(R.r() * pool.length)]; R.heard[l] = 1; R.lastChat = id;
+    return { id: id, txt: (l.charAt(0) === '"' ? crew(id).name + ': ' : '') + l, mood: kind === 'good' || kind === 'cool' ? 'happy' : (kind === 'fu' || id === 'rick') ? 'mad' : '' };
+  }
   function crew(id) { for (var i = 0; i < CREW.length; i++) if (CREW[i].id === id) return CREW[i]; }
 
   // ---------- sound (all code-made) ----------
@@ -204,12 +231,29 @@
   function song() { var p = PLAYLISTS[music.pl]; return p.songs[music.i % p.songs.length]; }
   function playSong() {
     if (!music.el) { music.el = new Audio(); music.el.volume = 0.45; music.el.addEventListener('ended', function () { nextSong(); }); }
+    if (ac && !music.an) {           // listen to the bass so the cook can bob to the beat
+      try { var src = ac.createMediaElementSource(music.el); music.an = ac.createAnalyser(); music.an.fftSize = 512; music.an.smoothingTimeConstant = 0.2;
+        src.connect(music.an); music.an.connect(ac.destination); music.bins = new Uint8Array(music.an.frequencyBinCount); } catch (e) { music.an = null; }
+    }
     music.el.src = '../' + song()[2]; music.on = true;
     if (!muted) music.el.play().catch(function () {});
     try { localStorage.setItem('pof-bd-music', JSON.stringify({ pl: music.pl, i: music.i })); } catch (e) {}
   }
   function nextSong() { music.i = (music.i + 1) % PLAYLISTS[music.pl].songs.length; playSong(); }
   function nextList() { music.pl = (music.pl + 1) % PLAYLISTS.length; music.i = 0; playSong(); }
+  function musicOff() { if (music.el) music.el.pause(); music.on = false; }
+  // The beat: a jump in bass energy over its recent average. Without an analyser, bob on a steady 2 per second.
+  var beat = { avg: 0, last: 0, k: 0, side: 1 };
+  function beatTick(dt) {
+    beat.k *= Math.exp(-dt * 7);
+    if (!music.on || muted || !music.el || music.el.paused) return;
+    var now = performance.now() / 1000;
+    if (!music.an) { if (now - beat.last > 0.5) { beat.last = now; beat.k = 1; beat.side = -beat.side; } return; }
+    music.an.getByteFrequencyData(music.bins);
+    var e = 0; for (var i = 1; i <= 4; i++) e += music.bins[i]; e /= 4;
+    if (e > beat.avg * 1.18 && e > 60 && now - beat.last > 0.28) { beat.last = now; beat.k = 1; beat.side = -beat.side; }
+    beat.avg = beat.avg * 0.93 + e * 0.07;
+  }
   function musicPause(p) { if (!music.el) return; if (p || muted) music.el.pause(); else if (music.on) music.el.play().catch(function () {}); }
 
   // ---------- state ----------
@@ -222,7 +266,7 @@
       daily: daily, seed: seed, r: rng(seed + '-game'), coin: coin, p0: p0, chart: makeChart(seed + '-chart', 120),
       day: 0, shift: 1, shiftT: 0, coins: START_USD / p0, spent: START_USD, pay: 0, payShift: 0, meter: 70,
       known: { v: START_USD, src: 'you', ago: 0 }, mdp: false, mdpOffered: false, quits: 0, back: false,
-      told: {}, grill: [null, null, null, null], orders: [], orderT: 2, served: 0, burnt: 0, walkouts: 0, caught: 0,
+      told: {}, heard: {}, lastChat: null, flipT: 0, grill: [null, null, null, null], orders: [], orderT: 2, served: 0, burnt: 0, walkouts: 0, caught: 0,
       phone: 0, phoneHeld: false, phoneHold: 0, rick: null, rickT: 6, bubble: null, fx: [], askCool: 0, kyleCough: 0,
       quitShift: 0, result: null
     };
@@ -246,10 +290,10 @@
     if (!s) { R.grill[i] = { side: 1, t: 0 }; return; }
     if (s.burnt) { R.grill[i] = null; R.burnt++; bump(-4, 'Burnt one in the trash'); return; }
     if (s.t < COOK) { pop('Not yet', SLOTS[i].x - 24, SLOTS[i].y - 46, '#2a0f0a', 13); return; }
-    if (s.side === 1) { s.side = 2; s.t = 0; SFX.flip(); return; }
+    if (s.side === 1) { s.side = 2; s.t = 0; R.flipT = 0.3; SFX.flip(); return; }
     var o = R.orders[0];
     if (!o) { pop('No orders', SLOTS[i].x - 34, SLOTS[i].y - 46, '#2a0f0a', 13); return; }
-    R.grill[i] = null; o.made++; SFX.bag();
+    R.grill[i] = null; o.made++; R.flipT = 0.3; SFX.bag();
     if (o.made >= o.n) serve(o);
   }
   function serve(o) {
@@ -321,6 +365,7 @@
       var o = R.orders[i]; o.left -= dt;
       if (o.left <= 0) { R.orders.splice(i, 1); R.walkouts++; bump(-12, 'Customer walked out'); SFX.walk(); }
     }
+    if (R.flipT > 0) R.flipT = Math.max(0, R.flipT - dt);
     R.grill.forEach(function (s) { if (!s) return; s.t += dt; if (!s.burnt && s.t > COOK + BURN) { s.burnt = true; bump(-5, 'Burnt!'); } });
     R.fx.forEach(function (p) { p.life -= dt; p.y -= 24 * dt; }); R.fx = R.fx.filter(function (p) { return p.life > 0; });
     if (R.bubble) { R.bubble.t -= dt; if (R.bubble.t <= 0) R.bubble = null; }
@@ -333,14 +378,14 @@
     R.coins += bought; R.spent += pay; R.payShift = 0;
     R.day++; R.shift++; R.shiftT = 0; clearFloor();
     if (R.shift > MAX_SHIFTS) return ending('career');
-    var b = [{ txt: 'NEXT SHIFT', fn: resume }], offer = false;
+    var b = [{ txt: 'NEXT SHIFT', fn: resume }], offer = false, ch = null;
     var line = 'Your paycheck of ' + money(pay) + ' bought ' + fmtCoins(bought) + ' $' + R.coin + '.';
     if (!R.mdp && !R.mdpOffered && R.shift > 3 && R.meter >= 85) {
       R.mdpOffered = offer = true;
       line += '\n\nRick: "You\'re a hard worker. Want to join the Manager Development Program? More pay. Longer shifts. And I\'ll be watching you."';
       b = [{ txt: 'JOIN THE PROGRAM', fn: function () { R.mdp = true; resume(); } }, { txt: 'NO THANKS', alt: true, fn: resume }];
-    }
-    card({ who: offer ? 'rick' : null, pre: 'SHIFT ' + (R.shift - 1) + ' DONE', big: money(pay), line: line,
+    } else { ch = chatter(pay); line += '\n\n' + ch.txt; }
+    card({ who: offer ? 'rick' : ch ? ch.id : null, mood: ch ? ch.mood : '', pre: 'SHIFT ' + (R.shift - 1) + ' DONE', big: money(pay), line: line,
       stat: 'Work meter ' + Math.round(R.meter) + '% · ' + (R.mdp ? 'Manager in training' : 'Line cook') + ' · Next: shift ' + R.shift + ' of ' + MAX_SHIFTS, btns: b });
     SFX.bell();
   }
@@ -426,8 +471,9 @@
     mode = 'card'; document.body.classList.remove('playing');
     $('card').hidden = false; $('c-pre').textContent = o.pre || ''; $('c-big').textContent = o.big || '';
     $('c-line').innerHTML = esc(o.line); $('c-stat').innerHTML = esc(o.stat); $('c-note').textContent = '';
-    var w = $('who'); w.style.display = (o.who || o.chart) ? 'block' : 'none';
-    if (o.chart) { w.style.width = '260px'; w.style.height = '130px'; w.width = 520; w.height = 260; drawWeekChart(w); }
+    var w = $('who'); w.style.display = (o.who || o.chart || o.art) ? 'block' : 'none'; cancelAnimationFrame(artRaf);
+    if (o.art) { w.style.width = '160px'; w.style.height = '120px'; w.width = 320; w.height = 240; runArt(w, o.art, o.artDone); }
+    else if (o.chart) { w.style.width = '260px'; w.style.height = '130px'; w.width = 520; w.height = 260; drawWeekChart(w); }
     else if (o.who) {
       w.style.width = '120px'; w.style.height = '120px'; w.width = 240; w.height = 240;
       var c = w.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 240, 240); c.setTransform(1, 0, 0, 1, 120, 100);
@@ -437,6 +483,32 @@
     o.btns.forEach(function (b) { var e = document.createElement('button'); e.className = 'btn' + (b.alt ? ' alt' : '') + (b.bad ? ' bad' : ''); e.textContent = b.txt; e.addEventListener('click', function () { audio(); b.fn(); }); box.appendChild(e); });
     var first = box.querySelector('button'); if (first) first.focus({ preventScroll: true });
   }
+  var artRaf = 0;
+  function runArt(w, art, done) {
+    var c = w.getContext('2d'), t0 = performance.now();
+    (function step(now) {
+      var k = art.anim ? Math.min(1, (now - t0) / art.anim) : 1;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 320, 240); c.setTransform(2, 0, 0, 2, 0, 0); art.draw(c, k);
+      if (k < 1) artRaf = requestAnimationFrame(step); else if (done) done();
+    })(t0);
+  }
+  // The earbud case on the card. k = how far the hand has got (0 = case on the counter, 1 = buds gone).
+  function drawBuds(c, k, grab) {
+    c.fillStyle = '#2a0f0a'; c.globalAlpha = 0.12; c.beginPath(); c.ellipse(80, 100, 46, 7, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = '#f4f4f4'; rr(c, 44, 62, 72, 38, 16); c.fill(); c.strokeStyle = '#c9c9c9'; c.lineWidth = 1.5; c.stroke();
+    c.save(); c.translate(48, 66); c.rotate(-0.55); c.fillStyle = '#ffffff'; rr(c, -2, -34, 72, 34, 16); c.fill(); c.strokeStyle = '#c9c9c9'; c.stroke(); c.restore();
+    c.fillStyle = '#d9d9d9'; c.fillRect(78, 84, 4, 4);
+    var reach = grab ? Math.min(1, k * 2) : 0, lift = grab ? Math.max(0, k * 2 - 1) : 0;
+    var hx = 190 - (190 - 96) * reach + lift * 70, hy = 150 - (150 - 66) * reach - lift * 60;
+    if (lift < 0.02) [-1, 1].forEach(function (d) { bud(c, 80 + d * 12, 64, d); });
+    if (grab) {
+      if (lift > 0) [-1, 1].forEach(function (d) { bud(c, hx - 16 + d * 8, hy - 2, d); });
+      c.fillStyle = '#d7262b'; c.save(); c.translate(hx, hy); c.rotate(-0.6); c.fillRect(10, -8, 70, 20); c.restore();
+      c.fillStyle = '#f1c7a0'; c.beginPath(); c.ellipse(hx, hy, 15, 11, -0.6, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(hx - 14, hy - 6, 9, 4, -0.3, 0, 7); c.fill();
+    }
+  }
+  function bud(c, x, y, d) { c.fillStyle = '#ffffff'; c.strokeStyle = '#bdbdbd'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); c.stroke(); c.fillRect(x + d * 2 - 2, y, 4, 14); c.strokeRect(x + d * 2 - 2, y, 4, 14); }
   function hideCard() { $('card').hidden = true; }
   function drawWeekChart(w) {
     var c = w.getContext('2d'), a = R.week.from, b = R.week.to, pts = [];
@@ -480,15 +552,21 @@
   // You, the cook, facing the camera. look: 0 = at the grill, 1 = down at the phone.
   function drawCook(x, y, look, stress) {
     var t = performance.now() / 1000;
-    cx.save(); cx.translate(x, y + look * 6);
+    var bob = beat.k;
+    cx.save(); cx.translate(x + beat.side * bob * 2, y + look * 6 - bob * 4);
     cx.fillStyle = '#d7262b'; rr(cx, -70, 52, 140, 120, 40); cx.fill();
     cx.fillStyle = '#fff4dc'; rr(cx, -40, 70, 80, 110, 12); cx.fill();
     cx.fillStyle = '#d7262b'; cx.font = '400 14px Bungee, monospace'; cx.textAlign = 'center'; cx.fillText('BD', 0, 100);
     cx.fillStyle = '#ffc72c'; rr(cx, 30, 64, 30, 14, 3); cx.fill(); cx.fillStyle = '#2a0f0a'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText('YOU', 45, 74);
     cx.fillStyle = '#f1c7a0'; cx.fillRect(-14, 30, 28, 26);
-    cx.save(); cx.rotate(Math.sin(t * 1.3) * 0.02);
+    cx.save(); cx.rotate(Math.sin(t * 1.3) * 0.02 + beat.side * bob * 0.06);
     cx.beginPath(); cx.ellipse(0, 0, 44, 48, 0, 0, 7); cx.fill();
     cx.beginPath(); cx.arc(-44, 4, 8, 0, 7); cx.arc(44, 4, 8, 0, 7); cx.fill();
+    if (music.on) [-1, 1].forEach(function (d) {      // earbuds in, only while music is on
+      cx.fillStyle = '#ffffff'; cx.strokeStyle = '#bdbdbd'; cx.lineWidth = 1.2;
+      cx.beginPath(); cx.arc(d * 45, 4, 5.5, 0, 7); cx.fill(); cx.stroke();
+      cx.fillRect(d * 45 - 2 + d * 2, 6, 4, 13); cx.strokeRect(d * 45 - 2 + d * 2, 6, 4, 13);
+    });
     cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(-46, -26); cx.lineTo(46, -26); cx.lineTo(36, -62); cx.lineTo(-36, -62); cx.closePath(); cx.fill();
     cx.fillStyle = '#d7262b'; cx.fillRect(-46, -32, 92, 7); cx.fillStyle = '#d7262b'; cx.font = '400 10px Bungee, monospace'; cx.fillText('BURGER DeFi', 0, -42);
     var ey = 4 + look * 7, drift = Math.sin(t * 0.7) * 2 * (1 - look);
@@ -507,6 +585,17 @@
     if (look > 0.3) { cx.moveTo(-60, 80); cx.lineTo(-20, 130); cx.moveTo(60, 80); cx.lineTo(20, 130); }
     else { cx.moveTo(-60, 80); cx.lineTo(-92, 150); cx.moveTo(60, 80); cx.lineTo(92, 150); }
     cx.stroke(); cx.lineCap = 'butt';
+    if (look <= 0.3) {                                 // hands, and the spatula in the right one
+      cx.fillStyle = '#f1c7a0'; cx.beginPath(); cx.arc(-92, 152, 10, 0, 7); cx.fill();
+      var fl = R && R.flipT > 0 ? Math.sin((1 - R.flipT / 0.3) * Math.PI) : 0;
+      cx.save(); cx.translate(92, 150); cx.rotate(0.35 - fl * 0.9);
+      cx.fillStyle = '#2a2a2a'; rr(cx, -3, -52, 6, 50, 3); cx.fill();
+      cx.fillStyle = '#c3cbd3'; cx.fillRect(-2, -60, 4, 10);
+      cx.fillStyle = '#dfe4ea'; rr(cx, -13, -88, 26, 30, 4); cx.fill(); cx.strokeStyle = '#8f99a3'; cx.lineWidth = 1.2; cx.stroke();
+      cx.strokeStyle = '#9aa3ad'; cx.lineWidth = 2; cx.beginPath(); [-6, 0, 6].forEach(function (sx) { cx.moveTo(sx, -84); cx.lineTo(sx, -66); }); cx.stroke();
+      cx.restore();
+      cx.fillStyle = '#f1c7a0'; cx.beginPath(); cx.arc(92, 152, 10, 0, 7); cx.fill();
+    }
     cx.restore();
   }
 
@@ -530,8 +619,9 @@
     cx.fillStyle = '#fff4dc'; cx.fillRect(0, 0, W, H);
     cx.fillStyle = '#f1e2c4'; for (var ty = 120; ty < 430; ty += 22) for (var tx = (ty / 22 % 2) * 11; tx < W; tx += 22) cx.fillRect(tx, ty, 10, 10);
     cx.fillStyle = '#2a0f0a'; rr(cx, 20, 128, 320, 50, 6); cx.fill();
-    cx.fillStyle = '#ffc72c'; cx.font = '400 11px Bungee, monospace'; cx.textAlign = 'left';
-    cx.fillText('BURGER  $5', 34, 149); cx.fillText('FRIES   $2', 34, 168); cx.fillText('WAGMI MEAL $8', 190, 149); cx.fillText('NO REFUNDS', 190, 168);
+    cx.fillStyle = '#ff5a4f'; cx.font = '400 12px Bungee, monospace'; cx.textAlign = 'center'; cx.fillText('\u2605 BURGER DeFi \u2605', 180, 143);
+    cx.fillStyle = '#ffc72c'; cx.font = '400 10px Bungee, monospace'; cx.textAlign = 'left';
+    cx.fillText('BURGER  $5', 34, 158); cx.fillText('FRIES   $2', 34, 172); cx.fillText('WAGMI MEAL $8', 190, 158); cx.fillText('NO REFUNDS', 190, 172);
     if (!R) return;
     var t = performance.now() / 1000;
     drawKitchen(t);
@@ -654,9 +744,12 @@
     cx.fillStyle = '#7dff9a'; cx.font = '400 11px Bungee, monospace'; cx.textAlign = 'left'; cx.fillText(APP, x + 32, my + 18);
     cx.fillStyle = '#9fb3d1'; cx.font = '800 9px JetBrains Mono, monospace'; cx.fillText(PLAYLISTS[music.pl].name + ' ' + PLAYLISTS[music.pl].freq + ' \u25B8', x + 110, my + 17);
     cx.fillStyle = '#fff'; cx.font = '800 11px JetBrains Mono, monospace'; cx.fillText('\u266A ' + (music.on ? song()[0] : 'tap to play'), x + 32, my + 36); if (music.on) { var gm = BOX.GAMES[song()[1]]; cx.fillStyle = '#9fb3d1'; cx.font = '800 8px JetBrains Mono, monospace'; cx.fillText(gm ? gm.name : 'Boombox Exclusive', x + 32, my + 48); }
-    cx.strokeStyle = '#2d3a55'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x + 20 + (w - 40) * 0.62, my + 8); cx.lineTo(x + 20 + (w - 40) * 0.62, my + 46); cx.stroke();
-    cx.fillStyle = '#7dff9a'; cx.textAlign = 'center'; cx.font = '400 15px Bungee, monospace'; cx.fillText('\u25B6\u25B6', x + 20 + (w - 40) * 0.81, my + 30);
-    cx.fillStyle = '#9fb3d1'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText('NEXT SONG', x + 20 + (w - 40) * 0.81, my + 46); cx.textAlign = 'left';
+    var bw = w - 40, z1 = x + 20 + bw * 0.6, z2 = x + 20 + bw * 0.8;
+    cx.strokeStyle = '#2d3a55'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(z1, my + 8); cx.lineTo(z1, my + 46); cx.moveTo(z2, my + 8); cx.lineTo(z2, my + 46); cx.stroke();
+    cx.textAlign = 'center'; cx.fillStyle = music.on ? '#ff8a8a' : '#7dff9a'; cx.font = '400 13px Bungee, monospace'; cx.fillText(music.on ? '\u25A0' : '\u25B6', (z1 + z2) / 2, my + 30);
+    cx.fillStyle = '#9fb3d1'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText(music.on ? 'OFF' : 'ON', (z1 + z2) / 2, my + 46);
+    cx.fillStyle = '#7dff9a'; cx.font = '400 13px Bungee, monospace'; cx.fillText('\u25B6\u25B6', (z2 + x + w - 20) / 2, my + 30);
+    cx.fillStyle = '#9fb3d1'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText('NEXT', (z2 + x + w - 20) / 2, my + 46); cx.textAlign = 'left';
   }
   var MUSIC_BTN = null;
 
@@ -671,7 +764,7 @@
       if (R.phonePinned) { R.phonePinned = false; R.phoneHeld = false; return; }
       R.phoneHeld = true; phonePointer = e.pointerId; phoneDown = performance.now(); SFX.buzz(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} return;
     }
-    if (R.phone > 0.6 && MUSIC_BTN && inside(p, MUSIC_BTN)) { if (!music.on) playSong(); else if (p.x > MUSIC_BTN.x + MUSIC_BTN.w * 0.62) nextSong(); else nextList(); return; }
+    if (R.phone > 0.6 && MUSIC_BTN && inside(p, MUSIC_BTN)) { var fx = (p.x - MUSIC_BTN.x) / MUSIC_BTN.w; if (fx >= 0.6 && fx < 0.8) { music.on ? musicOff() : playSong(); } else if (!music.on) playSong(); else if (fx >= 0.8) nextSong(); else nextList(); return; }
     if (R.phonePinned && inside(p, { x: 30, y: 110, w: 300, h: 500 })) return;          // taps on the open phone do nothing else
     if (R.phonePinned && !inside(p, BTN.ask) && !inside(p, BTN.quit)) { R.phonePinned = false; R.phoneHeld = false; return; }
     if (inside(p, BTN.ask)) return ask();
@@ -694,6 +787,7 @@
     else if (e.code === 'Space') { e.preventDefault(); if (R.phonePinned) { R.phonePinned = false; R.phoneHeld = false; } else { R.phoneHeld = true; spaceDown = performance.now(); } }
     else if (e.key === 'a' || e.key === 'A') ask();
     else if (e.key === 'm' || e.key === 'M') { if (!music.on) playSong(); else nextSong(); }
+    else if (e.key === 'o' || e.key === 'O') { music.on ? musicOff() : playSong(); }
     else if (e.key === 'p' || e.key === 'P') nextList();
   });
   var spaceDown = 0;
@@ -711,8 +805,20 @@
   bestLine();
   function go(daily) {
     audio(); grillLoad(); $('title').hidden = true; newRun(daily);
+    card({ who: 'rick', mood: 'happy', pre: 'YOU\'RE HIRED', big: 'BURGER DeFi', line: 'Rick: "Welcome to the team. You make ' + money(PAY) + ' for every burger you bag, paid after every shift.\n\nShow up, work hard, and good employees have opportunities to move up around here. I should know."',
+      btns: [{ txt: 'THANKS, RICK', fn: dayOne }] });
+  }
+  function dayOne() {
     card({ who: 'rick', pre: 'DAY ONE', big: money(START_USD), line: 'That\'s your whole savings, all in $' + R.coin + '. You need ' + money(GOAL) + ' to quit and pay rent.\n\nRick: "Hat on. Grill\'s hot. Phones stay in your pocket."',
-      btns: [{ txt: 'CLOCK IN', fn: function () { if (!music.on) playSong(); resume(); } }] });
+      btns: [{ txt: 'GOT IT', fn: earbuds }] });
+  }
+  function earbuds() {
+    card({ art: { draw: function (c) { drawBuds(c, 0, false); } }, pre: 'BEFORE YOUR SHIFT', big: '', line: 'Your earbuds are in your pocket. Put them in for the shift?',
+      btns: [{ txt: 'PUT THEM IN', fn: function () {
+        playSong();
+        card({ art: { anim: 1100, draw: function (c, k) { drawBuds(c, k, true); } }, pre: 'BEFORE YOUR SHIFT', big: '', line: 'Music on. Change stations in the ' + APP + ' app on your phone, or turn it off anytime.',
+          btns: [{ txt: 'CLOCK IN', fn: resume }] });
+      } }, { txt: 'NO THANKS', alt: true, fn: function () { musicOff(); resume(); } }] });
   }
   $('b-daily').addEventListener('click', function () { go(true); });
   $('b-practice').addEventListener('click', function () { go(false); });
@@ -724,6 +830,7 @@
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (R) update(dt);
+    beatTick(dt);
     if (R && mode === 'play') {
       var on = R.grill.some(Boolean), hot = R.grill.some(function (g) { return g && (g.burnt || g.t > COOK + BURN * 0.5) && g.side; });
       grillMix(on ? 1 : 0, hot ? 1 : 0);
