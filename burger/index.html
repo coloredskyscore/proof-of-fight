@@ -329,7 +329,9 @@
     else if (who === 'jess') err = 1 + (R.r() - 0.5) * 0.3;
     else if (who === 'kyle') err = 0.4 + R.r() * 1.6;
     else err = 0.15 + R.r() * 0.3;                       // Doug
-    var guess = v * err, lines = {
+    var guess = v * err, step = guess >= 100000 ? 5000 : 500;   // people round: $4,500, $9,500, $105,000
+    guess = Math.max(step, Math.round(guess / step) * step);
+    var lines = {
       tina: 'Your coins are worth about ' + money(guess) + '.',
       jess: 'I think like ' + money(guess) + '? Maybe?',
       kyle: 'Bro you\'re at ' + money(guess) + '. Trust me. Can I have a fry?',
