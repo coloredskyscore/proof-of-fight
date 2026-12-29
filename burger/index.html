@@ -59,7 +59,7 @@
     <button id="b-practice" class="btn alt">PRACTICE RUN</button>
     <div class="how">
       <b>Grill:</b> tap an empty spot to drop a patty, tap it to flip, tap it again to bag it. Don't let it burn.<br>
-      <b>Phone:</b> hold it to see your coin. The grill keeps cooking, and don't let the manager catch you. The phone's music app has the boombox stations: tap it with a second finger to skip, hold it to change station.<br>
+      <b>Phone:</b> hold it to peek at your coin, or tap to keep it open. The grill keeps cooking, and don't let the manager catch you. Tap the button to keep the phone open and change the station in its music app.<br>
       <b>Ask:</b> a coworker tells you what your coin is worth. Some of them lie.<br>
       <b>Quit:</b> throw your hat when your coin hits <span id="t-goal">$40,000</span>. It has to hold for a week.
     </div>
@@ -344,13 +344,13 @@
       stat: 'Work meter ' + Math.round(R.meter) + '% · ' + (R.mdp ? 'Manager in training' : 'Line cook') + ' · Next: shift ' + R.shift + ' of ' + MAX_SHIFTS, btns: b });
     SFX.bell();
   }
-  function clearFloor() { R.lastCall = false; R.grill = [null, null, null, null]; R.orders = []; R.orderT = 2; R.rick = null; R.rickT = 6; R.phoneHeld = false; R.phone = 0; R.bubble = null; }
+  function clearFloor() { R.lastCall = false; R.grill = [null, null, null, null]; R.orders = []; R.orderT = 2; R.rick = null; R.rickT = 6; R.phoneHeld = false; R.phonePinned = false; R.phone = 0; R.bubble = null; }
   function resume() { hideCard(); mode = 'play'; document.body.classList.add('playing'); }
 
   // ---------- quitting ----------
   function quitAsk() {
     if (mode !== 'play') return;
-    R.phoneHeld = false;
+    R.phoneHeld = false; R.phonePinned = false;
     var k = R.known.src === 'you' ? 'Last time you checked, your coins were worth ' + money(R.known.v) + '.' : R.known.src + ' said your coins are worth ' + money(R.known.v) + '.';
     card({ pre: 'THROW THE HAT?', big: 'QUIT?', line: 'You keep your $' + R.coin + ' and live off it. It has to be worth ' + money(GOAL) + ' a week from now, or you\'re broke.\n\n' + k,
       btns: [{ txt: 'QUIT', bad: true, fn: function () {
@@ -617,7 +617,7 @@
   function drawButtons() {
     cx.fillStyle = '#2a0f0a'; cx.fillRect(0, 546, W, 94);
     function b(r, label, sub, col, txtCol) { cx.fillStyle = col; rr(cx, r.x, r.y, r.w, r.h, 12); cx.fill(); cx.fillStyle = txtCol; cx.textAlign = 'center'; cx.font = '400 15px Bungee, monospace'; cx.fillText(label, r.x + r.w / 2, r.y + 29); cx.font = '800 8px JetBrains Mono, monospace'; cx.fillText(sub, r.x + r.w / 2, r.y + 46); }
-    b(BTN.phone, 'PHONE', R.phoneHeld ? 'let go to look up' : 'hold to check $' + R.coin, R.phoneHeld ? '#fff4dc' : '#ffc72c', '#2a0f0a');
+    b(BTN.phone, 'PHONE', R.phonePinned ? 'tap to put it away' : R.phoneHeld ? 'let go to look up' : 'tap or hold: $' + R.coin, R.phoneHeld ? '#fff4dc' : '#ffc72c', '#2a0f0a');
     b(BTN.ask, 'ASK', R.askCool > 0 ? 'wait...' : 'a coworker', R.askCool > 0 ? '#6b5a50' : '#fff4dc', '#2a0f0a');
     b(BTN.quit, 'QUIT', 'throw the hat', '#ff5a4e', '#fff');
   }
@@ -652,10 +652,11 @@
     var my = y + h - 82; MUSIC_BTN = { x: x + 20, y: my, w: w - 40, h: 54 };
     cx.fillStyle = '#1b2438'; rr(cx, x + 20, my, w - 40, 54, 12); cx.fill();
     cx.fillStyle = '#7dff9a'; cx.font = '400 11px Bungee, monospace'; cx.textAlign = 'left'; cx.fillText(APP, x + 32, my + 18);
-    cx.fillStyle = '#9fb3d1'; cx.font = '800 9px JetBrains Mono, monospace'; cx.fillText(PLAYLISTS[music.pl].name + ' ' + PLAYLISTS[music.pl].freq, x + 110, my + 17);
+    cx.fillStyle = '#9fb3d1'; cx.font = '800 9px JetBrains Mono, monospace'; cx.fillText(PLAYLISTS[music.pl].name + ' ' + PLAYLISTS[music.pl].freq + ' \u25B8', x + 110, my + 17);
     cx.fillStyle = '#fff'; cx.font = '800 11px JetBrains Mono, monospace'; cx.fillText('\u266A ' + (music.on ? song()[0] : 'tap to play'), x + 32, my + 36); if (music.on) { var gm = BOX.GAMES[song()[1]]; cx.fillStyle = '#9fb3d1'; cx.font = '800 8px JetBrains Mono, monospace'; cx.fillText(gm ? gm.name : 'Boombox Exclusive', x + 32, my + 48); }
-    cx.fillStyle = '#7dff9a'; cx.textAlign = 'right'; cx.font = '400 13px Bungee, monospace'; cx.fillText('\u25B6\u25B6', x + w - 32, my + 34);
-    cx.fillStyle = '#9fb3d1'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText('tap: next · hold: station', x + w - 32, my + 48);
+    cx.strokeStyle = '#2d3a55'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x + 20 + (w - 40) * 0.62, my + 8); cx.lineTo(x + 20 + (w - 40) * 0.62, my + 46); cx.stroke();
+    cx.fillStyle = '#7dff9a'; cx.textAlign = 'center'; cx.font = '400 15px Bungee, monospace'; cx.fillText('\u25B6\u25B6', x + 20 + (w - 40) * 0.81, my + 30);
+    cx.fillStyle = '#9fb3d1'; cx.font = '800 7px JetBrains Mono, monospace'; cx.fillText('NEXT SONG', x + 20 + (w - 40) * 0.81, my + 46); cx.textAlign = 'left';
   }
   var MUSIC_BTN = null;
 
@@ -666,29 +667,37 @@
   cv.addEventListener('pointerdown', function (e) {
     e.preventDefault(); if (mode !== 'play') return; audio();
     var p = toLogical(e);
-    if (inside(p, BTN.phone)) { R.phoneHeld = true; phonePointer = e.pointerId; SFX.buzz(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} return; }
-    if (R.phone > 0.6 && MUSIC_BTN && inside(p, MUSIC_BTN)) { musicDown = performance.now(); musicPtr = e.pointerId; return; }
+    if (inside(p, BTN.phone)) {
+      if (R.phonePinned) { R.phonePinned = false; R.phoneHeld = false; return; }
+      R.phoneHeld = true; phonePointer = e.pointerId; phoneDown = performance.now(); SFX.buzz(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} return;
+    }
+    if (R.phone > 0.6 && MUSIC_BTN && inside(p, MUSIC_BTN)) { if (!music.on) playSong(); else if (p.x > MUSIC_BTN.x + MUSIC_BTN.w * 0.62) nextSong(); else nextList(); return; }
+    if (R.phonePinned && inside(p, { x: 30, y: 110, w: 300, h: 500 })) return;          // taps on the open phone do nothing else
+    if (R.phonePinned && !inside(p, BTN.ask) && !inside(p, BTN.quit)) { R.phonePinned = false; R.phoneHeld = false; return; }
     if (inside(p, BTN.ask)) return ask();
     if (inside(p, BTN.quit)) return quitAsk();
     if (R.phone > 0.4) return;                          // can't cook while staring at the phone
     for (var i = 0; i < 4; i++) { var s = SLOTS[i]; if (Math.abs(p.x - s.x) < 38 && Math.abs(p.y - s.y) < 44) return tapGrill(i); }
   });
-  var musicDown = 0, musicPtr = null;
+  var phoneDown = 0;
   function phoneUp(e) {
-    if (e.pointerId === musicPtr) { musicPtr = null; if (performance.now() - musicDown > 500) nextList(); else if (!music.on) playSong(); else nextSong(); return; }
-    if (R && e.pointerId === phonePointer) { R.phoneHeld = false; phonePointer = null; }
+    if (!R || e.pointerId !== phonePointer) return;
+    phonePointer = null;
+    if (performance.now() - phoneDown < 300) R.phonePinned = true;   // a quick tap keeps the phone open
+    else R.phoneHeld = false;                                         // a hold was a peek: put it away
   }
   cv.addEventListener('pointerup', phoneUp); cv.addEventListener('pointercancel', phoneUp);
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('keydown', function (e) {
     if (mode !== 'play' || e.repeat) return;
     if (e.key >= '1' && e.key <= '4') { if (R.phone <= 0.4) tapGrill(+e.key - 1); }
-    else if (e.code === 'Space') { e.preventDefault(); R.phoneHeld = true; }
+    else if (e.code === 'Space') { e.preventDefault(); if (R.phonePinned) { R.phonePinned = false; R.phoneHeld = false; } else { R.phoneHeld = true; spaceDown = performance.now(); } }
     else if (e.key === 'a' || e.key === 'A') ask();
     else if (e.key === 'm' || e.key === 'M') { if (!music.on) playSong(); else nextSong(); }
     else if (e.key === 'p' || e.key === 'P') nextList();
   });
-  window.addEventListener('keyup', function (e) { if (R && e.code === 'Space') R.phoneHeld = false; });
+  var spaceDown = 0;
+  window.addEventListener('keyup', function (e) { if (R && e.code === 'Space' && !R.phonePinned) { if (performance.now() - spaceDown < 300) R.phonePinned = true; else R.phoneHeld = false; } });
 
   // ---------- menus ----------
   $('t-day').textContent = '#' + dayNo + ' · same chart for everyone';
@@ -710,7 +719,7 @@
 
   // ---------- loop ----------
   var last = performance.now();
-  document.addEventListener('visibilitychange', function () { last = performance.now(); if (document.hidden && R) R.phoneHeld = false; musicPause(document.hidden); });
+  document.addEventListener('visibilitychange', function () { last = performance.now(); if (document.hidden && R) { R.phoneHeld = false; R.phonePinned = false; } musicPause(document.hidden); });
   if (/[?&]debug/.test(location.search)) window.BD = { get R() { return R; }, tapGrill: function (i) { tapGrill(i); }, ask: ask, quit: quitAsk, get mode() { return mode; }, value: function () { return value(); } };
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
