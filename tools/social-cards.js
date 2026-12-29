@@ -1,6 +1,6 @@
 // Link-preview cards (og:image, 1200x630) for every page, plus the X header (1500x500).
 //   node tools/social-cards.js            everything below
-//   node tools/social-cards.js games      the game cards that are composed here (hol, shor, rap, guitar, cannonball)
+//   node tools/social-cards.js games      the game cards that are composed here (hol, shor, burger, rap, guitar, cannonball)
 //   node tools/social-cards.js tiers      the tier list card and one card per chain (art/social/tiers/<slug>.jpg)
 //   node tools/social-cards.js home       the arcade card for the home page (art/social/arcade-og.jpg)
 //   node tools/social-cards.js banner     the X header (docs/social/x-banner.jpg)
@@ -53,6 +53,7 @@ const GAMES = {
     '.mc{position:absolute;left:50%;bottom:60px;width:250px;transform:translateX(-50%);filter:drop-shadow(0 8px 0 rgba(0,0,0,.5))}'),
 
   guitar: () => poster('GUITAR BATTLE', 'art/dustbin-guitar.webp', 'Shred against a founder over a real rock song.', 'PROOFOFFIGHT.COM/GUITAR'),
+  burger: () => poster('BURGER DeFi', 'art/burger-screen.webp', 'Your savings are in a meme coin. Flip burgers until it moons, then quit.', 'PROOFOFFIGHT.COM/BURGER'),
   cannonball: () => poster('WHALE CANNONBALL', 'art/dustbin-cannonball.webp', 'Climb the ladder. Tuck. Make the biggest splash.', 'PROOFOFFIGHT.COM/CANNONBALL'),
 };
 
@@ -70,7 +71,7 @@ function poster(title, img, sub, url) {
 const TILES = [
   ['og.jpg', 'Daily Fight'], ['tiers-og.jpg', 'Tier List'], ['hol-og.jpg', 'Higher or Lower'], ['shor-og.jpg', 'Shor Thing'],
   ['ride-og.jpg', 'Ride the Chart'], ['dm-og.jpg', 'Doge Moon Crash'], ['sw-og.jpg', 'Sui Swell'], ['wl-og.jpg', 'Wen Lambo'],
-  ['a51-og.jpg', '51% Attack'], ['rap-og.jpg', 'Rap Battle'], ['guitar-og.jpg', 'Guitar Battle'], ['cannonball-og.jpg', 'Whale Cannonball'],
+  ['burger-og.jpg', 'Burger DeFi'], ['a51-og.jpg', '51% Attack'], ['rap-og.jpg', 'Rap Battle'], ['guitar-og.jpg', 'Guitar Battle'], ['cannonball-og.jpg', 'Whale Cannonball'],
 ];
 const tileCss = '.tiles{position:absolute;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}' +
   '.tiles div{position:relative;aspect-ratio:1200/630;border:3px solid #07060b;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #ffd23f55,0 6px 0 #07060b;background:#1a1528}' +

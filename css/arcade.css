@@ -139,6 +139,18 @@ footer.site a { color: var(--ink); }
 .cab-doge .facts li { background: #1c1a47; color: #fff; font-weight: 700; }
 .cab-doge .best { font-weight: 700; }
 .cab-doge .play { font: 400 18px 'Bungee', sans-serif; background: #ffc93c; color: #1b1200; box-shadow: 0 4px 0 var(--line); }
+/* Cabinet: Burger DeFi, a fast-food line cook with a meme coin */
+.cab-burger { background: #2a0f0a; box-shadow: 0 0 0 1px #7a1a14 inset, 0 10px 0 var(--line); }
+.cab-burger .screen { background: #fff4dc; }
+.cab-burger .screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cab-burger .bd-hud { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 5px 10px; background: #d7262b; font: 400 11px 'Bungee', sans-serif; color: #fff4dc; pointer-events: none; }
+.cab-burger .bd-hud b { color: #ffc72c; font-weight: 400; }
+.cab-burger .kicker { color: #ffc72c; font-family: var(--mono); }
+.cab-burger h2 { margin: 0; gap: .25em; font: 400 34px/1 'Bungee', sans-serif; white-space: nowrap; }
+.cab-burger h2 span { color: #ffc72c; text-shadow: 0 3px 0 #8a1014, 2px 5px 0 #000; }
+.cab-burger h2 em { font-style: normal; color: #fff4dc; text-shadow: 0 3px 0 #8a1014, 2px 5px 0 #000; }
+.cab-burger .facts li { background: #4a1a12; color: #fff4dc; font-family: var(--mono); font-size: 11px; }
+.cab-burger .play { font: 400 18px 'Bungee', sans-serif; background: #ffc72c; color: #2a0f0a; box-shadow: 0 4px 0 var(--line); }
 /* Cabinet: Sui Swell, a sunset surf contest */
 .cab-shor { background: #0a0c0c; box-shadow: 0 0 0 1px #234a2a inset, 0 10px 0 var(--line); }
 .cab-shor .screen { background: #071111; }

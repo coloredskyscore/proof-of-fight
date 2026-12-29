@@ -7,6 +7,7 @@
    - Sui Swell's leaderboards (/sw/scores): one per day for the Daily Heat, highest score first.
    - Shor Thing's leaderboards (/st/scores): one per day for the Daily Chase, most blocks first.
    - Higher or Lower's leaderboards (/hol/scores): one per day for the daily quiz, most right answers first.
+   - Burger DeFi's leaderboards (/bd/scores): one per day for the Daily Run, biggest escape (dollars cashed out) first.
    The game's own rules (js/dip-core.js and the price files) are bundled in front of this file by
    tools/build-worker.js, which leaves them on globalThis as POF_DIP_CORE / POF_DIP_CHAINS / the price data.
    With VERIFY = "1" every run is replayed here before it is stored, and the replay must die on the
@@ -139,6 +140,19 @@ async function checkHol(code, env) {
   }
   if (typeof S === 'string') return S;
   return { mode: 'hol', seed: R.date, score: S.score, day: S.num, board: 'hol-' + R.date };
+}
+
+// Burger DeFi (js/bd-core.js): the run's paychecks and quits are worked out again on the day's chart and the
+// escape must come out the same. day holds the shift you quit on.
+const BD = globalThis.POF_BD_CORE;
+function checkBd(code) {
+  if (typeof code !== 'string' || code.length > 4000) return 'bad run';
+  const R = BD.decode(code);
+  if (!R) return 'bad run';
+  if (![utcDay(-1), utcDay(0), utcDay(1)].includes(R.d)) return 'old daily run';
+  const S = BD.replay(R);
+  if (typeof S === 'string') return S;
+  return { mode: 'bd', seed: R.d, score: S.v, day: S.shift, board: 'bd-' + R.d };
 }
 
 async function shortId(code) {
@@ -309,6 +323,27 @@ async function handle(req, env) {
     const rows = await env.DB.prepare('SELECT initials, score, day, run, created FROM scores WHERE board = ? ORDER BY score DESC, created ASC LIMIT ?').bind(b, n).all();
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ?').bind(b).first();
     return json({ board: b, top: rows.results || [], played: count ? count.n : 0 }, 200, 30);
+  }
+  if (req.method === 'POST' && path === '/bd/scores') {
+    const body = await req.json().catch(() => ({}));
+    const initials = String(body.initials || '').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(initials) || BAD.has(initials)) return json({ error: 'pick other initials' }, 400);
+    const ip = await ipKey(req);
+    if (await tooMany(env, ip, 'scores', 6)) return json({ error: 'slow down' }, 429);
+    const R = checkBd(body.code);
+    if (typeof R === 'string') return json({ error: R }, 400);
+    const run = await saveRun(env, body.code, R);
+    await env.DB.prepare('INSERT OR IGNORE INTO scores (board, initials, score, day, run, ip, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(R.board, initials, R.score, R.day, run, ip, Date.now()).run();
+    const rank = await env.DB.prepare('SELECT COUNT(*) + 1 AS r FROM scores WHERE board = ? AND score > ?').bind(R.board, R.score).first();
+    return json({ run, board: R.board, rank: rank.r, score: R.score });
+  }
+  if (req.method === 'GET' && path === '/bd/scores') {
+    const b = url.searchParams.get('board') || 'bd-' + utcDay(0);
+    if (!/^bd-\d{4}-\d{2}-\d{2}$/.test(b)) return json({ error: 'bad board' }, 400);
+    const n = Math.min(50, Math.max(1, parseInt(url.searchParams.get('limit'), 10) || 10));
+    const rows = await env.DB.prepare('SELECT initials, score, day, run, created FROM scores WHERE board = ? ORDER BY score DESC, created ASC LIMIT ?').bind(b, n).all();
+    return json({ board: b, top: rows.results || [] }, 200, 30);
   }
   if (path === '' || path === '/health') return json({ ok: true, verify });
   return json({ error: 'not found' }, 404);
