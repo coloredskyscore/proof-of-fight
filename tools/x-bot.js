@@ -77,6 +77,11 @@ const TEMPLATES = {
     'Yesterday\'s Daily Chase: {who} kept Keybee\'s private key safe for {score}. 🔑\n\nThe Shor Thing is back today.',
     '{who} outran the Shor Thing best yesterday: {score}.\n\nNew course today. Grab the lattice crystals.',
   ],
+  champ_bd: [
+    '{who} escaped yesterday\'s Burger DeFi Daily Run with {score}. 🍔 Quit the job, sold the bag, told the manager off.\n\nNew chart today. When would you quit?',
+    'Yesterday\'s best escape from Burger DeFi: {who}, cashed out at {score}. 🧢\n\nEveryone else is still flipping burgers.',
+  ],
+  invite_bd: ['Burger DeFi: your savings are in a meme coin. Flip burgers, sneak looks at your phone, and quit your job when it moons. 🍔\n\nNew Daily Run every day, new coin every week.'],
   invite_dm: ['Doge Moon Crash: hold to fly, dodge the red candles, bonk the moon. 🐕🚀 $DOGE\n\nA new daily map every day.'],
   invite_sw: ['Sui Swell: one button, three waves, one barrel. 🏄 $SUI\n\nToday\'s Daily Heat is the same for everyone.'],
   invite_ride: ['Ride the Chart: surf real $BTC and $SOL price history with one button.\n\nDive on the red, fly on the green.'],
@@ -100,11 +105,12 @@ const CHAMP = {
   dm: { board: (d) => '/dm/scores?board=dm-' + d, score: (r) => fmtTime(10000000 - r.score), page: 'doge/', sub: (v) => 'Earth to the moon in ' + v },
   sw: { board: (d) => '/sw/scores?board=sw-' + d, score: (r) => (r.score / 1000).toFixed(2), page: 'sui/', sub: (v) => v + ' out of 30' },
   ride: { board: (d) => '/scores?board=daily-' + d, score: (r) => Math.round(r.score).toLocaleString('en-US'), page: 'ride/', sub: (v) => v + ' points on the Mystery Chart' },
+  bd: { board: (d) => '/bd/scores?board=bd-' + d, score: (r) => '$' + Number(r.score).toLocaleString('en-US'), page: 'burger/', sub: (v) => 'Cashed out ' + v },
   st: { board: (d) => '/st/scores?board=st-' + d, score: (r) => Number(r.score).toLocaleString('en-US') + ' points', page: 'shor/', sub: (v) => v + ' on the Daily Chase' },
 };
 
-// Weekly plan by UTC weekday (0 = Sunday). Saturday alternates between two leaderboards by week.
-const PLAN = { 0: 'spot', 1: 'hol', 2: 'champ:dm', 3: 'fight', 4: 'champ:sw', 5: 'card', 6: 'champ:ride|champ:st' };
+// Weekly plan by UTC weekday (0 = Sunday). Sunday and Saturday alternate between two posts by week.
+const PLAN = { 0: 'champ:bd|spot', 1: 'hol', 2: 'champ:dm', 3: 'fight', 4: 'champ:sw', 5: 'card', 6: 'champ:ride|champ:st' };
 
 // ---------- builders ----------
 function postHol(t, r) {
