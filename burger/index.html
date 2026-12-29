@@ -94,7 +94,7 @@
   function $(id) { return document.getElementById(id); }
 
   // ---------- rules ----------
-  var START_USD = 10000, GOAL = 40000, MAX_SHIFTS = 20, SHIFT_S = 30, MDP_SHIFT_S = 40, PAY = 15;
+  var START_USD = 10000, GOAL = 40000, MAX_SHIFTS = 20, SHIFT_S = 30, MDP_SHIFT_S = 40, PAY = 15, HOURS = 8, TIP = 1;   // $15 an hour, 8-hour shifts, $1 tip a burger
   var COOK = 2.6, BURN = 3.4;
   var EPOCH = Date.UTC(2026, 11, 29);                       // Daily Run #1 (move to launch day)
   var dayNo = Math.max(1, Math.floor((Date.now() - EPOCH) / 86400000) + 1);
@@ -306,10 +306,10 @@
     if (o.made >= o.n) serve(o);
   }
   function serve(o) {
-    var pay = o.n * PAY * (R.mdp ? 1.6 : 1);
+    var pay = o.n * TIP;
     R.pay += pay; R.payShift += pay; R.served++;
     bump(o.left / o.pat > 0.5 ? 4 : 2);
-    R.orders.shift(); SFX.ching(); pop('+' + money(pay), 160, 64, '#2aa876', 18);
+    R.orders.shift(); SFX.ching(); pop('+' + money(pay) + ' tip', 150, 64, '#2aa876', 18);
   }
   function bump(d, why) { R.meter = Math.max(0, Math.min(100, R.meter + d)); if (why) pop(why, 24, 420, d < 0 ? '#d7262b' : '#2aa876', 13); }
   function pop(txt, x, y, col, size) { R.fx.push({ txt: txt, x: x, y: y, col: col, size: size || 16, life: 1.3 }); }
@@ -374,6 +374,7 @@
       var o = R.orders[i]; o.left -= dt;
       if (o.left <= 0) { R.orders.splice(i, 1); R.walkouts++; bump(-12, 'Customer walked out'); SFX.walk(); }
     }
+    if (!lastCall) { var wage = PAY * (R.mdp ? 1.6 : 1) * HOURS * dt / shiftLen(); R.pay += wage; R.payShift += wage; }   // the clock pays you while you're on it
     if (R.flipT > 0) R.flipT = Math.max(0, R.flipT - dt);
     R.grill.forEach(function (s) { if (!s) return; s.t += dt; if (!s.burnt && s.t > COOK + BURN) { s.burnt = true; bump(-5, 'Burnt!'); } });
     R.fx.forEach(function (p) { p.life -= dt; p.y -= 24 * dt; }); R.fx = R.fx.filter(function (p) { return p.life > 0; });
@@ -391,7 +392,7 @@
     var line = 'Your paycheck of ' + money(pay) + ' bought ' + fmtCoins(bought) + ' $' + R.coin + '.';
     if (!R.mdp && !R.mdpOffered && R.shift > 3 && R.meter >= 85) {
       R.mdpOffered = offer = true;
-      line += '\n\nRick: "You\'re a hard worker. Want to join the Manager Development Program? More pay. Longer shifts. And I\'ll be watching you."';
+      line += '\n\nRick: "You\'re a hard worker. Want to join the Manager Development Program? $24 an hour. Longer shifts. And I\'ll be watching you."';
       b = [{ txt: 'JOIN THE PROGRAM', fn: function () { R.mdp = true; resume(); } }, { txt: 'NO THANKS', alt: true, fn: resume }];
     } else { ch = chatter(pay); line += '\n\n' + ch.txt; }
     card({ who: offer ? 'rick' : ch ? ch.id : null, mood: ch ? ch.mood : '', pre: 'SHIFT ' + (R.shift - 1) + ' DONE', big: money(pay), line: line,
@@ -831,7 +832,7 @@
   bestLine();
   function go(daily) {
     audio(); grillLoad(); $('title').hidden = true; newRun(daily);
-    card({ who: 'rick', mood: 'happy', pre: 'YOU\'RE HIRED', big: 'BURGER DeFi', line: 'Rick: "Welcome to the team. You make ' + money(PAY) + ' for every burger you bag, paid after every shift.\n\nShow up, work hard, and good employees have opportunities to move up around here. I should know."',
+    card({ who: 'rick', mood: 'happy', pre: 'YOU\'RE HIRED', big: 'BURGER DeFi', line: 'Rick: "Welcome to the team. You make ' + money(PAY) + ' an hour, eight hours a shift, plus a buck in tips for every burger. Paid after every shift.\n\nShow up, work hard, and good employees have opportunities to move up around here. I should know."',
       btns: [{ txt: 'THANKS, RICK', fn: dayOne }] });
   }
   function dayOne() {
