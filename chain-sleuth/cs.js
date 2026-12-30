@@ -44,14 +44,14 @@ const LOCS = {
 };
 const LOC_IDS = Object.keys(LOCS);
 // where each face sits in its portrait (x, top of head), for the small caller portrait
-const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.48, .08], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11] };
+const FACE = { benny: [.457, .111], brandt: [.48, .111], danny: [.413, .111], doyle: [.48, .08], hale: [.503, .11], kenji: [.435, .11], lou: [.439, .111], mags: [.463, .111], nadia: [.6, .111], sal: [.439, .114], theo: [.435, .113], tomas: [.471, .11], dutch: [.47, .2] };
 // w = width of the face images at 1100px tall; pitch = typewriter tick
 const CH = {
   sal: { name: 'Sal', w: 746, pitch: 170 },
   kenji: { name: 'Kenji Mori', short: 'Kenji', w: 763, pitch: 300 },
   danny: { name: 'Danny Peele', short: 'Danny', w: 674, pitch: 430 },
   mags: { name: 'Mags Delaney', short: 'Mags', w: 672, pitch: 360 },
-  tomas: { name: 'Old Tomas', short: 'Tomas', w: 841, pitch: 135 },
+  tomas: { name: 'Old Tomas', short: 'Tomas', w: 841, pitch: 135, faces: ['neutral', 'nervous', 'smug', 'weary'] }, // weary: the confession at the gathering
   benny: { name: 'Benny Kalinsky', short: 'Benny', w: 827, pitch: 115 },
   hale: { name: 'Ms. Hale', w: 760, pitch: 390, third: 'stern' },
   lou: { name: 'Lou Castellano', short: 'Lou', w: 721, pitch: 190 },
@@ -240,6 +240,7 @@ function nudgeBoard() {
 }
 function updHud() {
   if (!G) return; const c = chap();
+  $('hud').classList.toggle('gather', !!c.gather);
   $('bBoard').classList.toggle('ready', !!readyProof() || chapterReady());
   $('chapter').innerHTML = `${esc(c.title)} <b>${esc(c.sub || '')}</b>`;
   $('cash').textContent = money(G.cash);
@@ -307,10 +308,11 @@ function titleRain() {
 }
 function titleScreen() {
   hud(false); closeBox(); sceneOff(); $('board').classList.remove('on'); $('panel').classList.remove('on');
+  $('grow').classList.remove('on'); $('evid').classList.remove('on'); $('click').classList.remove('on', 'over');
   show('title'); startClips(); if (!trainOn) titleRain(); music('main-title'); rain(.03);
   const g = store.game, c = g && S.chapters[g.ch];
   const items = [
-    { t: g ? 'Continue the story' : 'Story', s: c ? `${c.title}${g.done.includes(c.id) ? ' \u00B7 done' : ''}` : 'Start', f: startStory, gold: 1 },
+    { t: g ? 'Continue the story' : 'Story', s: c ? (c.gather && g.done.includes(c.id) ? 'Case closed' : `${c.title}${g.done.includes(c.id) ? ' \u00B7 done' : ''}`) : 'Start', f: startStory, gold: 1 },
     { t: 'How to Play', s: '1 minute', f: howTo },
     { t: 'Settings', s: '', f: settings }
   ];
@@ -469,9 +471,10 @@ function startStory() {
 function beginChapter() {
   const c = chap(); F.add('ch:' + c.id);
   const first = !G.started.includes(c.id);
-  if (first) { G.started.push(c.id); G.cash += S.cashPerChapter; (c.gloss || []).forEach(g => F.add('gl:' + g)); }
+  if (first) { G.started.push(c.id); if (!c.noCash) G.cash += S.cashPerChapter; (c.gloss || []).forEach(g => F.add('gl:' + g)); }
   saveG();
   const toMap = () => { showMap(); setTimeout(() => { $('stamp').textContent = (c.sub || c.title).toUpperCase(); flashStamp(1600); setTimeout(() => toast(esc(goalOf(c)), 6000), 1500); }, 400); };
+  if (c.gather) return gathering(c); // the last chapter is one scene, played from the top each time
   if (!first) return showMap();
   // the briefing: in Doyle's office when the chapter has one, else over the map
   if (c.office) return office(c, toMap);
@@ -636,7 +639,7 @@ function genDepth() { // far at the top, near at the bottom: a gentle sense of r
 const cam = { cx: .5, cy: .5, tx: .5, ty: .5, px: 0, py: 0, zoom: 1.08, tz: 1.08, blur: 0, tb: 0, dark: 0, td: 0 };
 let W = 0, H = 0, sw = 1, shh = 1, mx = 0, my = 0, lastInput = 0, drag = null, interview = false;
 function resize() { if (!gl) return; const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height); layoutOwner(); }
-addEventListener('resize', () => { resize(); if ($('office').classList.contains('on')) layoutOffice(); if ($('map').classList.contains('on')) showMap(); if ($('board').classList.contains('on')) strings(); });
+addEventListener('resize', () => { resize(); if ($('office').classList.contains('on')) layoutOffice(); if ($('gather').classList.contains('on')) gLayout(); if ($('map').classList.contains('on')) showMap(); if ($('board').classList.contains('on')) strings(); });
 function frameCam() { const Ar = W / H, I = IW / IH; if (Ar < I) { sw = Ar / I; shh = 1; } else { sw = 1; shh = I / Ar; } sw /= cam.zoom; shh /= cam.zoom;
   cam.tx = Math.min(1 - sw / 2 - .01, Math.max(sw / 2 + .01, cam.tx)); cam.ty = Math.min(1 - shh / 2 - .01, Math.max(shh / 2 + .01, cam.ty)); }
 function depthAt(u, v) { if (!depthData) return Math.min(1, Math.max(0, .16 + v * .7)); const x = Math.max(0, Math.min(DW - 1, u * DW | 0)), y = Math.max(0, Math.min(DH - 1, v * DH | 0)); return depthData[(y * DW + x) * 4] / 255; }
@@ -780,16 +783,16 @@ function say(who, text, choices, after, opt) {
   opt = opt || {};
   const box = $('box'); box.classList.add('on'); $('who').textContent = who; $('bnote').classList.remove('on');
   const pic = $('pic'), pk = opt.pic && CH[opt.pic] && FACE[opt.pic] && !interview ? opt.pic : null; pic.classList.toggle('on', !!pk); box.classList.toggle('haspic', !!pk);
-  if (pk) { const [fx, fy] = FACE[pk], hh = 2.1 * 1100 / CH[pk].w; pic.style.backgroundImage = `url(${A}ch/${pk}-neutral.webp)`;
-    pic.style.backgroundPosition = `${(2.1 * fx - .5) / 1.1 * 100}% ${((fy + .075) * hh - .5) / (hh - 1) * 100}%`; }
+  if (pk) { pic.style.backgroundImage = `url(${A}ch/${pk}-${faceFile(pk, opt.picF)}.webp)`; pic.style.backgroundPosition = facePos(pk); }
+  const bh = $('bhop'); bh.innerHTML = opt.hop ? miniHop(opt.hop, opt.held) : ''; bh.classList.toggle('on', !!opt.hop);
   const line = $('line'), ch = $('choices'), th = $('thought'); ch.innerHTML = ''; th.innerHTML = ''; th.classList.remove('on');
   clearInterval(typer); let i = 0; const plain = text; line.innerHTML = '';
   const p = opt.pitch || 240;
   const finish = () => { clearInterval(typer); typer = null; line.innerHTML = plain; thought(); showChoices(); };
   const thought = () => {
     if (!opt.ray) return;
-    th.innerHTML = `<span>${esc(opt.ray)}</span><button class="pinbtn">Note it</button>`; th.classList.add('on'); pencil();
-    const pb = th.querySelector('button'), id = 'note:' + opt.ray;
+    th.innerHTML = `<span>${esc(opt.ray)}</span>${opt.nopin ? '' : '<button class="pinbtn">Note it</button>'}`; th.classList.add('on'); pencil();
+    const pb = th.querySelector('button'), id = 'note:' + opt.ray; if (!pb) return;
     if (G && G.cards.includes(id)) { pb.disabled = true; pb.textContent = 'Noted'; }
     pb.onclick = e => { e.stopPropagation(); pinNote(opt.ray); pb.disabled = true; pb.textContent = 'Noted'; };
   };
@@ -808,6 +811,10 @@ function say(who, text, choices, after, opt) {
   }, 24);
   line.onclick = () => typer && finish();
 }
+// a face in the small portrait: the line's named face (any file the character has), else by number from their face list
+const faceFile = (w, f) => typeof f === 'string' ? f : facesOf(w)[f || 0] || 'neutral';
+// the background position that puts a face in a small square portrait (background-size 210%)
+const facePos = w => { const [fx, fy] = FACE[w] || [.47, .11], hh = 2.1 * 1100 / CH[w].w; return `${(2.1 * fx - .5) / 1.1 * 100}% ${((fy + .075) * hh - .5) / (hh - 1) * 100}%`; };
 function stutter(s) { const w = s.split(' '); const k = w.findIndex(x => /^[A-Za-z]/.test(x)); if (k >= 0) w[k] = w[k][0] + '-' + w[k]; return w.join(' '); }
 // play a list of lines one after another. Lines may switch faces, pin cards, set flags, and carry Ray's thoughts.
 function run(lines, done, speaker) {
@@ -1358,6 +1365,237 @@ function verdicts() {
     row.querySelectorAll('button').forEach(b => b.onclick = () => { pencil(); G.verdicts[w] = G.verdicts[w] === b.dataset.v ? undefined : b.dataset.v; saveG(); verdicts(); });
     box.appendChild(row);
   });
+}
+
+// ---------------------------------------------------------------- Chapter 6: the gathering
+// One scene in the Starlight lobby, with everyone drawn into the picture (no tap spots, no name tags).
+// Ray walks the trail beat by beat: the hop's gold card sits in the dialogue box, the room dims around that stop's people,
+// and a row of portrait cards takes the verdicts. Then the culprit, three evidence cards, the confession,
+// the wrap-up in Doyle's office, the last column and the rating.
+const GW = 2688, GH = 1512;
+let gat = null; // this run of the gathering: wrong picks, bonus cards, the people lit
+const gX = () => chap().gather;
+function gLayout() {
+  const wrap = $('gawrap'), w = innerWidth, h = innerHeight, phone = w < 700;
+  // phones: the lobby fills the top of the screen and pans to whoever the beat is about; wider screens: the whole room, edge to edge
+  const ch = phone ? Math.min(h * .6, w * 1.3) : Math.max(h, w * 9 / 16), cw = ch * 16 / 9;
+  wrap.style.width = cw + 'px'; wrap.style.height = ch + 'px';
+  wrap.style.top = (phone ? Math.max(48, h * .07) : (h - ch) / 2) + 'px';
+  gFocus();
+}
+function gFocus() {
+  const wrap = $('gawrap'), w = innerWidth, cw = parseFloat(wrap.style.width) || w, P = gX().people, lit = (gat && gat.lit) || [], sp = gat && gat.speaker;
+  let cx = .5;
+  // a narrow screen can't show the whole room: it turns to whoever is talking, else to the people the beat is about
+  if (sp && P[sp] && cw > w) cx = (P[sp][0] + P[sp][2]) / 2 / GW;
+  else if (lit.length) { const xs = lit.flatMap(k => [P[k][0], P[k][2]]); cx = (Math.min(...xs) + Math.max(...xs)) / 2 / GW; }
+  wrap.style.left = (cw <= w ? (w - cw) / 2 : Math.min(0, Math.max(w - cw, w / 2 - cx * cw))) + 'px';
+}
+// the shade: the room dims a little everywhere but the people named (an empty list lifts it).
+// Two shade layers take turns, so moving the light from one group to the next is a cross-fade, never a flash of the whole room.
+let gLayer = 0;
+function gLit(list) {
+  list = list || []; if (gat.lit && gat.lit.join() === list.join()) return;
+  gat.lit = list; gFocus();
+  const P = gX().people, old = $('gdim' + gLayer); gLayer = 1 - gLayer; const nu = $('gdim' + gLayer);
+  old.style.opacity = 0;
+  if (!list.length) return;
+  $('gholes' + gLayer).innerHTML = list.map(k => { const [x0, y0, x1, y1] = P[k]; return `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="60" fill="#000"/>`; }).join('');
+  nu.style.opacity = .7;
+}
+// lines at the gathering: each speaker's portrait and face in the box; Ray when no one is named
+function gRun(lines, done) {
+  let k = 0;
+  const next = () => {
+    if (k >= lines.length) return done && done();
+    const L = lines[k++]; if (L.need && !has(L.need)) return next();
+    const who = L.who || 'ray';
+    gat.speaker = who; if (L.lit) gLit(L.lit); else gFocus();
+    if (L.long) sting('sting-long', .5);
+    say(nameOf(who), L.t, null, next, { pic: who === 'ray' ? null : who, picF: L.f, ray: L.ray, pitch: CH[who] && CH[who].pitch, hop: L.hop, held: L.held, nopin: 1 });
+  };
+  next();
+}
+// a proven hop's gold card, small, for the dialogue box
+function miniHop(h, held) {
+  const pr = S.proofs.find(x => x.hop === h) || {}, p = G.proven.find(x => x.hop === h) || { a: pr.a, b: pr.b };
+  const subs = [p.a, p.b, ...(pr.with || [])].filter(Boolean);
+  return `<div class="card hop mini${held ? ' held' : ''}"><svg class="tie" viewBox="0 0 100 12" preserveAspectRatio="none"><path d="M9,2 Q50,14 91,2"/></svg><span class="k">${esc(S.hops[h].label)} · proven</span><span class="tied">${subs.length} records tied in gold string: ${subs.map(x => esc(shortName(x))).join(' + ')}</span></div>`;
+}
+function gathering(c) {
+  const X = c.gather; gat = { wrong: 0, bonus: [], lit: [], slot: 0, nick: 0 };
+  closeBox(); sceneOff(); ownerHide(); $('board').classList.remove('on'); $('panel').classList.remove('on'); $('grow').classList.remove('on'); $('evid').classList.remove('on');
+  hud(false); show('gather'); music('interview'); rain(.07, 'in');
+  const g = $('gather'); g.classList.remove('room', 'black'); $('gimg').src = `${A}bg/${X.bg}.webp`;
+  [0, 1].forEach(k => { $('gholes' + k).innerHTML = ''; $('gdim' + k).style.opacity = 0; });
+  $('gacard').innerHTML = `<b>${esc(X.when)}</b><span>${esc(X.where)}</span>`;
+  gLayout();
+  setTimeout(() => {
+    g.classList.add('room');
+    setTimeout(() => { hud(true); gRun(X.open, () => { toast(esc(X.goal), 5000); gBeat(0); }); }, 1500);
+  }, 2600);
+}
+// the portrait row
+const gFace = w => `<div class="gface" style="background-image:url(${A}ch/${w}-neutral.webp);background-position:${facePos(w)}"></div>`;
+function gRowShow(html) { const r = $('grow'); r.innerHTML = html; r.classList.add('on'); closeBox(); }
+const gRowHide = () => $('grow').classList.remove('on');
+function gBeat(i) {
+  const X = gX(), B = X.beats[i]; if (!B) return gCulprit();
+  gLit(B.held ? [] : (B.lit || B.who));
+  gRun(B.lines.map(L => Object.assign({ hop: B.hop, held: B.held }, L)), () => {
+    if (!B.who.length) return gBeat(i + 1);
+    const picks = {}, done = new Set();
+    B.who.forEach(w => { if (G.verdicts[w]) picks[w] = G.verdicts[w]; }); // the board's pencilled verdicts come picked
+    const row = final => {
+      gRowShow(`<div class="gcards">${B.who.map(w => `<div class="gcard${done.has(w) ? ' stamped' : ''}" data-w="${w}">${gFace(w)}<b>${esc(shortOf(w))}</b>
+        ${done.has(w) ? `<i class="gstamp">${esc(B.right[w])}</i>` : `<div class="gopts">${['accomplice', 'patsy', 'clean'].map(v => `<button data-v="${v}" class="${picks[w] === v ? 'on' : ''}">${v}</button>`).join('')}</div>`}</div>`).join('')}</div>
+        <div class="gfoot"><span>${final ? esc(S.hops[B.hop].label) + ': settled.' : 'Say who helped, and whether they knew.'}</span>${final ? '' : '<button class="gold" id="gSay">Say it</button>'}</div>`);
+      if (final) return;
+      const sayBtn = $('gSay'), ready = () => { sayBtn.disabled = !B.who.every(w => done.has(w) || picks[w]); };
+      $('grow').querySelectorAll('.gopts button').forEach(b => b.onclick = () => { ping(); const w = b.closest('.gcard').dataset.w; picks[w] = b.dataset.v;
+        b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ready(); });
+      ready();
+      sayBtn.onclick = () => { ping(); gRowHide(); const q = B.who.filter(w => !done.has(w));
+        const step = () => {
+          const w = q.shift();
+          if (!w) { if (done.size < B.who.length) return row(); row(true); return setTimeout(() => { gRowHide(); gBeat(i + 1); }, 1700); }
+          if (picks[w] === B.right[w]) { done.add(w); G.verdicts[w] = picks[w]; saveG(); return gRun(B.react[w], step); }
+          // wrong: Doyle's line and a pencil hint from Ray, then pick again
+          gat.wrong++; const h = B.hint[w], hint = typeof h === 'string' ? h : h[picks[w]] || Object.values(h)[0]; delete picks[w];
+          gRun([{ who: 'doyle', f: 'annoyed', t: X.wrong, ray: hint }], step);
+        };
+        step(); };
+    };
+    row();
+  });
+}
+function gCulprit() {
+  const X = gX(), C = X.culprit, tried = new Set(); let pick = null;
+  gLit([]);
+  gRun(C.lines, () => {
+    const row = () => {
+      gRowShow(`<div class="gcards many">${X.suspects.map(w => `<button class="gcard pick${tried.has(w) ? ' tried' : ''}${pick === w ? ' sel' : ''}" data-w="${w}" ${tried.has(w) ? 'disabled' : ''}>${gFace(w)}<b>${esc(shortOf(w))}</b></button>`).join('')}</div>
+        <div class="gfoot"><span>${esc(X.goalLast)}</span><button class="gold" id="gName" ${pick ? '' : 'disabled'}>Name them</button></div>`);
+      $('grow').querySelectorAll('.gcard.pick').forEach(b => b.onclick = () => { ping(); pick = b.dataset.w; row(); });
+      $('gName').onclick = () => { ping(); gRowHide(); const w = pick; pick = null;
+        if (w === C.answer) { sting('sting-short', .5); gLit([w]); return gRun(C.right, eOpen); }
+        gat.wrong++; tried.add(w);
+        const own = C.wrong[w], doyle = { who: 'doyle', f: 'annoyed', t: X.wrong };
+        gRun(own ? [...own, doyle] : [Object.assign(doyle, { ray: C.other })], row);
+      };
+    };
+    row();
+  });
+}
+// ---- the evidence: the board's cards, chapter by chapter, and three questions filled in order
+let eTab = 0, eSel = null;
+function eCardsOf(ci) {
+  const c = S.chapters[ci], hops = (c.hops || []).filter(h => provenHops().has(h)).map(h => 'hop:' + h);
+  return [...hops, ...G.cards.filter(id => !id.startsWith('note:') && card(id) && chOfCard(id) === ci)];
+}
+const eFits = id => { const X = gX(); if (gat.slot < 3) return X.slots[gat.slot].fits.includes(id);
+  return !gat.bonus.includes(id) && (id in X.bonus); };
+function eBody(id) {
+  if (id.startsWith('hop:')) { const h = +id.slice(4), pr = S.proofs.find(x => x.hop === h) || {}; return `<span class="k">${esc(S.hops[h].label)} · proven</span>${esc(pr.why || '')}`; }
+  return cardBody(id);
+}
+function eOpen() {
+  const X = gX(), m = $('evid'), bonus = gat.slot >= 3; eSel = null;
+  $('ehelp').textContent = bonus ? 'Anything else that points at him? It’s optional. Drop a card, or tap That’s all.' : 'Pick up a card, and the question it answers lights up. Older chapters are under their tabs.';
+  const slots = bonus ? [{ q: 'Anything else?' }] : X.slots;
+  $('eslots').innerHTML = slots.map((sl, k) => { const done = !bonus && k < gat.slot, cur = bonus || k === gat.slot;
+    return `<div class="eslot${done ? ' done' : ''}${cur ? ' cur' : ' wait'}" data-k="${k}"><span class="k">${bonus ? 'Bonus' : 'Question ' + (k + 1)}</span><b>${esc(sl.q)}</b>${done ? `<div class="einside">${eBody(gat.used[k])}</div>` : `<em>${cur ? 'Drop a card here' : 'After question ' + k}</em>`}</div>`; }).join('')
+    + (bonus ? '<button class="gold" id="eAll">That’s all \u25B8</button>' : '');
+  const chs = S.chapters.map((c, ci) => ci).filter(ci => ci < G.ch && eCardsOf(ci).length);
+  if (!chs.includes(eTab)) eTab = chs[0] || 0;
+  $('etabs').innerHTML = chs.map(ci => `<button data-c="${ci}" class="${ci === eTab ? 'on' : ''}">${esc(S.chapters[ci].title)} \u00B7 ${esc(S.chapters[ci].sub || '')}</button>`).join('');
+  $('etabs').querySelectorAll('button').forEach(b => b.onclick = () => { ping(); eTab = +b.dataset.c; eOpen(); });
+  const cv = $('ecards'); cv.innerHTML = eCardsOf(eTab).map(id => `<div class="card ${cardKind(id)}${gat.used && gat.used.includes(id) ? ' fade' : ''}" data-id="${esc(id)}">${eBody(id)}</div>`).join('');
+  cv.querySelectorAll('.card').forEach(eEvents); rollAll(cv);
+  $('emsg').textContent = '';
+  if (bonus) $('eAll').onclick = () => { ping(); m.classList.remove('on'); gReveal(); };
+  m.classList.add('on');
+}
+const eSlotEl = () => $('eslots').querySelector('.eslot.cur');
+function eGlow(id) { const s = eSlotEl(); if (s) s.classList.toggle('can', !!id && eFits(id)); }
+function eEvents(el) {
+  el.onpointerdown = e => {
+    if (e.button) return; e.preventDefault(); const id = el.dataset.id, st = { x: e.clientX, y: e.clientY, moved: false }; let ghost = null;
+    el.setPointerCapture(e.pointerId);
+    el.onpointermove = ev => {
+      const dx = ev.clientX - st.x, dy = ev.clientY - st.y;
+      if (!st.moved && Math.hypot(dx, dy) < 7) return;
+      if (!st.moved) { st.moved = true; const r = el.getBoundingClientRect(); ghost = el.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = r.width + 'px'; ghost.style.left = r.left + 'px'; ghost.style.top = r.top + 'px'; st.l = r.left; st.t = r.top; document.body.appendChild(ghost); el.classList.add('lift'); eGlow(id); }
+      ghost.style.left = st.l + dx + 'px'; ghost.style.top = st.t + dy + 'px';
+      const s = eSlotEl(); if (s) s.classList.toggle('over', eFits(id) && eOverSlot(ev));
+    };
+    el.onpointerup = ev => {
+      el.onpointermove = el.onpointerup = null;
+      if (!st.moved) return eTap(el);
+      ghost.remove(); el.classList.remove('lift'); eGlow(null); const s = eSlotEl(); if (s) s.classList.remove('over');
+      if (eOverSlot(ev) && eFits(id)) return ePlace(id);
+      pinSfx(); if (eOverSlot(ev)) $('emsg').textContent = 'That one doesn’t answer it. It goes back.';
+    };
+  };
+}
+const eOverSlot = ev => { const s = eSlotEl(); if (!s) return false; const r = s.getBoundingClientRect(); return ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom; };
+function eTap(el) {
+  ping(); const id = el.dataset.id; document.querySelectorAll('#ecards .card.sel').forEach(x => x.classList.remove('sel'));
+  if (eSel === id) { eSel = null; eGlow(null); $('emsg').textContent = ''; return; }
+  eSel = id; el.classList.add('sel'); eGlow(id);
+  $('emsg').textContent = eFits(id) ? 'It fits. Tap the lit question, or drag the card onto it.' : 'That one doesn’t answer this question.';
+  const s = eSlotEl(); if (s) s.onclick = () => { if (eSel && eFits(eSel)) ePlace(eSel); };
+}
+function ePlace(id) {
+  const X = gX(); pinSfx(); $('evid').classList.remove('on'); gLit(['tomas']);
+  if (gat.slot >= 3) { // a bonus card: the first nickel card plays the main pair
+    gat.bonus.push(id); const nick = X.nickels.includes(id) && !gat.nick++;
+    return gRun(nick ? X.bonusMain : X.bonus[id], () => gBonusLeft() ? eOpen() : gReveal());
+  }
+  gat.used = gat.used || []; gat.used[gat.slot] = id; const k = gat.slot++;
+  gRun(X.slots[k].lines, () => { if (gat.slot < 3) return eOpen(); gClinch(); });
+}
+const gBonusLeft = () => Object.keys(gX().bonus).some(id => !gat.bonus.includes(id) && G.cards.includes(id));
+// the third card lands: the support call types out over the dimmed lobby, then Ray says where he heard it again
+function gClinch() {
+  const X = gX(), el = $('click'), cap = $('clCap'), nx = $('clNext'); closeBox();
+  cap.innerHTML = ''; cap.className = 'k-voice'; nx.classList.remove('on'); el.classList.add('on', 'over');
+  const html = t => `<em>\u201CSupport\u201D, on the phone</em><span>${esc(t)}</span>`;
+  let typing = null, full = false;
+  const end = () => { el.onclick = null; el.classList.remove('on', 'over'); cap.innerHTML = ''; gRun(X.clinch, () => gBonusLeft() ? eOpen() : gReveal()); };
+  setTimeout(() => { let n = 0; typing = setInterval(() => { n += store.fast ? 3 : 1; cap.innerHTML = html(X.voice.slice(0, n)); if (n >= X.voice.length) { clearInterval(typing); typing = null; full = true; nx.classList.add('on'); } }, 52); }, 1400);
+  el.onclick = () => { if (typing) { clearInterval(typing); typing = null; cap.innerHTML = html(X.voice); full = true; nx.classList.add('on'); return; } if (full) { ping(); end(); } };
+}
+// the man who doesn't remember, the arrest, then black and on to Doyle's office
+function gReveal() {
+  const X = gX(); gLit(['tomas']);
+  gRun(X.reveal, () => {
+    closeBox(); $('gather').classList.add('black'); hud(false);
+    setTimeout(() => office({ office: X.office, intro: X.wrap }, gColumn), 2200);
+  });
+}
+const tipsBought = () => G.tipped.filter(id => card(id) && card(id).who !== 'bones').length;
+function gColumn() {
+  const c = chap(), E = c.end; hud(false);
+  if (!G.done.includes(c.id)) G.done.push(c.id);
+  G.final = { wrong: gat.wrong, bonus: gat.bonus.length, tips: tipsBought() }; saveG();
+  ['interview'].forEach(n => { const t = tracks[n]; if (t) fadeTo(t, 0, .8); }); music('case-solved'); rain(0);
+  const p = $('pin');
+  p.innerHTML = `<h2>Case closed</h2><div class="paper final"><div class="mast">The Ledger</div><div class="by">By Ray \u00B7 Thursday</div><img class="cphoto" src="${A}det/ray-column.webp" alt="Ray at his typewriter"><h3>${esc(E.head)}</h3><p>${esc(E.text)}</p></div>
+    <div class="row"><button class="gold" id="cOn">Continue \u25B8</button></div>`;
+  $('panel').classList.add('on'); $('panel').scrollTop = 0;
+  $('cOn').onclick = () => { ping(); gRating(); };
+}
+function gRating() {
+  const X = gX(), f = G.final, R = X.ratings.find(r => f.wrong <= r.max), p = $('pin');
+  p.innerHTML = `<h2>${esc(R.name)}</h2>
+    <div class="rdoyle"><div class="rin"><img class="obg" src="${A}bg/doyle-office.webp" alt=""><img class="rd" src="${A}ch/doyle-sit-pleased.webp" alt="Agent Doyle, pleased"></div></div>
+    <p class="rline"><b>Doyle</b> \u201C${esc(R.line)}\u201D</p>
+    <div class="rstats"><span><b>${f.wrong}</b> wrong ${f.wrong === 1 ? 'pick' : 'picks'}</span><span><b>${f.tips}</b> ${f.tips === 1 ? 'tip' : 'tips'} bought</span><span><b>${f.bonus}</b> bonus ${f.bonus === 1 ? 'card' : 'cards'}</span></div>
+    <div class="row"><button class="gold" id="rReplay">Replay the story</button><button id="rTitle">Back to the title</button></div>`;
+  $('panel').scrollTop = 0;
+  $('rReplay').onclick = () => { ping(); $('panel').classList.remove('on'); store.game = Object.assign(freshGame(), { intro: G.intro }); save(); G = null; startStory(); };
+  $('rTitle').onclick = () => { ping(); $('panel').classList.remove('on'); titleScreen(); };
 }
 
 // ---------------------------------------------------------------- chapter end

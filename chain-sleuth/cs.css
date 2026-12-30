@@ -496,3 +496,107 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
 /* a ready proof's two records glow when the board opens */
 .card.hintglow{box-shadow:0 0 0 2px var(--gold),0 0 22px rgba(212,168,67,.65);transition:box-shadow .6s}
+
+/* ---- Chapter 6: the gathering ---- */
+#gather{background:#050505;overflow:hidden;z-index:5}
+#gawrap{position:absolute;opacity:0;transition:opacity 1.4s,left 1.1s ease-in-out}
+#gather.room #gawrap{opacity:1}
+#gather.black #gawrap{opacity:0;transition:opacity 1.8s}
+#gimg{position:absolute;inset:0;width:100%;height:100%;filter:grayscale(1) brightness(.88)}
+#gshade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gdim{opacity:0;transition:opacity .7s}
+#gacard{position:absolute;left:50%;top:44%;translate:-50% -50%;text-align:center;font:clamp(20px,3.4vw,30px) var(--type);color:var(--ink);transition:opacity .9s;pointer-events:none}
+#gacard b{display:block;font-weight:normal;color:var(--gold)}
+#gacard span{display:block;margin-top:6px;font-size:.8em;color:var(--dim)}
+#gather.room #gacard{opacity:0}
+#hud.gather #cash,#hud.gather #bMap,#hud.gather #bBoard,#hud.gather #bDoyle{display:none}
+/* the hop's gold card in the dialogue box */
+#bhop{display:none;margin:0 0 10px}
+#bhop.on{display:block}
+#bhop .card.mini{position:relative;width:auto;max-width:440px;cursor:default;font-size:12px;padding:13px 10px 7px;transition:opacity .8s,translate .8s}
+#bhop .card.mini.held{opacity:.4;translate:24px 0}
+#bhop .card.mini .tied{margin:0}
+#box.haspic #pic{width:76px;height:76px}
+#box.haspic #who,#box.haspic #line{margin-left:90px}
+#box.haspic #line{min-height:54px}
+#box.haspic #bhop{margin-left:90px}
+/* the portrait row: verdicts, then the culprit */
+#grow{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;width:min(760px,calc(100% - 20px));background:rgba(8,8,8,.92);border:1px solid rgba(236,232,223,.28);padding:12px 14px;display:none;z-index:8}
+#grow.on{display:block}
+.gcards{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.gcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:150px;padding:8px 6px;border:1px solid rgba(236,232,223,.2);background:#0d0c0a;text-align:center;overflow:hidden}
+.gcard b{font:400 15px var(--serif);color:var(--ink)}
+.gface{width:72px;height:72px;border:1px solid rgba(236,232,223,.35);background:#1a1a1a no-repeat;background-size:210% auto;filter:grayscale(1) contrast(1.05)}
+.gopts{display:flex;flex-direction:column;gap:4px;width:100%}
+.gopts button{min-height:32px;padding:3px 6px;font:12px var(--type);color:var(--dim);border-color:rgba(236,232,223,.22)}
+.gopts button.on{color:#15130f;background:#cfc4a6;border-color:#cfc4a6;font-style:italic}
+.gstamp{display:block;margin:10px 0 18px;font:17px var(--type);font-style:normal;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);border:2px solid var(--gold);padding:2px 8px;rotate:-8deg;animation:gstamp .35s ease-out}
+@keyframes gstamp{from{scale:1.8;opacity:0}to{scale:1;opacity:1}}
+.gcards.many{gap:8px}
+.gcards.many .gcard{width:96px;padding:6px 4px;min-height:0;cursor:pointer}
+.gcards.many .gface{width:56px;height:56px}
+.gcards.many .gcard b{font-size:13px}
+.gcard.pick.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.gcard.pick.tried{opacity:.35}
+.gfoot{display:flex;align-items:center;gap:12px;margin-top:12px;font:14px var(--type);color:var(--dim)}
+.gfoot span{flex:1}
+.gfoot button{flex:none}
+/* the support call over the dimmed lobby */
+#click.over{background:rgba(0,0,0,.72)}
+/* the evidence */
+#evid.on{display:flex;flex-direction:column;overflow:hidden}
+#evid .mhead{position:relative;flex:none}
+#eslots{flex:none;display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;align-items:stretch}
+.eslot{flex:1 1 200px;min-height:84px;padding:9px 11px;border:1px solid rgba(236,232,223,.28);background:#0d0c0a;transition:box-shadow .2s,border-color .2s}
+.eslot .k{display:block;font:11px var(--type);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.eslot b{display:block;font:400 17px var(--serif);color:var(--ink);margin:2px 0 6px}
+.eslot em{font:13px var(--type);font-style:normal;color:var(--dim)}
+.eslot.wait{opacity:.45}
+.eslot.cur{border-style:dashed;border-color:rgba(212,168,67,.7)}
+.eslot.can{border-style:solid;border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(212,168,67,.45);cursor:pointer}
+.eslot.over{background:#1a160c}
+.eslot.done{border-color:var(--gold)}
+.einside{font:12px/1.45 var(--type);color:var(--dim);max-height:4.4em;overflow:hidden}
+.einside .k{display:none}
+#eAll{flex:none;align-self:center}
+#etabs{flex:none;display:flex;gap:6px;padding:4px 14px 8px;overflow-x:auto}
+#etabs button{flex:none;min-height:36px;padding:5px 10px;font:13px var(--type);color:var(--dim)}
+#etabs button.on{color:var(--gold);border-color:var(--gold)}
+#ecards{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px 14px;padding:12px 14px 20px;align-content:start}
+#ecards .card{position:relative;width:auto;cursor:grab}
+#ecards .card.lift{opacity:.3}
+#ecards .card.fade{opacity:.35}
+.card.ghost{position:fixed;z-index:20;pointer-events:none;transform:rotate(-1.5deg) scale(1.03);box-shadow:0 14px 28px rgba(0,0,0,.6)}
+#emsg{flex:none;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:#080808;font:14px var(--type);min-height:44px;border-top:1px solid rgba(236,232,223,.1)}
+#ecards,#etabs{scrollbar-width:none}
+#ecards::-webkit-scrollbar,#etabs::-webkit-scrollbar{display:none}
+/* the last column and the rating */
+.paper.final .cphoto{float:right;width:34%;max-width:200px;margin:4px 0 8px 14px;filter:grayscale(1)}
+.paper.final::after{content:"";display:block;clear:both}
+.rdoyle{position:relative;width:100%;max-width:520px;aspect-ratio:16/9;overflow:hidden;margin:6px 0 10px;border:1px solid rgba(236,232,223,.2)}
+.rdoyle .rin{position:absolute;width:180%;height:180%;left:-40%;top:-32%}
+.rdoyle .obg{position:absolute;inset:0;width:100%;height:100%;filter:grayscale(1) brightness(.85)}
+.rdoyle .rd{position:absolute;left:35.8%;top:25.3%;width:28.53%;height:44.8%}
+#pin .rline{font:italic 17px/1.5 var(--serif)}
+#pin .rline b{font-style:normal;font-family:var(--type);font-size:13px;color:var(--gold);margin-right:6px}
+.rstats{display:flex;flex-wrap:wrap;gap:8px 20px;font:14px var(--type);color:var(--dim)}
+.rstats b{color:var(--ink);font-weight:normal;font-size:18px;margin-right:4px}
+@media(max-width:640px){
+  .gcard{width:31%;min-width:0;padding:6px 4px}
+  .gface{width:60px;height:60px}
+  .gopts button{min-height:30px;font-size:11px;padding:2px 3px}
+  .gcards.many .gcard{width:22%}
+  .gcards.many .gface{width:48px;height:48px}
+  .gcards.many .gcard b{font-size:12px}
+  #box.haspic #pic{width:60px;height:60px}
+  #box.haspic #who,#box.haspic #line,#box.haspic #bhop{margin-left:72px}
+  #evid .mhead p{display:block;flex-basis:100%;font-size:12px}
+  #eslots{flex-wrap:nowrap;gap:6px;padding:8px 10px}
+  .eslot{flex:1 1 0;min-width:0;min-height:0;padding:6px 7px}
+  .eslot b{font-size:13px;line-height:1.3}
+  .eslot em{font-size:11px}
+  .einside{display:none}
+  .eslot.done::after{content:"Answered";display:block;font:11px var(--type);color:var(--gold)}
+  #eslots:has(#eAll) .eslot{flex:1 1 auto}
+  #ecards{grid-template-columns:1fr 1fr;gap:16px 10px}
+}
