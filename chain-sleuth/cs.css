@@ -600,3 +600,18 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   #eslots:has(#eAll) .eslot{flex:1 1 auto}
   #ecards{grid-template-columns:1fr 1fr;gap:16px 10px}
 }
+/* the end credits */
+#credits{position:fixed;inset:0;z-index:9;background:#000;display:none;overflow:hidden}
+#credits.on{display:block}
+#crRoll{position:absolute;left:0;right:0;top:0;margin:0 auto;width:min(560px,calc(100% - 40px));text-align:center;will-change:transform}
+#crRoll .logo{margin:0 0 6px}
+.crsub{font:italic 18px var(--serif);color:var(--dim);margin:0 0 70px}
+#crRoll h3{font:13px var(--type);color:var(--gold);text-transform:uppercase;letter-spacing:.14em;margin:60px 0 22px}
+.crrow{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:0 0 14px;align-items:baseline}
+.crrow b{text-align:right;font:400 19px var(--serif);color:var(--ink)}
+.crrow i{text-align:left;font:14px var(--type);font-style:normal;color:var(--dim)}
+.crnote{font:italic 18px/1.5 var(--serif);color:var(--ink);margin:70px 0 0}
+.crnote+.crnote{margin-top:18px}
+.crmore{font:15px var(--type);color:var(--gold);margin:40px 0 0;letter-spacing:.04em}
+#crSkip{position:absolute;right:14px;bottom:max(14px,env(safe-area-inset-bottom));background:rgba(0,0,0,.5)}
+@media(max-width:640px){.crrow b{font-size:16px}.crrow i{font-size:12px}.crrow{gap:12px}}
