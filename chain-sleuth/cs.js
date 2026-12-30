@@ -1512,7 +1512,7 @@ function eOpen() {
   if (!chs.includes(eTab)) eTab = chs[0] || 0;
   $('etabs').innerHTML = chs.map(ci => `<button data-c="${ci}" class="${ci === eTab ? 'on' : ''}">${esc(S.chapters[ci].title)} \u00B7 ${esc(S.chapters[ci].sub || '')}</button>`).join('');
   $('etabs').querySelectorAll('button').forEach(b => b.onclick = () => { ping(); eTab = +b.dataset.c; eOpen(); });
-  const cv = $('ecards'); cv.innerHTML = eCardsOf(eTab).map(id => `<div class="card ${cardKind(id)}${gat.used && gat.used.includes(id) ? ' fade' : ''}" data-id="${esc(id)}">${eBody(id)}</div>`).join('');
+  const cv = $('ecards'); cv.innerHTML = eCardsOf(eTab).map(id => `<div class="card ${cardKind(id)}${(gat.used || []).includes(id) || gat.bonus.includes(id) ? ' fade' : ''}" data-id="${esc(id)}">${eBody(id)}</div>`).join('');
   cv.querySelectorAll('.card').forEach(eEvents); rollAll(cv);
   $('emsg').textContent = '';
   if (bonus) $('eAll').onclick = () => { ping(); m.classList.remove('on'); gReveal(); };
