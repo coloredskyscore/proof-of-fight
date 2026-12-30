@@ -1001,7 +1001,7 @@ window.CS_STORY = {
         { who: 'doyle', f: 'neutral', t: 'And Halcyon’s lawyers called. They’d rather pay you back in full now than explain a leaked customer list to a judge. Everything we seized sits in evidence till the trial, and Halcyon can fight the court for it after.' },
         { who: 'ray', t: 'And Theo?' },
         { who: 'doyle', f: 'neutral', t: 'Theo too.' },
-        { who: 'doyle', f: 'neutral', t: 'Mori already has it in the morning paper. “Halcyon Stands By Its Customers.” Full refunds, out of goodwill.' },
+        { who: 'doyle', f: 'neutral', t: 'Kenji already has it in the morning paper. “Halcyon Stands By Its Customers.” Full refunds, out of goodwill.' },
         { who: 'ray', t: 'Goodwill. Three years late.', ray: 'But it’s back.' },
         { who: 'doyle', f: 'neutral', t: 'The harbor office put a new kid on the bridge this morning. Says the gate doesn’t stick for him.' },
         { who: 'doyle', f: 'pleased', t: 'You going to charge yourself the ten percent?' },
