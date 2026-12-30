@@ -964,7 +964,7 @@ window.CS_STORY = {
       voice: 'Just sign right there, friend. Easy does it.',
       clinch: [
         { t: 'I heard that on a phone three years ago. I heard it again this week, from you, every time you lifted that gate.' },
-        { who: 'tomas', f: 'nervous', t: '…', long: 1 }],
+        { who: 'tomas', f: 'nervous', t: '…', stab: 1 }],
       // optional: more cards that point at Tomas. One line each from Ray, and Tomas answers. No effect on the rating.
       // the first nickel card plays the main pair; any later one plays its own
       nickels: ['b3', 'tb3', 'f_danny2', 't_nickel'],
