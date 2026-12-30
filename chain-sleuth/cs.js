@@ -1412,7 +1412,7 @@ function gRun(lines, done) {
     const L = lines[k++]; if (L.need && !has(L.need)) return next();
     const who = L.who || 'ray';
     gat.speaker = who; if (L.lit) gLit(L.lit); else gFocus();
-    if (L.long) sting('sting-long', .5);
+    if (L.stab) sting('sting-short', .5); // a quick stab; the case-solved finish waits for the last column
     say(nameOf(who), L.t, null, next, { pic: who === 'ray' ? null : who, picF: L.f, ray: L.ray, pitch: CH[who] && CH[who].pitch, hop: L.hop, held: L.held, nopin: 1 });
   };
   next();
