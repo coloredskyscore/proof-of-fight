@@ -308,7 +308,7 @@ function titleRain() {
 }
 function titleScreen() {
   hud(false); closeBox(); sceneOff(); $('board').classList.remove('on'); $('panel').classList.remove('on');
-  $('grow').classList.remove('on'); $('evid').classList.remove('on'); $('click').classList.remove('on', 'over');
+  $('grow').classList.remove('on'); $('evid').classList.remove('on'); $('click').classList.remove('on', 'over'); $('credits').classList.remove('on');
   show('title'); startClips(); if (!trainOn) titleRain(); music('main-title'); rain(.03);
   const g = store.game, c = g && S.chapters[g.ch];
   const items = [
@@ -1373,6 +1373,7 @@ function verdicts() {
 // and a row of portrait cards takes the verdicts. Then the culprit, three evidence cards, the confession,
 // the wrap-up in Doyle's office, the last column and the rating.
 const GW = 2688, GH = 1512;
+const gBoxes = b => Array.isArray(b[0]) ? b : [b]; // a person's place in the picture: one box, or a few for someone half hidden
 let gat = null; // this run of the gathering: wrong picks, bonus cards, the people lit
 const gX = () => chap().gather;
 function gLayout() {
@@ -1387,8 +1388,8 @@ function gFocus() {
   const wrap = $('gawrap'), w = innerWidth, cw = parseFloat(wrap.style.width) || w, P = gX().people, lit = (gat && gat.lit) || [], sp = gat && gat.speaker;
   let cx = .5;
   // a narrow screen can't show the whole room: it turns to whoever is talking, else to the people the beat is about
-  if (sp && P[sp] && cw > w) cx = (P[sp][0] + P[sp][2]) / 2 / GW;
-  else if (lit.length) { const xs = lit.flatMap(k => [P[k][0], P[k][2]]); cx = (Math.min(...xs) + Math.max(...xs)) / 2 / GW; }
+  if (sp && P[sp] && cw > w) { const xs = gBoxes(P[sp]).flatMap(r => [r[0], r[2]]); cx = (Math.min(...xs) + Math.max(...xs)) / 2 / GW; }
+  else if (lit.length) { const xs = lit.flatMap(k => gBoxes(P[k]).flatMap(r => [r[0], r[2]])); cx = (Math.min(...xs) + Math.max(...xs)) / 2 / GW; }
   wrap.style.left = (cw <= w ? (w - cw) / 2 : Math.min(0, Math.max(w - cw, w / 2 - cx * cw))) + 'px';
 }
 // the shade: the room dims a little everywhere but the people named (an empty list lifts it).
@@ -1400,7 +1401,7 @@ function gLit(list) {
   const P = gX().people, old = $('gdim' + gLayer); gLayer = 1 - gLayer; const nu = $('gdim' + gLayer);
   old.style.opacity = 0;
   if (!list.length) return;
-  $('gholes' + gLayer).innerHTML = list.map(k => { const [x0, y0, x1, y1] = P[k]; return `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="60" fill="#000"/>`; }).join('');
+  $('gholes' + gLayer).innerHTML = list.flatMap(k => gBoxes(P[k])).map(([x0, y0, x1, y1]) => `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="50" fill="#000"/>`).join('');
   nu.style.opacity = .7;
 }
 // lines at the gathering: each speaker's portrait and face in the box; Ray when no one is named
@@ -1527,18 +1528,24 @@ function eEvents(el) {
       if (!st.moved && Math.hypot(dx, dy) < 7) return;
       if (!st.moved) { st.moved = true; const r = el.getBoundingClientRect(); ghost = el.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = r.width + 'px'; ghost.style.left = r.left + 'px'; ghost.style.top = r.top + 'px'; st.l = r.left; st.t = r.top; document.body.appendChild(ghost); el.classList.add('lift'); eGlow(id); }
       ghost.style.left = st.l + dx + 'px'; ghost.style.top = st.t + dy + 'px';
-      const s = eSlotEl(); if (s) s.classList.toggle('over', eFits(id) && eOverSlot(ev));
+      const s = eSlotEl(); if (s) s.classList.toggle('over', eFits(id) && eOverSlot(ev, ghost));
     };
     el.onpointerup = ev => {
       el.onpointermove = el.onpointerup = null;
       if (!st.moved) return eTap(el);
-      ghost.remove(); el.classList.remove('lift'); eGlow(null); const s = eSlotEl(); if (s) s.classList.remove('over');
-      if (eOverSlot(ev) && eFits(id)) return ePlace(id);
-      pinSfx(); if (eOverSlot(ev)) $('emsg').textContent = 'That one doesn’t answer it. It goes back.';
+      const on = eOverSlot(ev, ghost); ghost.remove(); el.classList.remove('lift'); eGlow(null); const s = eSlotEl(); if (s) s.classList.remove('over');
+      if (on && eFits(id)) return ePlace(id);
+      pinSfx(); if (on) $('emsg').textContent = 'That one doesn’t answer it. It goes back.';
     };
   };
 }
-const eOverSlot = ev => { const s = eSlotEl(); if (!s) return false; const r = s.getBoundingClientRect(); return ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom; };
+// a dragged card is on the question when the pointer is inside it, or when the card itself covers a good part of it
+// (a card held by its corner can sit right over the question with the pointer outside)
+const eOverSlot = (ev, ghost) => { const s = eSlotEl(); if (!s) return false; const r = s.getBoundingClientRect(), pad = 12;
+  if (ev.clientX > r.left - pad && ev.clientX < r.right + pad && ev.clientY > r.top - pad && ev.clientY < r.bottom + pad) return true;
+  if (!ghost) return false; const g = ghost.getBoundingClientRect();
+  const ix = Math.max(0, Math.min(r.right, g.right) - Math.max(r.left, g.left)), iy = Math.max(0, Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top));
+  return ix * iy > .3 * Math.min(r.width * r.height, g.width * g.height); };
 function eTap(el) {
   ping(); const id = el.dataset.id; document.querySelectorAll('#ecards .card.sel').forEach(x => x.classList.remove('sel'));
   if (eSel === id) { eSel = null; eGlow(null); $('emsg').textContent = ''; return; }
@@ -1584,7 +1591,23 @@ function gColumn() {
   p.innerHTML = `<h2>Case closed</h2><div class="paper final"><div class="mast">The Ledger</div><div class="by">By Ray \u00B7 Thursday</div><img class="cphoto" src="${A}det/ray-column.webp" alt="Ray at his typewriter"><h3>${esc(E.head)}</h3><p>${esc(E.text)}</p></div>
     <div class="row"><button class="gold" id="cOn">Continue \u25B8</button></div>`;
   $('panel').classList.add('on'); $('panel').scrollTop = 0;
-  $('cOn').onclick = () => { ping(); gRating(); };
+  $('cOn').onclick = () => { ping(); $('panel').classList.remove('on'); gCredits(gRating); };
+}
+// the end credits: names roll up the screen like the end of a film, over the title music. Tap Skip to jump ahead.
+function gCredits(done) {
+  const C = gX().credits, el = $('credits'), roll = $('crRoll');
+  const rows = list => list.map(([n, r]) => `<div class="crrow"><b>${esc(n)}</b><i>${esc(r)}</i></div>`).join('');
+  roll.innerHTML = `<h1 class="logo">Chain <em>Sleuth</em></h1><p class="crsub">${esc(C.sub)}</p>
+    <h3>Cast</h3>${rows(C.cast)}<h3>Also on the case</h3>${rows(C.also)}
+    ${C.notes.map(t => `<p class="crnote">${esc(t)}</p>`).join('')}<p class="crmore">${esc(C.more)}</p>`;
+  music('main-title'); el.classList.add('on');
+  const H = innerHeight, total = roll.offsetHeight + H, secs = Math.max(30, total / 50); // about 50px a second
+  roll.style.transition = 'none'; roll.style.transform = `translateY(${H}px)`;
+  let over = false; const finish = () => { if (over) return; over = true; clearTimeout(t); el.classList.remove('on'); $('panel').classList.add('on'); done(); };
+  // stop with the last line in the middle of the screen
+  requestAnimationFrame(() => requestAnimationFrame(() => { roll.style.transition = `transform ${secs}s linear`; roll.style.transform = `translateY(${H / 2 - roll.offsetHeight + 40}px)`; }));
+  const t = setTimeout(() => { $('crSkip').textContent = 'Continue \u25B8'; }, secs * 1000 + 400);
+  $('crSkip').textContent = 'Skip'; $('crSkip').onclick = () => { ping(); finish(); };
 }
 function gRating() {
   const X = gX(), f = G.final, R = X.ratings.find(r => f.wrong <= r.max), p = $('pin');

@@ -860,7 +860,9 @@ window.CS_STORY = {
       people: {
         doyle: [0, 590, 220, 1512], dutch: [205, 595, 640, 1512], danny: [490, 425, 690, 770], kenji: [790, 440, 1000, 1070],
         tomas: [1095, 485, 1215, 920], brandt: [1135, 495, 1405, 1210], mags: [1345, 450, 1470, 650], sal: [1395, 525, 1540, 1010],
-        benny: [1528, 495, 1735, 1060], theo: [1735, 490, 1875, 910], lou: [1995, 470, 2140, 840], hale: [1995, 600, 2265, 1210], nadia: [2088, 635, 2435, 1345]
+        benny: [1528, 495, 1735, 1060], theo: [1735, 490, 1875, 910], lou: [1995, 470, 2140, 840],
+        // Ms. Hale and Nadia share the sofa, so each is two tight boxes (body, then legs) that keep the light off the other
+        hale: [[2062, 600, 2192, 1010], [1965, 1000, 2080, 1240]], nadia: [[2192, 620, 2440, 1060], [2085, 980, 2210, 1350]]
       },
       suspects: ['danny', 'kenji', 'theo', 'mags', 'nadia', 'sal', 'tomas', 'benny', 'hale', 'lou', 'brandt'],
       open: [
@@ -1005,6 +1007,19 @@ window.CS_STORY = {
         { who: 'doyle', f: 'pleased', t: 'You going to charge yourself the ten percent?' },
         { who: 'ray', t: 'I’ll let it slide this once.' },
         { who: 'doyle', f: 'pleased', t: 'Go write your column, Ray.' }],
+      // the end credits, after the last column: the cast with what they turned out to be
+      credits: {
+        title: 'Chain Sleuth', sub: 'The Ledger Finds Its Own',
+        cast: [
+          ['Ray', 'the Ledger'], ['Agent Frank Doyle', 'the arrest'], ['Old Tomas', 'the man behind it all'],
+          ['Mags Delaney', 'accomplice'], ['Benny Kalinsky', 'accomplice'], ['Capt. Carl Brandt', 'accomplice'],
+          ['Sal', 'patsy'],
+          ['Danny Peele', 'clean'], ['Kenji Mori', 'clean'], ['Theo Park', 'clean'], ['Nadia Voss', 'clean'], ['Ms. Hale', 'clean'], ['Lou Castellano', 'clean'],
+          ['Dutch Varga', 'the courier']],
+        also: [['Hollis', 'informant'], ['Rosie', 'informant'], ['Pip', 'shoe shine'], ['Slick Eddie', 'informant'], ['Bones', 'good dog'], ['Mrs. Pell', 'the neighbor']],
+        notes: ['Made with the help of AI.', 'Thank you for playing. We hope you enjoyed the story.'],
+        more: 'Find more games at proofoffight.com'
+      },
       // wrong picks at the gathering (verdicts and culprit names) set the rating; tips don't count
       ratings: [
         { max: 0, name: 'Doyle’s partner', line: 'Anytime you want a badge, Ray, I know a guy.' },
