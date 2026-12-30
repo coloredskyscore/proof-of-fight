@@ -1501,6 +1501,7 @@ function eBody(id) {
   return cardBody(id);
 }
 function eOpen() {
+  eDragEnd();
   const X = gX(), m = $('evid'), bonus = gat.slot >= 3; eSel = null;
   $('ehelp').textContent = bonus ? 'Anything else that points at him? It’s optional. Drop a card, or tap That’s all.' : 'Pick up a card, and the question it answers lights up. Older chapters are under their tabs.';
   const slots = bonus ? [{ q: 'Anything else?' }] : X.slots;
@@ -1519,24 +1520,36 @@ function eOpen() {
 }
 const eSlotEl = () => $('eslots').querySelector('.eslot.cur');
 function eGlow(id) { const s = eSlotEl(); if (s) s.classList.toggle('can', !!id && eFits(id)); }
+// one drag at a time. The move and release are heard on the whole window, not the card, so a release
+// anywhere (or a lost pointer, or a new press) always ends the drag and takes the floating copy away.
+let eDrag = null;
+function eDragEnd() {
+  if (!eDrag) return; const d = eDrag; eDrag = null;
+  removeEventListener('pointermove', d.move); removeEventListener('pointerup', d.up); removeEventListener('pointercancel', d.cancel); removeEventListener('blur', d.cancel);
+  document.querySelectorAll('.card.ghost').forEach(g => g.remove());
+  document.querySelectorAll('#ecards .card.lift').forEach(c => c.classList.remove('lift'));
+  eGlow(null); const s = eSlotEl(); if (s) s.classList.remove('over');
+}
 function eEvents(el) {
   el.onpointerdown = e => {
-    if (e.button) return; e.preventDefault(); const id = el.dataset.id, st = { x: e.clientX, y: e.clientY, moved: false }; let ghost = null;
-    el.setPointerCapture(e.pointerId);
-    el.onpointermove = ev => {
+    if (e.button) return; e.preventDefault(); eDragEnd();
+    const id = el.dataset.id, st = { x: e.clientX, y: e.clientY, moved: false }; let ghost = null;
+    const move = ev => {
       const dx = ev.clientX - st.x, dy = ev.clientY - st.y;
       if (!st.moved && Math.hypot(dx, dy) < 7) return;
       if (!st.moved) { st.moved = true; const r = el.getBoundingClientRect(); ghost = el.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = r.width + 'px'; ghost.style.left = r.left + 'px'; ghost.style.top = r.top + 'px'; st.l = r.left; st.t = r.top; document.body.appendChild(ghost); el.classList.add('lift'); eGlow(id); }
       ghost.style.left = st.l + dx + 'px'; ghost.style.top = st.t + dy + 'px';
       const s = eSlotEl(); if (s) s.classList.toggle('over', eFits(id) && eOverSlot(ev, ghost));
     };
-    el.onpointerup = ev => {
-      el.onpointermove = el.onpointerup = null;
-      if (!st.moved) return eTap(el);
-      const on = eOverSlot(ev, ghost); ghost.remove(); el.classList.remove('lift'); eGlow(null); const s = eSlotEl(); if (s) s.classList.remove('over');
+    const up = ev => {
+      const moved = st.moved, on = moved && eOverSlot(ev, ghost); eDragEnd();
+      if (!moved) return eTap(el);
       if (on && eFits(id)) return ePlace(id);
       pinSfx(); if (on) $('emsg').textContent = 'That one doesn’t answer it. It goes back.';
     };
+    const cancel = () => eDragEnd();
+    eDrag = { move, up, cancel };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel); addEventListener('blur', cancel);
   };
 }
 // a dragged card is on the question when the pointer is inside it, or when the card itself covers a good part of it
@@ -1554,6 +1567,7 @@ function eTap(el) {
   const s = eSlotEl(); if (s) s.onclick = () => { if (eSel && eFits(eSel)) ePlace(eSel); };
 }
 function ePlace(id) {
+  eDragEnd();
   const X = gX(); pinSfx(); $('evid').classList.remove('on'); gLit(['tomas']);
   if (gat.slot >= 3) { // a bonus card: the first nickel card plays the main pair
     gat.bonus.push(id); const nick = X.nickels.includes(id) && !gat.nick++;
