@@ -990,7 +990,7 @@ window.CS_STORY = {
         { who: 'tomas', f: 'weary', t: 'Forty years of nickels, friend. Forty years lifting that gate for other men’s cargo. I wanted one real payday before I died.', ray: 'Friend. Just like on the phone.' },
         { who: 'theo', f: 'nervous', lit: ['tomas', 'theo'], t: 'The week before, that was you too?' },
         { who: 'tomas', f: 'weary', t: 'I’m sorry, son. I truly am.' },
-        { who: 'doyle', f: 'neutral', lit: ['tomas', 'doyle'], t: 'On your feet, Tomas. Slowly.' },
+        { who: 'doyle', f: 'neutral', lit: ['tomas', 'doyle'], t: 'Come on over here, Tomas. Hands where I can see them.' },
         { who: 'tomas', f: 'weary', t: 'Easy does it.', ray: 'Easy does it.' },
         { who: 'doyle', f: 'neutral', lit: [], t: 'Mags, Benny, Captain. You’re coming downtown too. Bring a lawyer. The rest of you can go home.' }],
       office: { when: 'Thursday, 4:00 PM.', where: 'Doyle’s office.' },
