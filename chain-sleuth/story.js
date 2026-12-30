@@ -841,7 +841,181 @@ window.CS_STORY = {
         { who: 'ray', t: 'That’s when it started. Bring Dutch. And have somebody sit on container 9-114 till that ship’s gone without it.' },
         { f: 0, t: 'You know who it is.' },
         { who: 'ray', t: 'I know who it is. Bring the cuffs.' }] },
-      note: 'The gathering at the Starlight Hotel comes in the next update.'
+    }
+  }, {
+    // the gathering: one scene in the Starlight lobby with everyone drawn into the picture (cs.js gathering())
+    id: 'ch6',
+    title: 'Chapter 6',
+    sub: 'The Gathering',
+    opens: [],
+    next: [],
+    suspects: [],
+    hops: [],
+    noCash: 1,
+    gather: {
+      bg: 'starlight-gathering',
+      when: 'Thursday, 2:00 AM.', where: 'The Starlight Hotel.',
+      goal: 'Walk them through the trail.', goalLast: 'Name who ran it all.',
+      // where each person is drawn in the lobby picture, in its pixels (2688 x 1512): the room dims around these
+      people: {
+        doyle: [0, 590, 220, 1512], dutch: [205, 595, 640, 1512], danny: [490, 425, 690, 770], kenji: [790, 440, 1000, 1070],
+        tomas: [1095, 485, 1215, 920], brandt: [1135, 495, 1405, 1210], mags: [1345, 450, 1470, 650], sal: [1395, 525, 1540, 1010],
+        benny: [1528, 495, 1735, 1060], theo: [1735, 490, 1875, 910], lou: [1995, 470, 2140, 840], hale: [1995, 600, 2265, 1210], nadia: [2088, 635, 2435, 1345]
+      },
+      suspects: ['danny', 'kenji', 'theo', 'mags', 'nadia', 'sal', 'tomas', 'benny', 'hale', 'lou', 'brandt'],
+      open: [
+        { who: 'doyle', f: 'neutral', t: 'You said everyone who touched a hop. You didn’t say which ones, so I brought everybody you talked to this week.' },
+        { who: 'ray', t: 'Good. Some of them helped. Some of them only look like they did.' },
+        { who: 'brandt', f: 'neutral', t: 'My ship sails at six, Mister.' },
+        { who: 'benny', f: 'nervous', t: 'Two in the morning, Ledger? I open at seven.' },
+        { who: 'lou', f: 'smug', t: 'Nice old lobby, friend. Somebody ought to fix the carpet.' },
+        { who: 'tomas', f: 'smug', t: 'Evening, son. Mind the rug there, she’s loose at the corner.', ray: 'Eleven people, and all but one of them lied to me this week.' },
+        { who: 'ray', t: 'Three years ago, at two in the morning, on the night of the Great Fog, a man picked up the phone upstairs in room 6B and made a call. He said he was Halcyon support.' },
+        { who: 'ray', t: 'I was the man he called. I signed at my own kitchen table, and four minutes later everything I’d saved was gone.' },
+        { who: 'ray', t: 'Tonight I’m going to walk you through where that crypto went, one hop at a time. Some of you helped. Some of you were used. And one of you ran it all.' }
+      ],
+      wrong: 'That won’t hold up.',
+      beats: [
+        { hop: 1, who: ['danny', 'kenji', 'theo'], lines: [
+            { t: 'Hop 1. At 2:10 AM the call went out from room 6B, right upstairs. At 2:14 the signature went through, and 140,000 USDC left for a fresh wallet.' },
+            { t: 'Halcyon watched it go and said nothing. Room 6B was booked by a Mr. Nichols, paid in coins, no ID.' }],
+          right: { danny: 'clean', kenji: 'clean', theo: 'clean' },
+          react: {
+            danny: [{ who: 'danny', f: 'neutral', t: 'Fifty bucks to skip an ID. I’m never taking a tip again.' }, { who: 'ray', t: 'Yes you are, Danny.' }, { who: 'danny', f: 'smug', t: '…Yeah, I am.' }],
+            kenji: [{ who: 'kenji', f: 'nervous', t: 'Halcyon will cooperate fully.' }, { who: 'ray', t: 'Halcyon hid a theft and a leaked customer list. That’s not a hop, Mr. Mori. That’s a lawsuit.' }],
+            theo: [{ who: 'theo', f: 'ashamed', t: 'He called me a week before. I signed too. I’m sorry I lied about it.' }, { who: 'ray', t: 'You were robbed, Theo. That’s all.' }] },
+          hint: {
+            danny: 'A bent rule for fifty dollars isn’t a hop. He never heard the call.',
+            kenji: 'Kenji covered things up, but Halcyon never moved the crypto.',
+            theo: 'Theo got the same call a week earlier. He’s a victim, not a helper.' } },
+        { hop: 2, who: ['mags', 'nadia'], lines: [
+            { t: 'Hop 2. At 2:31 the USDC went through the Ticker Bar’s house account and came out as 60 ETH. The chain only says “Ticker Bar.”' }],
+          right: { mags: 'accomplice', nadia: 'clean' },
+          react: {
+            mags: [{ who: 'mags', f: 'neutral', t: 'Three percent instead of one. Worst cut I ever took.' }],
+            nadia: [{ who: 'nadia', f: 'smug', t: 'Of course I was at the bar, darling. I just wasn’t anywhere near that account.' }] },
+          hint: {
+            mags: 'Her own tab book marked that swap hot, at three percent.',
+            nadia: 'Nadia lied to dodge Lou, not to cover a hop.' } },
+        { hop: 3, who: ['sal'], lines: [
+            { t: 'Hop 3. At 3:05 the ETH went into the washers at the Ninth St. Laundromat and came out as forty clean little loads.' }],
+          right: { sal: 'patsy' },
+          react: {
+            sal: [{ who: 'sal', f: 'neutral', t: 'So I’m the sap who left the machines on.' }, { who: 'ray', t: 'You’re the sap somebody paid to leave them on.' }, { who: 'sal', f: 'smug', t: 'Put that in the column, Ray.' }] },
+          // a hint per wrong pick
+          hint: { sal: { accomplice: 'The contract looked like the leasing company’s bill, and he never saw the wallet behind it.', clean: 'His machines did the wash. He helped, even if he didn’t know it.' } } },
+        // hop 4 is held back for the end: its card shows, then dims
+        { hop: 4, held: 1, who: [], lines: [{ t: 'Hop 4 was the bridge. I’ll come back to the bridge.' }] },
+        { hop: 5, who: ['benny', 'hale'], lines: [
+            { t: 'Then the Bitcoin slept for three years. On Monday at 10:15 PM it crossed back over the bridge and landed in Benny’s back room. By 10:40 it was cash in a courier’s gym bag.' },
+            { t: 'On Tuesday morning the courier put $9,500 of it in Union Bank, just under the line.' }],
+          right: { benny: 'accomplice', hale: 'clean' },
+          react: {
+            benny: [{ who: 'benny', f: 'nervous', t: 'Ledger, pal, I’ll hand back every bill. I’ll throw in the sandwiches.' }, { who: 'ray', t: 'Keep the sandwiches, Benny.' }],
+            hale: [{ who: 'hale', f: 'stern', t: 'I wrote that report on Tuesday morning. I would like it noted that my manager buried it.' }] },
+          hint: {
+            benny: 'His own cash book says it: “asleep since the fog.” He knew.',
+            hale: 'Ms. Hale wrote the report. Her bosses are the ones who buried it.' } },
+        { hop: 6, who: ['lou', 'brandt'], lit: ['lou', 'brandt', 'dutch'], lines: [
+            { t: 'Hop 6. At 11:30 PM Monday the cash went into container 9-114 on Pier 9, paid for in fifties by Dutch Varga. It was meant to sail at six this morning.' },
+            { t: 'Dutch. Tell them who handed you the shipping papers.' },
+            { who: 'dutch', f: 'sullen', t: 'Old fella in a watch cap, by the captain’s shack. Never saw his face proper.' }],
+          right: { lou: 'clean', brandt: 'accomplice' },
+          react: {
+            lou: [{ who: 'lou', f: 'smug', t: 'Behind my cage all night in the fog, in front of a full room.' }, { who: 'doyle', f: 'neutral', t: 'Your bosses will want a word about that thousand, Lou.' }, { who: 'lou', f: 'nervous', t: '…Understood.' }],
+            brandt: [{ who: 'brandt', f: 'neutral', t: 'Double rate, blank contents line. I knew what it was.' }] },
+          hint: {
+            lou: 'Lou skimmed his own house. He never touched a hop.',
+            brandt: '“Double is my rate for hot cargo.” His words.' } }
+      ],
+      culprit: {
+        lines: [
+          { hop: 4, t: 'Every hop had a helper but one. Hop 4. The bridge.' },
+          { hop: 4, t: 'Three years ago at 3:40 AM, forty loads crossed the Docks Bridge as Bitcoin, on a night the harbor was shut. The tolls were paid from the booth’s own wallet.' },
+          { hop: 4, t: 'Whoever paid those tolls made the call from 6B. And on Monday, the same man hired Dutch.' }],
+        answer: 'tomas',
+        wrong: {
+          lou: [{ who: 'lou', f: 'smug', t: 'Behind my cage till dawn, friend. Ask anyone who was there.', ray: 'Somebody paid Eddie twice to point me at Lou. That’s not Lou.' }],
+          brandt: [{ who: 'brandt', f: 'neutral', t: 'I stamp papers, Mister. Somebody else filled them out.' }],
+          benny: [{ who: 'benny', f: 'nervous', t: 'I never even saw the guy! A voice on the phone, that’s all.' }] },
+        other: 'Whoever ran this was in the toll booth at 3:40, on a night the harbor was shut.',
+        right: [
+          { who: 'tomas', f: 'smug', t: 'Me, son? I just mind the gate.' },
+          { who: 'ray', t: 'Then let’s talk about the gate.' }]
+      },
+      // three slots, filled in order; only the cards that fit the open slot light up
+      slots: [
+        { q: 'Who was in the booth at 3:40?', fits: ['b_tolls', 'b_tlog', 'hop:4'], lines: [
+            { t: 'The harbor was shut, and you told me you sat in that booth till dawn. At 3:40 the toll machine in your booth paid forty crossings from the booth’s own wallet. Your log says “Fog. Quiet night. Alone on the gate.”' },
+            { who: 'tomas', f: 'neutral', t: 'Anybody with a booth pass, son. I told you that.' },
+            { t: 'A man with a pass, in your booth, with you sitting in it, on a night you wrote “Alone”? You sent me after Brandt’s crew, Tomas. There was nobody in that booth but you.' }] },
+        { q: 'Who sent the box?', fits: ['m1', 'hop:6'], lines: [
+            { t: 'Container 9-114. Sender: Docks Bridge toll office.' },
+            { who: 'brandt', f: 'neutral', t: 'Papers came already filled out, sender and all. I just stamped them.' },
+            { who: 'dutch', f: 'sullen', t: 'The old fella handed me those papers himself.' }] },
+        { q: 'Whose voice?', fits: ['f_boss'], lines: [
+            { t: 'An old man in a watch cap, who told Dutch “Easy does it.”' },
+            // only if the player heard Mags on Chapter 5's return visit
+            { need: 'seen:f_mags2', t: 'Mags poured him a hot toddy on the night of the fog, and he paid for it in nickels.' }] }
+      ],
+      // after the third card: the support call types out over the dimmed lobby
+      voice: 'Just sign right there, friend. Easy does it.',
+      clinch: [
+        { t: 'I heard that on a phone three years ago. I heard it again this week, from you, every time you lifted that gate.' },
+        { who: 'tomas', f: 'nervous', t: '…', long: 1 }],
+      // optional: more cards that point at Tomas. One line each from Ray, and Tomas answers. No effect on the rating.
+      // the first nickel card plays the main pair; any later one plays its own
+      nickels: ['b3', 'tb3', 'f_danny2', 't_nickel'],
+      bonusMain: [
+        { t: 'Mr. Nichols, paid in coins. A hot toddy, paid in nickels. Toll-booth change.' },
+        { who: 'tomas', f: 'nervous', t: 'A man takes nickels for forty years, son. He spends nickels.' }],
+      bonus: {
+        b3: [{ t: 'Room 6B. Mr. Nichols, paid in coins, and he never gave the key back.' }, { who: 'tomas', f: 'nervous', t: 'Lots of fellas pay in coins, son.' }],
+        tb3: [{ t: 'And at 2:40 that night, a hot toddy at the Ticker Bar, paid with a roll of nickels.' }, { who: 'tomas', f: 'nervous', t: 'Cold night, son. A man gets thirsty.' }],
+        f_danny2: [{ t: 'Danny remembers Mr. Nichols. An old man who paid in rolls of nickels and smelled of sweet pipe smoke.' }, { who: 'tomas', f: 'nervous', t: 'Half the waterfront smokes a pipe, son.' }],
+        t_nickel: [{ t: 'A nickel wrapper from a bank roll, under the laundromat’s window chairs.' }, { who: 'tomas', f: 'nervous', t: 'Folks drop things, son.' }],
+        t_bones: [{ t: 'Room 6B’s key tag. Mr. Nichols never gave the key back, and it turned up under the Ticker Bar’s front step.' }, { who: 'tomas', f: 'nervous', t: 'A key’s a key, son.' }],
+        t_eddie4: [{ t: 'Slick Eddie says an old timer in a watch cap paid him in nickels to point me at Nadia, and then at Lou.' }, { who: 'tomas', f: 'nervous', t: 'Eddie would sell his own mother a rumor.' }],
+        f_mags2: [{ t: 'Mags poured that toddy herself. Watch cap pulled down low, and he never took it off.' }, { who: 'tomas', f: 'nervous', t: 'It was a cold night, son.' }],
+        b_tlog2: [{ t: 'And this Monday your log says “Rain. Quiet night.” That’s the night the Bitcoin went back over your bridge, with the toll paid from the thief’s first wallet.' }, { who: 'tomas', f: 'nervous', t: 'Rain is quiet, son. That’s all I wrote.' }]
+      },
+      reveal: [
+        { who: 'tomas', f: 'nervous', t: 'You’ve done your homework, son.' },
+        { t: 'You don’t know who I am, do you?' },
+        { who: 'tomas', f: 'neutral', t: 'You’re the fella from the paper. The Ledger.' },
+        { t: 'You heard me say it ten minutes ago. I’m the man at the kitchen table, Tomas. At 2:14 you told me to sign right there.' },
+        { who: 'tomas', f: 'nervous', t: '…I had a list. You were a name on it. I never knew.', ray: 'Four minutes of my life. He doesn’t even remember my voice.' },
+        { who: 'tomas', f: 'weary', t: 'Forty years of nickels, friend. Forty years lifting that gate for other men’s cargo. I wanted one real payday before I died.', ray: 'Friend. Just like on the phone.' },
+        { who: 'theo', f: 'nervous', lit: ['tomas', 'theo'], t: 'The week before, that was you too?' },
+        { who: 'tomas', f: 'weary', t: 'I’m sorry, son. I truly am.' },
+        { who: 'doyle', f: 'neutral', lit: ['tomas', 'doyle'], t: 'On your feet, Tomas. Slowly.' },
+        { who: 'tomas', f: 'weary', t: 'Easy does it.', ray: 'Easy does it.' },
+        { who: 'doyle', f: 'neutral', lit: [], t: 'Mags, Benny, Captain. You’re coming downtown too. Bring a lawyer. The rest of you can go home.' }],
+      office: { when: 'Thursday, 4:00 PM.', where: 'Doyle’s office.' },
+      wrap: [
+        { who: 'doyle', f: 'neutral', t: 'The Northern Grace sailed at six. Without container 9-114.' },
+        { who: 'doyle', f: 'neutral', t: 'We pulled the cash out of the box this morning. Union Bank froze Dutch’s deposit. And the Bitcoin was still sitting in Benny’s back-room wallet.' },
+        { who: 'doyle', f: 'neutral', t: 'Mags, Benny and Brandt are cutting deals. Sal’s cleared. Danny’s cleared, though the hotel wants a word about that fifty.' },
+        { who: 'doyle', f: 'neutral', t: 'And Halcyon’s lawyers called. They’d rather pay you back in full now than explain a leaked customer list to a judge. Everything we seized sits in evidence till the trial, and Halcyon can fight the court for it after.' },
+        { who: 'ray', t: 'And Theo?' },
+        { who: 'doyle', f: 'neutral', t: 'Theo too.' },
+        { who: 'doyle', f: 'neutral', t: 'Mori already has it in the morning paper. “Halcyon Stands By Its Customers.” Full refunds, out of goodwill.' },
+        { who: 'ray', t: 'Goodwill. Three years late.', ray: 'But it’s back.' },
+        { who: 'doyle', f: 'neutral', t: 'The harbor office put a new kid on the bridge this morning. Says the gate doesn’t stick for him.' },
+        { who: 'doyle', f: 'pleased', t: 'You going to charge yourself the ten percent?' },
+        { who: 'ray', t: 'I’ll let it slide this once.' },
+        { who: 'doyle', f: 'pleased', t: 'Go write your column, Ray.' }],
+      // wrong picks at the gathering (verdicts and culprit names) set the rating; tips don't count
+      ratings: [
+        { max: 0, name: 'Doyle’s partner', line: 'Anytime you want a badge, Ray, I know a guy.' },
+        { max: 2, name: 'Sharp eye', line: 'Not bad. Not bad at all.' },
+        { max: 5, name: 'Good nose', line: 'You got there. That’s what counts.' },
+        { max: 1e9, name: 'Lucky amateur', line: 'Next time, use the board.' }]
+    },
+    end: {
+      title: 'The Ledger Finds Its Own',
+      head: 'THE LEDGER FINDS ITS OWN',
+      text: 'Three years ago, on the night of the Great Fog, a friendly voice from “Halcyon support” told me to sign right there. I did, and in four minutes everything I’d saved was gone. This week the trail woke up, and I followed it through six hops: a hotel room paid in coins, a bar’s house account, a laundromat’s washers, a toll booth on a closed harbor, a deli’s back room and a box on Pier 9. Three people helped and knew it. One helped and never knew. The man behind it all was the one who lifted the gate. Old Tomas never knew whose savings he took. He does now.'
     }
   }]
 };
